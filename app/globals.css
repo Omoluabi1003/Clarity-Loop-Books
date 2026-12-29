@@ -1047,6 +1047,10 @@ button,input,textarea,select{font-family:inherit}
 .app-search{display:flex;align-items:center;gap:7px;flex:0 1 340px;margin-left:auto;padding:0 10px;border:1px solid #dcd7ce;border-radius:6px;background:#fff;color:#737b86}
 .app-search input{width:100%;padding:8px 0;border:0;background:transparent;color:#101d35;font-size:13px;outline:none}
 .app-topbar .new-book-nav{display:inline-flex;margin-left:0}
+.nav-drawer-button{display:none;place-items:center;width:40px;height:40px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:transparent;color:#fbf7ef}
+.app-nav-drawer-head{display:none;align-items:center;justify-content:space-between;margin-bottom:10px;color:#fbf7ef;font-size:13px;font-weight:700;letter-spacing:.04em}
+.app-nav-drawer-head button{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:transparent;color:#fbf7ef}
+.app-nav-backdrop{display:none}
 .app-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:auto;padding:16px 28px;border-top:1px solid #e4dfd4;color:#737b86;font-size:11px}
 .app-footer p{margin:0}
 .app-footer p strong{color:#344154}
@@ -1120,12 +1124,15 @@ button,input,textarea,select{font-family:inherit}
 
 @media(max-width:820px){
   .app-layout{display:block}
-  .app-sidebar{position:static;height:auto;padding:12px;gap:12px}
-  .app-nav{flex-direction:row;align-items:center;overflow-x:auto;padding-bottom:2px}
-  .app-nav>button,.app-nav-link{width:auto;white-space:nowrap}
-  .app-sidebar .language-selector{display:none}
+  .app-sidebar{position:sticky;top:0;z-index:60;height:auto;padding:10px 14px;gap:0;flex-direction:row;align-items:center;justify-content:space-between}
+  .nav-drawer-button{display:grid}
+  .app-nav{display:none}
+  .app-nav.open{display:flex;flex-direction:column;align-items:stretch;gap:2px;position:fixed;top:0;left:0;z-index:90;width:min(280px,80vw);height:100dvh;padding:16px 14px;background:#0b162e;overflow-y:auto;box-shadow:24px 0 60px rgba(7,17,31,.35)}
+  .app-nav.open>button,.app-nav.open .app-nav-link{width:100%;min-height:44px;white-space:normal}
+  .app-nav-drawer-head{display:flex}
+  .app-nav-backdrop{display:block;position:fixed;inset:0;z-index:55;border:0;background:rgba(7,17,31,.55);cursor:pointer}
   .app-sidebar-foot{display:none}
-  .app-topbar{padding:8px 14px;gap:10px}
+  .app-topbar{top:59px;padding:8px 14px;gap:10px}
   .app-topbar .menu-button{display:none}
   .app-search{flex:1 1 auto}
   .app-topbar .new-book-nav{display:inline-flex;padding:9px 11px;white-space:nowrap}
