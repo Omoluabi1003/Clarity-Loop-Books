@@ -43,7 +43,7 @@
       "welcomeBACK": "KARIBU TENA",
       "createYourAccount": "Fungua akaunti yako.",
       "signInToYourStudio": "Ingia kwenye studio yako.",
-      "keepARecognizableStudioIdentityOn": "Weka utambulisho wa studio unaotambulika kwenye kivinjari hiki na urudi kwenye nafasi yako ya kazi ya uandishi.",
+      "keepARecognizableStudioIdentityOn": "Fungua akaunti yako katika kivinjari hiki na urudi kwenye uandishi wako wakati wowote.",
       "continueWithTheAccountYouCreated": "Endelea na akaunti uliyofungua kwenye kivinjari hiki.",
       "name": "Swahili",
       "yourName": "Jina lako",
@@ -63,7 +63,7 @@
       "newToClarityLoop": "Je, wewe ni mgeni kwenye Clarity Loop?",
       "signIn": "Ingia",
       "createAccount": "Fungua akaunti",
-      "betaAccountsAndProjectDataStay": "Akaunti za Beta na data ya mradi hukaa kwenye kivinjari hiki. Akaunti zinazoungwa mkono na seva zinahitajika kabla ya kuzinduliwa kwa umma."
+      "betaAccountsAndProjectDataStay": "Vitabu vyako vimehifadhiwa kwenye kifaa hiki, katika kivinjari hiki. Weka taarifa zako salama."
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "Mchoro wa Mafanikio ya Mwandishi",

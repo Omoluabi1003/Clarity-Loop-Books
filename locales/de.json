@@ -43,7 +43,7 @@
       "welcomeBACK": "WILLKOMMEN ZURÜCK",
       "createYourAccount": "Erstellen Sie Ihr Konto.",
       "signInToYourStudio": "Melden Sie sich in Ihrem Studio an.",
-      "keepARecognizableStudioIdentityOn": "Behalten Sie in diesem Browser eine erkennbare Studioidentität bei und kehren Sie zu Ihrem Schreibarbeitsbereich zurück.",
+      "keepARecognizableStudioIdentityOn": "Erstellen Sie Ihr Konto in diesem Browser und kehren Sie jederzeit zu Ihren Texten zurück.",
       "continueWithTheAccountYouCreated": "Fahren Sie mit dem Konto fort, das Sie in diesem Browser erstellt haben.",
       "name": "Deutsch",
       "yourName": "Dein Name",
@@ -63,7 +63,7 @@
       "newToClarityLoop": "Neu bei Clarity Loop?",
       "signIn": "Melden Sie sich an",
       "createAccount": "Konto erstellen",
-      "betaAccountsAndProjectDataStay": "Beta-Konten und Projektdaten bleiben in diesem Browser. Vor dem öffentlichen Start sind servergestützte Konten erforderlich."
+      "betaAccountsAndProjectDataStay": "Ihre Bücher sind auf diesem Gerät in diesem Browser gespeichert. Halten Sie Ihre Daten sicher."
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "Blaupause für den Erfolg des Autors",

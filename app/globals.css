@@ -1466,3 +1466,44 @@ button,input,textarea,select{font-family:inherit}
 .ws-books{padding-bottom:96px}
 .ws-section-head{position:relative;z-index:1}
 .ws-section-head>span{position:relative;z-index:36;background:var(--ivory);padding:3px 8px;border-radius:6px}
+
+/* Cover Studio (Strike 3): gallery, generation, typesetting. */
+.cover-studio-live{display:block}
+.cover-studio-head{display:flex;gap:20px;justify-content:space-between;align-items:flex-start}
+.cover-studio-head h3{margin:4px 0 8px;font:700 20px/1.15 Georgia,serif;color:#17243b}
+.cover-studio-head p{color:#68717d;font-size:12px;line-height:1.6;max-width:560px}
+.cover-studio-current{flex:0 0 108px;text-align:center}
+.cover-studio-current img{width:108px;height:162px;object-fit:cover;border-radius:3px;box-shadow:0 10px 22px rgba(16,29,53,.28)}
+.cover-studio-current p{font-size:10px;color:#68717d;margin:6px 0 2px}
+.cover-text-button{background:none;border:none;color:#8a6a25;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;padding:2px}
+.cover-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:16px 0}
+.cover-style{display:flex;flex-direction:column;gap:5px;text-align:left;padding:9px;border:1px solid #d8cfbf;border-radius:9px;background:#fffdf8;cursor:pointer}
+.cover-style.is-selected{border-color:#b3852f;box-shadow:0 0 0 2px rgba(200,154,75,.35)}
+.cover-style>strong{font:700 12.5px Georgia,serif;color:#17243b}
+.cover-style-genre{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a6a25}
+.cover-recipe{font-size:10px;line-height:1.5;color:#68717d}
+.cover-sample{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:150px;padding:10px 8px;border-radius:3px;color:#f7f0e3;text-align:center;box-shadow:inset 3px 0 0 rgba(0,0,0,.18),0 6px 14px rgba(16,29,53,.18)}
+.cover-sample-motif{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:52px;opacity:.95}
+.cover-sample-motif svg{width:100%;height:auto}
+.cover-sample strong{font:700 11.5px/1.2 Georgia,serif;text-transform:uppercase}
+.cover-sample small{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#e8c877}
+.cover-sample em{font-size:8px;font-style:normal;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.cover-generate-row{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.cover-scene-label{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8a6a25}
+.cover-generate-row textarea{border:1px solid #cfc5b4;border-radius:8px;padding:10px 12px;font:400 13px/1.5 inherit;background:#fffdf8;color:#26344a;resize:vertical}
+.cover-notice{display:flex;gap:7px;align-items:flex-start;color:#8a4b1f;font-size:12px;line-height:1.55;background:#faf0e2;border:1px solid #e4cf9f;border-radius:8px;padding:9px 11px}
+.cover-saved{display:flex;gap:7px;align-items:center;color:#2e6b34;font-size:12px;line-height:1.55}
+.cover-candidates{margin-top:14px}
+.cover-candidates p{font-size:12.5px;color:#26344a}
+.cover-candidate-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:8px}
+.cover-candidate{padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer}
+.cover-candidate img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px;display:block}
+.cover-candidate.is-selected{border-color:#b3852f}
+.cover-typeset{display:grid;grid-template-columns:250px 1fr;gap:20px;margin-top:16px;align-items:start}
+.cover-canvas-wrap canvas{width:100%;max-width:250px;height:auto;border-radius:3px;box-shadow:0 14px 28px rgba(16,29,53,.3);display:block}
+.cover-typeset-controls h4{margin:0 0 6px;font:700 15px Georgia,serif;color:#17243b}
+.cover-typeset-controls p{font-size:12px;line-height:1.6;color:#68717d}
+.cover-typeset-controls label{display:flex;flex-direction:column;gap:5px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a6a25;margin-top:10px}
+.cover-typeset-controls select{padding:8px;border:1px solid #cfc5b4;border-radius:7px;background:#fffdf8;color:#26344a;font-size:12.5px;text-transform:none;letter-spacing:0}
+@media(max-width:760px){.cover-typeset{grid-template-columns:1fr}.cover-canvas-wrap canvas{margin:auto}.cover-studio-head{flex-direction:column}}
+.generated-cover.has-image{background-image:var(--cover-image)!important;background-size:cover;background-position:center}

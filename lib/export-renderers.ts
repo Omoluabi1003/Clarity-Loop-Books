@@ -1,4 +1,4 @@
-import { AlignmentType, BorderStyle, Document, HeadingLevel, HeightRule, Packer, PageBreak, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
+import { AlignmentType, BorderStyle, Document, HeadingLevel, HeightRule, ImageRun, Packer, PageBreak, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
 import fontkit from "@pdf-lib/fontkit";
 import notoSansArabicDataUrl from "@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff";
 import notoSansScDataUrl from "@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-400-normal.woff";
@@ -42,6 +42,36 @@ function paragraphToDocx(text: string, typography: ExportTypography): Paragraph 
   return new Paragraph({ ...shared, children: [new TextRun({ text, size: 23, font: typography.fontName, color: "243247", rightToLeft: typography.rtl })], spacing: { after: 180, line: 330 }, widowControl: true });
 }
 
+interface CoverImageData { data: Buffer; type: "png" | "jpg" }
+
+// The author's own cover (uploaded, or composed in the Cover Studio)
+// travels inside the book as coverImageUrl. Exports open with it when it
+// can be read; any failure falls back to the designed cover, so a broken
+// cover reference can never break an export.
+async function loadCoverImage(book: Book): Promise<CoverImageData | null> {
+  const url = book.coverImageUrl?.trim();
+  if (!url) return null;
+  try {
+    if (url.startsWith("data:")) {
+      const match = /^data:(image\/(?:png|jpeg|jpg));base64,([\s\S]+)$/i.exec(url);
+      if (!match) return null;
+      return { data: Buffer.from(match[2], "base64"), type: match[1].toLowerCase().includes("png") ? "png" : "jpg" };
+    }
+    if (/^https?:\/\//i.test(url)) {
+      const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+      if (!response.ok) return null;
+      const data = Buffer.from(await response.arrayBuffer());
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("png") || (data[0] === 0x89 && data[1] === 0x50)) return { data, type: "png" };
+      if (contentType.includes("jpeg") || contentType.includes("jpg") || (data[0] === 0xff && data[1] === 0xd8)) return { data, type: "jpg" };
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function designedDocxCover(book: Book, typography: ExportTypography, draft = false): Table {
   const noBorders = { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } };
   return new Table({
@@ -64,10 +94,18 @@ export async function renderDocx(book: Book, options: { draft?: boolean } = {}):
   const manuscript = assembleManuscript(book);
   const fullText = manuscript.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
   const typography = exportTypography(fullText);
+  const coverImage = await loadCoverImage(book);
   const children: (Paragraph | Table)[] = [];
   manuscript.sections.forEach((section, index) => {
     if (index > 0 && section.pageBreakBefore) children.push(new Paragraph({ children: [new PageBreak()] }));
-    if (section.kind === "cover") { children.push(designedDocxCover(book, typography, options.draft)); return; }
+    if (section.kind === "cover") {
+      if (coverImage) {
+        children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: coverImage.type, data: coverImage.data, transformation: { width: 600, height: 900 } })] }));
+        if (options.draft) children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 240 }, children: [new TextRun({ text: "DRAFT: NOT FOR PUBLICATION", color: GOLD, bold: true, size: 22, font: typography.fontName, rightToLeft: typography.rtl })] }));
+        return;
+      }
+      children.push(designedDocxCover(book, typography, options.draft)); return;
+    }
     const centered = section.kind === "title_page" || section.kind === "part_divider";
     children.push(new Paragraph({ text: section.title, heading: section.kind === "chapter" ? HeadingLevel.HEADING_1 : HeadingLevel.TITLE, alignment: centered ? AlignmentType.CENTER : typography.rtl ? AlignmentType.RIGHT : AlignmentType.LEFT, bidirectional: typography.rtl, spacing: { before: centered ? 1200 : 0, after: 280 }, pageBreakBefore: false }));
     section.paragraphs.forEach((paragraph) => children.push(paragraphToDocx(paragraph, typography)));
@@ -103,6 +141,15 @@ export async function renderPdf(book: Book, options: { draft?: boolean } = {}): 
     boldFont = await pdf.embedFont(StandardFonts.TimesRomanBold);
     sans = await pdf.embedFont(StandardFonts.HelveticaBold);
   }
+  const coverImage = await loadCoverImage(book);
+  let coverPdfImage: Awaited<ReturnType<typeof pdf.embedPng>> | null = null;
+  if (coverImage) {
+    try {
+      coverPdfImage = coverImage.type === "png" ? await pdf.embedPng(coverImage.data) : await pdf.embedJpg(coverImage.data);
+    } catch {
+      coverPdfImage = null;
+    }
+  }
   const width = 612, height = 792, margin = 72, maxWidth = width - margin * 2;
   let page = pdf.addPage([width, height]); let y = height - margin; let pageNumber = 0; let numberPages = false;
   const footer = () => { if (numberPages) page.drawText(String(pageNumber), { x: width / 2 - 3, y: 32, size: 9, font: bodyFont, color: rgb(.35, .39, .45) }); };
@@ -111,6 +158,13 @@ export async function renderPdf(book: Book, options: { draft?: boolean } = {}): 
   manuscript.sections.forEach((section, index) => {
     if (index > 0 && section.pageBreakBefore) { if (section.kind === "chapter" && !numberPages) { numberPages = true; pageNumber = 0; } addPage(); }
     if (section.kind === "cover") {
+      if (coverPdfImage) {
+        const scale = Math.max(width / coverPdfImage.width, height / coverPdfImage.height);
+        const drawnWidth = coverPdfImage.width * scale, drawnHeight = coverPdfImage.height * scale;
+        page.drawImage(coverPdfImage, { x: (width - drawnWidth) / 2, y: (height - drawnHeight) / 2, width: drawnWidth, height: drawnHeight });
+        if (options.draft) { const stamp = "DRAFT: NOT FOR PUBLICATION"; page.drawText(stamp, { x: (width - sans.widthOfTextAtSize(stamp, 13)) / 2, y: 724, size: 13, font: sans, color: rgb(.78, .60, .29) }); }
+        return;
+      }
       page.drawRectangle({ x: 0, y: 0, width, height, color: rgb(.063, .114, .208) });
       page.drawCircle({ x: 142, y: 595, size: 68, borderColor: rgb(.78, .60, .29), borderWidth: 4 });
       page.drawCircle({ x: 222, y: 595, size: 39, borderColor: rgb(.78, .60, .29), borderWidth: 3 });

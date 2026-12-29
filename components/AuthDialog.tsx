@@ -90,7 +90,7 @@ export function AuthDialog({ mode, accounts, onClose, onAuthenticated, onModeCha
           <span className="auth-icon"><UserRound size={20} /></span>
           <p className="eyebrow">{isSignup ? "YOUR PRIVATE STUDIO" : "WELCOME BACK"}</p>
           <h2 id="auth-title">{isSignup ? "Create your account." : "Sign in to your studio."}</h2>
-          <p>{isSignup ? "Keep a recognizable studio identity on this browser and return to your writing workspace." : "Continue with the account you created on this browser."}</p>
+          <p>{isSignup ? "Create your account on this browser and come back to your writing any time." : "Continue with the account you created on this browser."}</p>
         </div>
 
         <form onSubmit={submit}>
@@ -103,7 +103,7 @@ export function AuthDialog({ mode, accounts, onClose, onAuthenticated, onModeCha
         </form>
 
         <p className="auth-switch">{isSignup ? "Already have an account?" : "New to Clarity Loop?"} <button type="button" onClick={() => switchMode(isSignup ? "signin" : "signup")}>{isSignup ? "Sign in" : "Create account"}</button></p>
-        <p className="auth-local-note"><LockKeyhole size={14} /> Beta accounts and project data stay in this browser. Server-backed accounts are required before public launch.</p>
+        <p className="auth-local-note"><LockKeyhole size={14} /> Your books are saved on this device, in this browser. Keep your details safe.</p>
       </section>
     </div>
   );
