@@ -178,7 +178,7 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
         <div>
           <p className="eyebrow">COVER STUDIO</p>
           <h3>Make the cover of your book</h3>
-          <p>Pick a style, describe your scene in one sentence, and choose the artwork you like. The studio sets your title and name on it in clean type. The artwork itself never carries words, so nothing comes out garbled.</p>
+          <p>Pick a style, describe your scene in one sentence, choose the artwork. Your title and name are set in clean type.</p>
         </div>
         {book.coverImageUrl && (
           <div className="cover-studio-current">
@@ -232,7 +232,7 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
           </div>
           <div className="cover-typeset-controls">
             <h4>Set your title and name</h4>
-            <p>The words are printed by the studio, never drawn into the artwork, so they stay sharp and spelled right. On this artwork the words read best in {tones.title === "light" ? "light" : "dark"} type at the title end.</p>
+            <p>Words are printed by the studio, never drawn into the artwork. On this artwork they read best in {tones.title === "light" ? "light" : "dark"} type.</p>
             <label>Title position
               <select value={placement} onChange={(event) => setPlacement(event.target.value as CoverTitlePlacement)}>
                 <option value="top">Title at the top</option>

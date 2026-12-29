@@ -28,7 +28,6 @@ export interface CreationPathConfig {
   motif: string;
   headline: string;
   support: string;
-  directorNote: string;
   steps: [string, string, string, string];
   stepOne: { title: string; subtitle: string; fields: CreationFieldConfig[] };
   audience: { title: string; subtitle: string; label: string; placeholder: string; genreLabel: string; genreHint: string };
@@ -41,8 +40,8 @@ export interface CreationPathConfig {
 export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = {
   start_from_idea: {
     id: "start_from_idea", projectType: "idea", label: "Start From an Idea", shortLabel: "Idea Studio", accent: "gold", icon: "lightbulb", motif: "idea",
-    description: "Turn a recurring thought, lesson, or vision into a structured creative direction.", positioning: "A guided discovery room for ideas that have not chosen their final format yet.", bestFor: "Rough concepts & early sparks", sampleOutput: "Creative brief + recommended format",
-    headline: "Turn a raw idea into a clear creative plan.", support: "Start with what you know. Clarity Loop will shape the structure, audience, and next move.", directorNote: "Do not force the format too early. The strongest outcome often appears after the idea’s real promise becomes visible.",
+    description: "Turn a recurring thought into a clear plan.", positioning: "A guided discovery room for ideas that have not chosen their final format yet.", bestFor: "Rough concepts & early sparks", sampleOutput: "Creative brief + recommended format",
+    headline: "Turn a raw idea into a clear creative plan.", support: "Start with what you know. The studio shapes the rest.",
     steps: ["Idea Spark", "People & Purpose", "Creative Direction", "Recommended Plan"],
     stepOne: { title: "What idea keeps coming back to you?", subtitle: "Give the idea a name, then describe the message, story, or outcome you want to create.", fields: [
       { name: "workingTitle", label: "Working title", placeholder: "e.g. The Courage to Begin", type: "text", required: true, span: "half", section: "identity" },
@@ -58,8 +57,8 @@ export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = 
   },
   nonfiction_book: {
     id: "nonfiction_book", projectType: "nonfiction", label: "Nonfiction Book", shortLabel: "Nonfiction Studio", accent: "navy", icon: "nonfiction", motif: "framework",
-    description: "Build an authoritative book around a thesis, reader problem, and ownable method.", positioning: "For business, faith, memoir, leadership, education, and thought-leadership books.", bestFor: "Experts, leaders & teachers", sampleOutput: "Book promise + chapter framework",
-    headline: "Build a book that teaches, guides, and transforms.", support: "Shape your thesis, audience, framework, and reader promise before drafting.", directorNote: "A credible nonfiction book makes one clear promise and earns it chapter by chapter. Specificity creates authority.",
+    description: "Build a book around your thesis and method.", positioning: "For business, faith, memoir, leadership, education, and thought-leadership books.", bestFor: "Experts, leaders & teachers", sampleOutput: "Book promise + chapter framework",
+    headline: "Build a book that teaches, guides, and transforms.", support: "Thesis, audience, and promise first. Drafting after.",
     steps: ["Book Promise", "Reader & Market", "Authority & Voice", "Chapter Framework"],
     stepOne: { title: "What truth, method, or message are you ready to teach?", subtitle: "Nonfiction begins with a clear promise to the reader.", fields: [
       { name: "title", label: "Book title", placeholder: "e.g. The Clarity Loop", type: "text", required: true, span: "half", section: "identity" },
@@ -77,8 +76,8 @@ export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = 
   },
   fiction_book: {
     id: "fiction_book", projectType: "fiction", label: "Fiction Book", shortLabel: "Fiction Studio", accent: "plum", icon: "fiction", motif: "story",
-    description: "Develop a story engine with characters, conflict, world logic, and emotional stakes.", positioning: "For novels, novellas, genre fiction, and character-driven worlds.", bestFor: "Novelists & storytellers", sampleOutput: "Story bible + plot architecture",
-    headline: "Create a world readers do not want to leave.", support: "Shape characters, conflict, stakes, setting, and emotional arc before drafting.", directorNote: "Plot is pressure applied to character. Give us a desire worth pursuing and resistance strong enough to change the person pursuing it.",
+    description: "Characters, conflict, and a world that holds.", positioning: "For novels, novellas, genre fiction, and character-driven worlds.", bestFor: "Novelists & storytellers", sampleOutput: "Story bible + plot architecture",
+    headline: "Create a world readers do not want to leave.", support: "Characters, conflict, and stakes before drafting.",
     steps: ["Story Seed", "Characters & Conflict", "Voice & World", "Plot & Chapter Plan"],
     stepOne: { title: "What story are you ready to tell?", subtitle: "Fiction begins with a character who wants something and a world that resists them.", fields: [
       { name: "storyTitle", label: "Story title", placeholder: "e.g. The Last Door in Lagos", type: "text", required: true, span: "half", section: "identity" },
@@ -96,8 +95,8 @@ export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = 
   },
   upload_manuscript: {
     id: "upload_manuscript", projectType: "upload", label: "Upload Manuscript", shortLabel: "Editorial Review", accent: "sage", icon: "upload", motif: "manuscript",
-    description: "Bring an existing draft into an editorial workspace for diagnosis and improvement.", positioning: "For manuscripts, PDFs, DOCX drafts, EPUBs, and book project links.", bestFor: "Authors with a working draft", sampleOutput: "Editorial report + revision plan",
-    headline: "Bring your draft. We will help sharpen it.", support: "Upload a manuscript for structure, repetition, tone, publishing, and adaptation analysis.", directorNote: "The original remains the source of truth. Analysis should reveal what to preserve—not only what to change.",
+    description: "Sharpen a draft you already have.", positioning: "For manuscripts, PDFs, DOCX drafts, EPUBs, and book project links.", bestFor: "Authors with a working draft", sampleOutput: "Editorial report + revision plan",
+    headline: "Bring your draft. We will help sharpen it.", support: "Your draft stays the source of truth.",
     steps: ["Upload Source", "Detected Audience", "Review Goals", "Improvement Plan"],
     stepOne: { title: "What existing work should we analyze?", subtitle: "Upload a file or provide a link. Clarity Loop will preserve the original and create an improvement report.", fields: [
       { name: "projectTitle", label: "Project title", placeholder: "Name this manuscript project", type: "text", required: true, span: "half", section: "identity" },
@@ -113,8 +112,8 @@ export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = 
   },
   screen_adaptation: {
     id: "screen_adaptation", projectType: "screenplay", label: "Screen Adaptation", shortLabel: "Adaptation Studio", accent: "copper", icon: "screen", motif: "cinema",
-    description: "Translate books, memoirs, sermons, and reports into visual story architecture.", positioning: "For feature films, pilots, documentaries, docuseries, stage, and short-form screen work.", bestFor: "Rights holders & producers", sampleOutput: "Logline + treatment plan",
-    headline: "Turn the page into scenes.", support: "Transform source material into a screenplay, documentary, pilot, or visual treatment.", directorNote: "Adaptation is not transcription. Find the visible action, human tension, and sequence the audience can experience on screen.",
+    description: "Turn a book or memoir into screen material.", positioning: "For feature films, pilots, documentaries, docuseries, stage, and short-form screen work.", bestFor: "Rights holders & producers", sampleOutput: "Logline + treatment plan",
+    headline: "Turn the page into scenes.", support: "Source in, scenes out.",
     steps: ["Source Material", "Audience & Format", "Cinematic Tone", "Treatment Plan"],
     stepOne: { title: "What source should become screen content?", subtitle: "Start with the source, then choose the format: film, TV, documentary, stage, or video.", fields: [
       { name: "sourceTitle", label: "Source title", placeholder: "Title of the book, memoir, article, sermon, or report", type: "text", required: true, span: "half", section: "identity" },
@@ -130,8 +129,8 @@ export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = 
   },
   publishing_pack: {
     id: "publishing_pack", projectType: "publishing_pack", label: "Publishing Pack", shortLabel: "Publishing Desk", accent: "blue", icon: "publishing", motif: "publishing",
-    description: "Prepare a finished book for credible listing, discovery, launch, and distribution.", positioning: "For authors preparing metadata, cover direction, store copy, keywords, and launch assets.", bestFor: "Books nearing release", sampleOutput: "Metadata + launch asset pack",
-    headline: "Prepare the book for the marketplace.", support: "Generate the assets that help a finished book look credible, searchable, and launch-ready.", directorNote: "Publishing metadata is part positioning, part invitation. It should make the right reader recognize the book immediately.",
+    description: "Metadata, cover, and copy for a finished book.", positioning: "For authors preparing metadata, cover direction, store copy, keywords, and launch assets.", bestFor: "Books nearing release", sampleOutput: "Metadata + launch asset pack",
+    headline: "Prepare the book for the marketplace.", support: "The assets a finished book needs to sell.",
     steps: ["Book Details", "Market Position", "Cover & Metadata", "Publishing Assets"],
     stepOne: { title: "What book are we preparing to publish?", subtitle: "Bring the book details, then generate cover assets, metadata, description, keywords, and launch copy.", fields: [
       { name: "bookTitle", label: "Book title", placeholder: "Title shown on the publishing listing", type: "text", required: true, span: "half", section: "identity" },
@@ -148,8 +147,8 @@ export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = 
   },
   movie_pitch_pack: {
     id: "movie_pitch_pack", projectType: "movie_pitch_pack", label: "Movie or Series Pitch Pack", shortLabel: "Pitch Room", accent: "ink", icon: "pitch", motif: "pitch",
-    description: "Shape screen material into a persuasive producer, studio, or investor-facing package.", positioning: "For films, limited series, pilots, documentaries, and docuseries seeking support.", bestFor: "Creators entering the pitch room", sampleOutput: "Logline + treatment + deck logic",
-    headline: "Shape the concept for the screen industry.", support: "Create loglines, treatments, character summaries, pitch copy, and poster direction.", directorNote: "A pitch is not the whole story. It is the sharpest evidence that this concept has an audience, an engine, and a reason to exist now.",
+    description: "A pitch package producers can say yes to.", positioning: "For films, limited series, pilots, documentaries, and docuseries seeking support.", bestFor: "Creators entering the pitch room", sampleOutput: "Logline + treatment + deck logic",
+    headline: "Shape the concept for the screen industry.", support: "The sharpest case for your concept.",
     steps: ["Screen Concept", "Audience & Market", "Tone & Comparables", "Pitch Package"],
     stepOne: { title: "What screen concept are we pitching?", subtitle: "Define the premise, audience, format, tone, and why this story deserves to be seen.", fields: [
       { name: "projectTitle", label: "Project title", placeholder: "Title of the film, series, or documentary", type: "text", required: true, span: "half", section: "identity" },
