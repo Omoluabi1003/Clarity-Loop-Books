@@ -23,7 +23,11 @@ export async function POST(request: Request) {
   const limited = rateLimited(request, "export", 10);
   if (limited) return limited;
   try {
-    const parsed = await readJsonCapped<unknown>(request, 2_000_000);
+    // The cap is larger than the other routes because the book payload
+    // now carries the author's cover image inside it (a composed Cover
+    // Studio cover is a full ebook-resolution picture). The rate limit
+    // above still bounds how often anyone can ask.
+    const parsed = await readJsonCapped<unknown>(request, 6_000_000);
     if (parsed instanceof NextResponse) return parsed;
     if (!validExportRequest(parsed)) return NextResponse.json({ error: "A valid book and export format are required." }, { status: 400 });
     const { book, format, draft } = parsed;

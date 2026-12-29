@@ -43,7 +43,7 @@
       "welcomeBACK": "欢迎回来",
       "createYourAccount": "创建您的帐户。",
       "signInToYourStudio": "登录您的工作室。",
-      "keepARecognizableStudioIdentityOn": "在此浏览器上保留可识别的工作室标识并返回您的写作工作区。",
+      "keepARecognizableStudioIdentityOn": "在此浏览器中创建您的帐户，随时回来继续写作。",
       "continueWithTheAccountYouCreated": "继续使用您在此浏览器上创建的帐户。",
       "name": "中文",
       "yourName": "你的名字",
@@ -63,7 +63,7 @@
       "newToClarityLoop": "Clarity Loop 新手？",
       "signIn": "登录",
       "createAccount": "创建帐户",
-      "betaAccountsAndProjectDataStay": "Beta 帐户和项目数据保留在此浏览器中。在公开发布之前需要服务器支持的帐户。"
+      "betaAccountsAndProjectDataStay": "您的图书保存在此设备的浏览器中。请妥善保管您的登录信息。"
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "作者成功蓝图",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { layoutCoverTitle } from "@/lib/cover-layout";
 import type { Book } from "@/lib/types";
 
@@ -35,7 +35,13 @@ export function GeneratedCover({ book, variant, className = "" }: { book: Book; 
   const textWidth = Math.max(24, width - 19);
   const fontSize = Math.max(3.7, Math.min(cap, (textWidth * layout.fontSizeCqw) / 100));
   if (book.coverImageUrl) {
-    return <span ref={ref} data-book-content className={`book-cover generated-cover variant-${variant} ${book.color} ${className}`} style={{ backgroundImage: `url(${book.coverImageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }} aria-hidden="true" />;
+    // The image travels through a CSS variable on purpose: the flat
+    // theme layer and the designed-cover gradient both set
+    // background-image with !important, which would silently override a
+    // plain inline background and leave the navy gradient showing. The
+    // .has-image rule in globals.css resolves the variable with
+    // !important, so the author's real cover is what paints.
+    return <span ref={ref} data-book-content className={`book-cover generated-cover has-image variant-${variant} ${book.color} ${className}`} style={{ "--cover-image": `url("${book.coverImageUrl}")` } as CSSProperties} aria-hidden="true" />;
   }
   return (
     <span ref={ref} data-book-content className={`book-cover generated-cover variant-${variant} ${book.color} ${className}`} aria-hidden="true">

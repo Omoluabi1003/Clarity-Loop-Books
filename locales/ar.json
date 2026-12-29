@@ -43,7 +43,7 @@
       "welcomeBACK": "مرحبا بكم مرة أخرى",
       "createYourAccount": "أنشئ حسابك.",
       "signInToYourStudio": "قم بتسجيل الدخول إلى الاستوديو الخاص بك.",
-      "keepARecognizableStudioIdentityOn": "احتفظ بهوية استوديو مميزة على هذا المتصفح ثم عد إلى مساحة عمل الكتابة الخاصة بك.",
+      "keepARecognizableStudioIdentityOn": "أنشئ حسابك في هذا المتصفح وعد إلى كتابتك في أي وقت.",
       "continueWithTheAccountYouCreated": "تابع مع الحساب الذي قمت بإنشائه على هذا المتصفح.",
       "name": "العربية",
       "yourName": "اسمك",
@@ -63,7 +63,7 @@
       "newToClarityLoop": "هل أنت جديد في حلقة الوضوح؟",
       "signIn": "تسجيل الدخول",
       "createAccount": "إنشاء حساب",
-      "betaAccountsAndProjectDataStay": "تبقى الحسابات التجريبية وبيانات المشروع في هذا المتصفح. الحسابات المدعومة بالخادم مطلوبة قبل الإطلاق العام."
+      "betaAccountsAndProjectDataStay": "كتبك محفوظة على هذا الجهاز، في هذا المتصفح. حافظ على سلامة بياناتك."
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "مخطط نجاح المؤلف",

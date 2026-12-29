@@ -241,6 +241,8 @@ export interface Book {
   coverDirection?: string;
   coverPrompt: string;
   coverImageUrl?: string;
+  /** The raw artwork behind a composed Cover Studio cover, before the title and author were typeset over it. */
+  coverArtUrl?: string;
   coverConcept?: string;
   useDesignedCover?: boolean;
   exportCoverWithBook?: boolean;
