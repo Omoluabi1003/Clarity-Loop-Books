@@ -5,9 +5,14 @@ import { buildBookDna } from "@/lib/book-dna";
 import { generateBookIdentityReport } from "@/lib/creative-intent-diagnostic";
 import { calculateBookBudget } from "@/lib/book-budget";
 import type { BookForm } from "@/lib/types";
+import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 
 export async function POST(request: Request) {
-  const form = (await request.json()) as BookForm;
+  const limited = rateLimited(request, "blueprint", 30);
+  if (limited) return limited;
+  const parsed = await readJsonCapped<BookForm>(request, 256_000);
+  if (parsed instanceof NextResponse) return parsed;
+  const form = parsed;
   if (!form.title?.trim() || !form.authorName?.trim() || !form.idea?.trim() || !form.targetAudience?.trim()) {
     return NextResponse.json({ error: "Please add a title, author name, book idea, and audience first." }, { status: 400 });
   }

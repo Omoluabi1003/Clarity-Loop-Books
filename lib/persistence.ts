@@ -2,6 +2,91 @@ import type { BetaFeedback, Book, SavedStudioState } from "./types";
 
 export const STORAGE_KEY = "clarity-loop-studio-v4";
 export const LEGACY_STORAGE_KEYS = ["clarity-loop-books-v3", "clarity-loop-books-v2"];
+export const BACKUP_STORAGE_KEY = "clarity-loop-studio-backup-v4";
+export const FAILED_SAVE_KEY = "clarity-loop-studio-failed-save";
+
+export interface StudioStorageLike {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+export type StudioLoadResult =
+  | { status: "empty" }
+  | { status: "loaded"; books: Book[]; feedback: BetaFeedback[] }
+  | { status: "failed"; error: string; hasBackup: boolean };
+
+export type StudioSaveResult =
+  | { ok: true }
+  | { ok: false; reason: "quota" | "unavailable"; message: string };
+
+export function isQuotaError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { name?: string; code?: number };
+  return candidate.name === "QuotaExceededError" || candidate.name === "NS_ERROR_DOM_QUOTA_REACHED" || candidate.code === 22 || candidate.code === 1014;
+}
+
+export function readBackupState(storage: StudioStorageLike): { books: Book[]; feedback: BetaFeedback[] } | null {
+  try {
+    const raw = storage.getItem(BACKUP_STORAGE_KEY);
+    if (!raw) return null;
+    return parseStudioState(raw);
+  } catch {
+    return null;
+  }
+}
+
+// Load the saved library without ever destroying it. A save that cannot be
+// read (corrupt JSON, or a schema version this build does not understand,
+// including a NEWER one) is preserved byte for byte under FAILED_SAVE_KEY
+// and reported as "failed" so the caller can stop autosave and ask the user
+// what to do. It is never overwritten by starter or sample data.
+export function loadStudioState(storage: StudioStorageLike): StudioLoadResult {
+  let raw: string | null = null;
+  try {
+    raw = storage.getItem(STORAGE_KEY) || LEGACY_STORAGE_KEYS.map((key) => storage.getItem(key)).find(Boolean) || null;
+  } catch {
+    raw = null;
+  }
+  if (!raw) return { status: "empty" };
+  try {
+    const state = parseStudioState(raw);
+    return { status: "loaded", books: state.books, feedback: state.feedback };
+  } catch (error) {
+    try { storage.setItem(FAILED_SAVE_KEY, raw); } catch { /* preservation is best effort if storage itself is broken */ }
+    return { status: "failed", error: error instanceof Error ? error.message : "Saved data could not be read.", hasBackup: readBackupState(storage) !== null };
+  }
+}
+
+// Save the library and rotate a backup of the last good save. Failures are
+// reported, never thrown, so a full device cannot crash the app or quietly
+// stop saving: the caller keeps the in-memory state and tells the user.
+export function saveStudioState(storage: StudioStorageLike, books: Book[], feedback: BetaFeedback[]): StudioSaveResult {
+  const raw = serializeStudioState(books, feedback);
+  try {
+    storage.setItem(STORAGE_KEY, raw);
+  } catch (error) {
+    return isQuotaError(error)
+      ? { ok: false, reason: "quota", message: "This device's storage is full, so your latest changes could not be saved on this device." }
+      : { ok: false, reason: "unavailable", message: "Your latest changes could not be saved on this device." };
+  }
+  try { storage.setItem(BACKUP_STORAGE_KEY, raw); } catch { /* the main save landed; the backup is best effort */ }
+  return { ok: true };
+}
+
+// Restore the rotating backup into the main save slot and return it.
+export function restoreBackupState(storage: StudioStorageLike): { books: Book[]; feedback: BetaFeedback[] } | null {
+  let raw: string | null = null;
+  try { raw = storage.getItem(BACKUP_STORAGE_KEY); } catch { raw = null; }
+  if (!raw) return null;
+  try {
+    const state = parseStudioState(raw);
+    try { storage.setItem(STORAGE_KEY, raw); } catch { /* state is returned either way; the next save rewrites it */ }
+    return state;
+  } catch {
+    return null;
+  }
+}
 
 export function serializeStudioState(books: Book[], feedback: BetaFeedback[]): string {
   const state: SavedStudioState = { schemaVersion: 4, books, feedback, savedAt: new Date().toISOString() };
