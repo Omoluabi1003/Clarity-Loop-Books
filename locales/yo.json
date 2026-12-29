@@ -29,6 +29,19 @@
   },
   "components": {
     "AuthDialog": {
+      "signInWithYourCode": "Wọlé pẹ̀lú kóòdù rẹ.",
+      "yourCodeIsYourAccount": "Kóòdù rẹ ni àkọọ́lẹ̀ rẹ. Kọ orúkọ tí a fún kóòdù rẹ, lẹ́yìn náà kóòdù náà fúnra rẹ̀. Kò sí ọ̀rọ̀ aṣínà láti rántí.",
+      "yourCode": "Kóòdù rẹ",
+      "codePlaceholder": "CL-XXXX-XXXX",
+      "codeHelp": "Kóòdù dàbí CL-ABCD-2345. Ààlà àti àwọn lẹ́tà kéékèèké dára.",
+      "checkingYourCode": "Ń ṣàyẹ̀wò kóòdù rẹ…",
+      "openMyStudio": "Ṣí ilé iṣẹ́ mi",
+      "noCodeYet": "Kò tíì ní kóòdù? Kóòdù kan ṣí ilé iṣẹ́ kíkún fún oṣù méjìlá: gbogbo ìwé tí o fẹ́, ọpọlọ kíkọ kíkún, àti gbogbo ìjáde.",
+      "getYourCode": "Gba kóòdù rẹ",
+      "freeStudioNote": "Ṣíṣe láìsí kóòdù dára pẹ̀lú. Ilé iṣẹ́ ọ̀fẹ́ fún ọ ní ìwé kan, àkọsílẹ̀ rẹ̀, ilé iṣẹ́ kíkọ àti ìjáde PDF.",
+      "booksSavedOnThisDevice": "A tọ́jú àwọn ìwé rẹ sórí ẹ̀rọ yìí, nínú aṣàwákiri yìí. Pa àlàyé rẹ mọ́ ní ààbò.",
+      "nameAndCodeDoNotMatch": "Orúkọ àti kóòdù yẹn kò bá àwọn àkọsílẹ̀ wa mu. Ṣàyẹ̀wò méjèèjì kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
+      "tooManyAttempts": "Ìgbìyànjú ti pọ̀ jù. Jọ̀wọ́ dúró fún ìṣẹ́jú díẹ̀ kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
       "enterYourEmailAndPasswordTo": "Tẹ imeeli rẹ ati ọrọ igbaniwọle sii lati tẹsiwaju.",
       "enterTheNameYouWantShown": "Tẹ orukọ ti o fẹ han ninu ile isise naa.",
       "useAtLeast8CharactersFor": "Lo o kere ju awọn ohun kikọ 8 fun ọrọ igbaniwọle rẹ.",
@@ -204,6 +217,13 @@
       "competitiveANGLE": "IGUN IDIJE"
     },
     "BookStudio": {
+      "signInWithACode": "Wọlé pẹ̀lú kóòdù",
+      "fullStudio": "Ilé iṣẹ́ kíkún",
+      "freeStudio": "Ilé iṣẹ́ ọ̀fẹ́",
+      "booksLiveOnThisDevice": "Àwọn ìwé rẹ ń gbé sórí ẹ̀rọ yìí. Kóòdù ṣí ilé iṣẹ́ kíkún.",
+      "signedOutBooksStay": "O ti jáde. Àwọn ìwé rẹ dúró sórí ẹ̀rọ yìí.",
+      "freeStudioOneBook": "Ilé iṣẹ́ ọ̀fẹ́ gba ìwé kan ṣoṣo. Wọlé pẹ̀lú kóòdù rẹ láti bẹ̀rẹ̀ òmíràn. Àwọn ìwé rẹ dúró síbí ní gbogbo ọ̀nà.",
+      "booksSavedInThisBrowser": "A tọ́jú àwọn ìwé rẹ nínú aṣàwákiri yìí, wọ́n sì ṣeé yípadà ní gbogbo ìgbésẹ̀.",
       "draftDeletedFromBooksInProgress": "Akọpamọ paarẹ lati Awọn iwe ni Ilọsiwaju.",
       "youHaveSignedOutOfThis": "O ti jade ni ẹrọ aṣawakiri yii.",
       "open": "ṣii",

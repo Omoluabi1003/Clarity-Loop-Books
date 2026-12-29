@@ -1,31 +1,34 @@
 "use client";
 
 import { BrandMark } from "@/components/BrandMark";
-import { Check, Eye, EyeOff, LockKeyhole, Mail, UserRound, X } from "@/lib/icons";
+import { LockKeyhole, UserRound, X } from "@/lib/icons";
 import { FormEvent, useEffect, useState } from "react";
-import type { AuthUser, StoredAccount } from "@/lib/auth";
-import { createLocalAccount, normalizeEmail, toAuthUser, verifyLocalPassword } from "@/lib/auth";
-
-type AuthMode = "signin" | "signup";
+import type { CodeSession } from "@/lib/code-session";
 
 type Props = {
-  mode: AuthMode;
-  accounts: StoredAccount[];
   onClose: () => void;
-  onAuthenticated: (user: AuthUser, accounts: StoredAccount[]) => void;
-  onModeChange: (mode: AuthMode) => void;
+  onSignedIn: (session: CodeSession, notice?: string) => void;
+  /** A plain note shown at the top, for example why the full studio needs a code. */
+  notice?: string;
   dismissible?: boolean;
 };
 
-export function AuthDialog({ mode, accounts, onClose, onAuthenticated, onModeChange, dismissible = true }: Props) {
+const CODE_BUY_URL = "https://buy.stripe.com/14A4gB4xrgpW8P5bNR3gk02";
+
+/** Group the code as the author types: CL-XXXX-XXXX, forgiving of spaces and small letters. */
+export function formatCodeInput(value: string): string {
+  const compact = value.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^CL/, "").slice(0, 8);
+  if (!compact) return "";
+  const first = compact.slice(0, 4);
+  const second = compact.slice(4);
+  return second ? `CL-${first}-${second}` : `CL-${first}`;
+}
+
+export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: Props) {
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmation, setConfirmation] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const isSignup = mode === "signup";
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (dismissible && event.key === "Escape") onClose(); };
@@ -40,42 +43,30 @@ export function AuthDialog({ mode, accounts, onClose, onAuthenticated, onModeCha
     };
   }, [dismissible, onClose]);
 
-  const switchMode = (nextMode: AuthMode) => {
-    setError("");
-    setPassword("");
-    setConfirmation("");
-    onModeChange(nextMode);
-  };
-
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    const normalizedEmail = normalizeEmail(email);
-    if (!normalizedEmail || !password) { setError("Enter your email and password to continue."); return; }
-
-    if (isSignup) {
-      if (name.trim().length < 2) { setError("Enter the name you want shown in the studio."); return; }
-      if (password.length < 8) { setError("Use at least 8 characters for your password."); return; }
-      if (password !== confirmation) { setError("The passwords do not match."); return; }
-      if (accounts.some((account) => account.email === normalizedEmail)) { setError("An account already exists for this email. Sign in instead."); return; }
+    if (name.trim().length < 2 || code.replace(/[^A-Z0-9]/g, "").length < 10) {
+      setError("That name and code do not match our records. Check both and try again.");
+      return;
     }
-
     setSubmitting(true);
     try {
-      if (isSignup) {
-        const account = await createLocalAccount(name, normalizedEmail, password);
-        onAuthenticated(toAuthUser(account), [...accounts, account]);
+      const response = await fetch("/api/auth/verify", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), code }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { name?: string; tier?: CodeSession["tier"]; message?: string; error?: string };
+      if (response.ok && data.name && data.tier) {
+        onSignedIn({ name: data.name, tier: data.tier }, data.message);
         return;
       }
-
-      const account = accounts.find((candidate) => candidate.email === normalizedEmail);
-      if (!account || !(await verifyLocalPassword(account, password))) {
-        setError("We could not match that email and password.");
-        return;
-      }
-      onAuthenticated(toAuthUser(account), accounts);
+      // One generic message for every failure, exactly as the server sends it.
+      setError(data.error || "That name and code do not match our records. Check both and try again.");
     } catch {
-      setError("The account could not be opened in this browser. Please try again.");
+      setError("That name and code do not match our records. Check both and try again.");
     } finally {
       setSubmitting(false);
     }
@@ -83,26 +74,31 @@ export function AuthDialog({ mode, accounts, onClose, onAuthenticated, onModeCha
 
   return (
     <div className="auth-overlay" role="presentation" onMouseDown={(event) => { if (dismissible && event.target === event.currentTarget) onClose(); }}>
-      <section className={`auth-dialog auth-screen ${isSignup ? "signup-screen" : "signin-screen"} studio-dark-surface`} role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <section className="auth-dialog auth-screen signin-screen studio-dark-surface" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         {dismissible && <button className="auth-close" type="button" aria-label="Close account dialog" onClick={onClose}><X size={18} /></button>}
         <div className="auth-brand"><BrandMark /><span><strong>Clarity Loop</strong><small>AI BOOK STUDIO</small></span></div>
         <div className="auth-heading">
-          <span className="auth-icon"><UserRound size={20} /></span>
-          <p className="eyebrow">{isSignup ? "YOUR PRIVATE STUDIO" : "WELCOME BACK"}</p>
-          <h2 id="auth-title">{isSignup ? "Create your account." : "Sign in to your studio."}</h2>
-          <p>{isSignup ? "Create your account on this browser and come back to your writing any time." : "Continue with the account you created on this browser."}</p>
+          <span className="auth-icon"><LockKeyhole size={20} /></span>
+          <p className="eyebrow">YOUR PRIVATE STUDIO</p>
+          <h2 id="auth-title">Sign in with your code.</h2>
+          <p>Your code is your account. Type the name your code was issued to, then the code itself. There is no password to remember.</p>
         </div>
 
+        {notice && <p className="auth-notice">{notice}</p>}
+
         <form onSubmit={submit}>
-          {isSignup && <label><span>Name</span><div className="auth-input"><UserRound size={17} /><input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></div></label>}
-          <label><span>Email address</span><div className="auth-input"><Mail size={17} /><input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></div></label>
-          <label><span>Password</span><div className="auth-input"><LockKeyhole size={17} /><input type={showPassword ? "text" : "password"} autoComplete={isSignup ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignup ? "At least 8 characters" : "Your password"} /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((current) => !current)}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></label>
-          {isSignup && <label><span>Confirm password</span><div className="auth-input"><Check size={17} /><input type={showPassword ? "text" : "password"} autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder="Repeat your password" /></div></label>}
+          <label><span>Name</span><div className="auth-input"><UserRound size={17} /><input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></div></label>
+          <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => setCode(formatCodeInput(event.target.value))} placeholder="CL-XXXX-XXXX" /></div></label>
+          <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Opening your studio…" : isSignup ? "Create account" : "Sign in"}</button>
+          <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Open my studio"}</button>
         </form>
 
-        <p className="auth-switch">{isSignup ? "Already have an account?" : "New to Clarity Loop?"} <button type="button" onClick={() => switchMode(isSignup ? "signin" : "signup")}>{isSignup ? "Sign in" : "Create account"}</button></p>
+        <div className="auth-code-info">
+          <p>No code yet? A code unlocks the full studio for 12 months: every book you want, the full writing brain, and every export.</p>
+          <a className="auth-buy-link" href={CODE_BUY_URL} target="_blank" rel="noreferrer">Get your code</a>
+          <p>Working without a code is fine too. The free studio gives you one book, its blueprint, the writing studio and PDF export.</p>
+        </div>
         <p className="auth-local-note"><LockKeyhole size={14} /> Your books are saved on this device, in this browser. Keep your details safe.</p>
       </section>
     </div>

@@ -29,6 +29,19 @@
   },
   "components": {
     "AuthDialog": {
+      "signInWithYourCode": "Connectez-vous avec votre code.",
+      "yourCodeIsYourAccount": "Votre code est votre compte. Tapez le nom auquel votre code a été délivré, puis le code lui-même. Il n'y a aucun mot de passe à retenir.",
+      "yourCode": "Votre code",
+      "codePlaceholder": "CL-XXXX-XXXX",
+      "codeHelp": "Un code ressemble à CL-ABCD-2345. Les espaces et les minuscules sont acceptés.",
+      "checkingYourCode": "Vérification de votre code…",
+      "openMyStudio": "Ouvrir mon studio",
+      "noCodeYet": "Pas encore de code ? Un code débloque le studio complet pour 12 mois : tous les livres que vous voulez, le cerveau d'écriture complet et tous les exports.",
+      "getYourCode": "Obtenir votre code",
+      "freeStudioNote": "Travailler sans code est possible aussi. Le studio gratuit vous donne un livre, son plan, le studio d'écriture et l'export PDF.",
+      "booksSavedOnThisDevice": "Vos livres sont enregistrés sur cet appareil, dans ce navigateur. Gardez vos informations en sécurité.",
+      "nameAndCodeDoNotMatch": "Ce nom et ce code ne correspondent pas à nos registres. Vérifiez les deux et réessayez.",
+      "tooManyAttempts": "Trop de tentatives. Veuillez patienter quelques minutes et réessayer.",
       "enterYourEmailAndPasswordTo": "Entrez votre email et votre mot de passe pour continuer.",
       "enterTheNameYouWantShown": "Entrez le nom que vous souhaitez afficher dans le studio.",
       "useAtLeast8CharactersFor": "Utilisez au moins 8 caractères pour votre mot de passe.",
@@ -204,6 +217,13 @@
       "competitiveANGLE": "ANGLE COMPÉTITIF"
     },
     "BookStudio": {
+      "signInWithACode": "Se connecter avec un code",
+      "fullStudio": "Studio complet",
+      "freeStudio": "Studio gratuit",
+      "booksLiveOnThisDevice": "Vos livres vivent sur cet appareil. Un code débloque le studio complet.",
+      "signedOutBooksStay": "Vous vous êtes déconnecté. Vos livres restent sur cet appareil.",
+      "freeStudioOneBook": "Le studio gratuit contient un seul livre. Connectez-vous avec votre code pour en commencer un autre. Vos livres restent ici dans tous les cas.",
+      "booksSavedInThisBrowser": "Vos livres sont enregistrés dans ce navigateur et restent modifiables à chaque étape.",
       "draftDeletedFromBooksInProgress": "Brouillon supprimé des livres en cours.",
       "youHaveSignedOutOfThis": "Vous vous êtes déconnecté de ce navigateur.",
       "open": "ouvert",

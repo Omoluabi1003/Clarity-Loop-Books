@@ -16,11 +16,11 @@ test("primary beta calls to action remain connected to real handlers", () => {
   assert.match(studio, /onClick=\{\(\) => setSelectedAction\(label\)\}/);
 });
 
-test("browser-local sign-up, sign-in, and sign-out stay available for beta", () => {
-  assert.match(shell, /openAuth\("signup"\)/);
-  assert.match(shell, /openAuth\("signin"\)/);
+test("code sign-in and sign-out stay available, and the fake local accounts are gone", () => {
+  assert.match(shell, /onClick=\{\(\) => openSignIn\(\)\}/);
   assert.match(shell, /onClick=\{signOut\}/);
-  assert.match(shell, /localStorage\.removeItem\(AUTH_SESSION_KEY\)/);
+  assert.match(shell, /signOutOfCodeSession/);
+  assert.doesNotMatch(shell, /AUTH_SESSION_KEY|AUTH_ACCOUNTS_KEY|openAuth\(/);
 });
 
 test("the no-payment beta has no Stripe dependency or key requirement", () => {

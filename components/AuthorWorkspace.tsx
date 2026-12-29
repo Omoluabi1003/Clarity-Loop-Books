@@ -13,7 +13,6 @@ import {
 import type { Book, BookTemplate, CreationPathId } from "@/lib/types";
 import { visibleBooks as getVisibleBooks } from "@/lib/persistence";
 import { BookCard } from "./BookCard";
-import { BrandMark } from "./BrandMark";
 import { ManuscriptProgress } from "./ManuscriptProgress";
 import { TemplateSelector } from "./TemplateSelector";
 import { CreationPathSelector } from "./CreationPathSelector";
@@ -222,13 +221,6 @@ export function AuthorWorkspace({
         <TemplateSelector onSelect={onCreate} />
       </div>
 
-      <footer className="ws-about">
-        <BrandMark priority />
-        <p>
-          Clarity Loop Book Studio, developed by ETL GIS Consulting LLC. Your books are saved in this
-          browser and stay editable at every step.
-        </p>
-      </footer>
     </main>
   );
 }

@@ -29,6 +29,19 @@
   },
   "components": {
     "AuthDialog": {
+      "signInWithYourCode": "用您的代码登录。",
+      "yourCodeIsYourAccount": "您的代码就是您的账户。输入代码所签发的名字，然后输入代码本身。没有需要记住的密码。",
+      "yourCode": "您的代码",
+      "codePlaceholder": "CL-XXXX-XXXX",
+      "codeHelp": "代码看起来像 CL-ABCD-2345。空格和小写字母都可以。",
+      "checkingYourCode": "正在核对您的代码…",
+      "openMyStudio": "打开我的工作室",
+      "noCodeYet": "还没有代码？一个代码可解锁完整工作室 12 个月：您想写的每一本书、完整的写作大脑和每一种导出。",
+      "getYourCode": "获取您的代码",
+      "freeStudioNote": "没有代码也可以工作。免费工作室为您提供一本书、它的蓝图、写作工作室和 PDF 导出。",
+      "booksSavedOnThisDevice": "您的书籍保存在这台设备、这个浏览器中。请妥善保管您的信息。",
+      "nameAndCodeDoNotMatch": "该姓名和代码与我们的记录不符。请检查两者后重试。",
+      "tooManyAttempts": "尝试次数过多。请等待几分钟后重试。",
       "enterYourEmailAndPasswordTo": "输入您的电子邮件和密码以继续。",
       "enterTheNameYouWantShown": "输入您想要在工作室中显示的名称。",
       "useAtLeast8CharactersFor": "密码至少使用 8 个字符。",
@@ -204,6 +217,13 @@
       "competitiveANGLE": "竞争角度"
     },
     "BookStudio": {
+      "signInWithACode": "用代码登录",
+      "fullStudio": "完整工作室",
+      "freeStudio": "免费工作室",
+      "booksLiveOnThisDevice": "您的书籍存放在这台设备上。代码可解锁完整工作室。",
+      "signedOutBooksStay": "您已退出登录。您的书籍仍保留在这台设备上。",
+      "freeStudioOneBook": "免费工作室只能放一本书。用您的代码登录即可开始另一本。无论如何，您的书籍都会留在这里。",
+      "booksSavedInThisBrowser": "您的书籍保存在这个浏览器中，在每一步都可编辑。",
       "draftDeletedFromBooksInProgress": "草稿已从正在进行的图书中删除。",
       "youHaveSignedOutOfThis": "您已退出该浏览器。",
       "open": "打开",

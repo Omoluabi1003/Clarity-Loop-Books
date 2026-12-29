@@ -4,6 +4,7 @@ import { generateBrainChapter, type BrainSource } from "@/lib/brain";
 import { countWords, CHAPTER_GENERATION_THRESHOLD } from "@/lib/book-budget";
 import { analyzeChapterQuality, containsPromptLeakage, normalizeParagraphCasing } from "@/lib/quality";
 import type { Book, Chapter } from "@/lib/types";
+import { isPaidTier, sessionFromRequest } from "@/lib/code-auth";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import { detectCopyrightRewriteRequest, REWRITE_REFUSAL_MESSAGE } from "@/lib/originality";
 import { isFiniteNumber, isNonEmptyString, isRecord, isStringArray } from "@/lib/validate";
@@ -35,7 +36,7 @@ function removeFailedBlocks(content: string, chapter: Chapter, book: Book): stri
 }
 
 export async function POST(request: Request) {
-  const limited = rateLimited(request, "chapter", 30);
+  const limited = rateLimited(request, "chapter", isPaidTier(sessionFromRequest(request)?.tier) ? 120 : 30);
   if (limited) return limited;
   const parsed = await readJsonCapped<unknown>(request, 2_000_000);
   if (parsed instanceof NextResponse) return parsed;
