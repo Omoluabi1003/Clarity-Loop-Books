@@ -41,7 +41,15 @@ export function decodeBookPreview(value: string): PublicBookPreview | null {
     const padded = value.replaceAll("-", "+").replaceAll("_", "/").padEnd(Math.ceil(value.length / 4) * 4, "=");
     const binary = atob(padded);
     const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes)) as PublicBookPreview;
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as PublicBookPreview;
+    if (!parsed || typeof parsed.title !== "string" || typeof parsed.authorName !== "string") return null;
+    // The preview payload travels in a shareable link, so anyone can craft
+    // one. The cover URL is the only field that reaches a CSS url() sink:
+    // keep it to web images and inline image data, nothing else.
+    if (parsed.coverImageUrl && !/^(https:\/\/|http:\/\/|data:image\/)/i.test(parsed.coverImageUrl)) {
+      parsed.coverImageUrl = undefined;
+    }
+    return parsed;
   } catch {
     return null;
   }

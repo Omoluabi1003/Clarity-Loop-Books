@@ -17,7 +17,9 @@ test("market intelligence plan separates estimates, compliance, and auditability
 });
 
 test("sales leaderboard keeps verified and estimated metrics separate", () => {
-const rows = parseSalesCsv("bookTitle,authorName,entityName,entityType,unitsSold,revenue,sourceType\nVerified Book,A,Proof Press,publisher,1000,10000,verified\nSignal Book,B,Proof Press,publisher,500,3000,public_signal");
+  // Rows built by hand with a verified status (the shape a connected or
+  // human checked feed would produce) still separate cleanly.
+  const rows = parseSalesCsv("bookTitle,authorName,entityName,entityType,unitsSold,revenue\nVerified Book,A,Proof Press,publisher,1000,10000\nSignal Book,B,Proof Press,publisher,500,3000").map((row, index) => index === 0 ? { ...row, sourceType: "verified" as const, verificationStatus: "verified" as const, confidenceLevel: "verified" as const } : { ...row, sourceType: "public_signal" as const, verificationStatus: "public_signal_based" as const, confidenceLevel: "estimated" as const });
   const [score] = buildLeaderboardScores(rows, { includeLowConfidence: true });
   assert.equal(score.verifiedUnitsSold, 1000);
   assert.equal(score.estimatedUnitsSold, 500);
@@ -26,14 +28,26 @@ const rows = parseSalesCsv("bookTitle,authorName,entityName,entityType,unitsSold
   assert.ok(VERIFICATION_BADGES.some((badge) => badge.badge === "diamond"));
 });
 
+test("an uploaded CSV cannot award itself a verified status", () => {
+  const rows = parseSalesCsv("bookTitle,authorName,entityName,entityType,unitsSold,revenue,sourceType\nClaimed Book,A,Proof Press,publisher,1000,10000,verified\nSignal Book,B,Proof Press,publisher,500,3000,public_signal");
+  assert.ok(rows.every((row) => row.sourceType === "self_reported" && row.verificationStatus === "self_reported" && row.confidenceLevel === "low_confidence"));
+  const [score] = buildLeaderboardScores(rows, { includeLowConfidence: true });
+  assert.equal(score.verifiedUnitsSold, 0);
+  assert.equal(score.verifiedRevenue, 0);
+  assert.equal(score.estimatedUnitsSold, 1500);
+  assert.equal(score.verificationStatus, "self_reported");
+});
+
 
 test("leaderboard windows exclude stale rows and preserve audit attribution", () => {
   const rows = parseSalesCsv("bookTitle,authorName,entityName,entityType,unitsSold,revenue,sourceType,sourceUrl\nFresh Book,A,Window Press,publisher,100,1000,verified,upload://fresh\nOld Book,A,Window Press,publisher,900,9000,verified,upload://old");
   rows[1] = { ...rows[1], collectedAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString() };
   const monthly = buildLeaderboardScores(rows, { window: "monthly", includeLowConfidence: true });
   const yearly = buildLeaderboardScores(rows, { window: "yearly", includeLowConfidence: true });
-  assert.equal(monthly[0].verifiedUnitsSold, 100);
-  assert.equal(yearly[0].verifiedUnitsSold, 1000);
+  // Uploaded rows are self reported, so their units sit in the estimated
+  // bucket; the window filtering itself is what this test proves.
+  assert.equal(monthly[0].estimatedUnitsSold, 100);
+  assert.equal(yearly[0].estimatedUnitsSold, 1000);
   assert.equal(monthly[0].dataPermission, "user_uploaded");
   assert.ok(monthly[0].auditTrail.some((item) => /upload:\/\/fresh/.test(item)));
 });

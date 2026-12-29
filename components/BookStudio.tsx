@@ -220,7 +220,7 @@ export function BookStudio() {
     const id = `book-${Date.now()}`;
     const now = new Date().toISOString();
     const base: Book = {
-      id, projectType: form.projectType || "idea", originalManuscript: form.sourceText || undefined, title: form.title, subtitle: form.subtitle || "", authorName: form.authorName, authorBio: form.authorBio,
+      id, projectType: form.projectType || "idea", originalManuscript: form.sourceText || undefined, language: form.language || "en", title: form.title, subtitle: form.subtitle || "", authorName: form.authorName, authorBio: form.authorBio,
       authorEmail: form.authorEmail, authorWebsite: form.authorWebsite, publisherCredit: form.publisherCredit,
       idea: form.idea, genre: form.genre, targetAudience: form.targetAudience, tone: form.tone, writingStyle: form.writingStyle,
       chapterCount: budget.chapterCount, targetPageCount: budget.targetPages, wordsPerPage: budget.wordsPerPage,

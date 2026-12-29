@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { countWords } from "@/lib/book-budget";
 import { downloadBookExport } from "@/lib/export-download";
 import { analyzeChapterQuality } from "@/lib/quality";
+import { analyzeChapterOriginality } from "@/lib/originality";
 import { AI_ACTIONS, aiCardPatch, aiCardPreview, aiSourceLabel, buildAiCard, buildBoardCards, buildChapterPreview, buildOutlineRows, buildPaletteActions, chapterStatusLabel, explainQualityFlag, groupChaptersByPart, qualityStatusLabel, sortedChapters, type AiActionId, type AiCard, type ChapterApiResult, type PaletteAction } from "@/lib/studio-v2";
 import { buildChapterTitleContext, titleQuality } from "@/lib/chapter-title-intelligence";
 import type { Book, Chapter } from "@/lib/types";
@@ -68,6 +69,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
   const boardCards = useMemo(() => buildBoardCards(book.chapters), [book]);
   const outlineRows = useMemo(() => buildOutlineRows(book.chapters), [book]);
   const checks = useMemo(() => chapter ? analyzeChapterQuality({ ...chapter }, book.chapters) : null, [book, chapter]);
+  const originality = useMemo(() => chapter ? analyzeChapterOriginality(chapter, book.chapters) : null, [book, chapter]);
   const preview = useMemo(() => chapter ? buildChapterPreview(book, chapter) : null, [book, chapter]);
   const paletteActions = useMemo(() => buildPaletteActions(book), [book]);
   const chapterCards = useMemo(() => aiCards.filter((card) => card.chapterId === chapter?.id), [aiCards, chapter]);
@@ -320,7 +322,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
           {aiError && <p className="studio2-ai-error" role="alert">{aiError}</p>}
           {chapterCards.length > 0 && <div className="studio2-cards studio2-cards-top">
             {chapterCards.map((card) => <article className="studio2-card" key={card.id}>
-              <header><strong>{card.actionLabel}</strong><span className={`studio2-source source-${card.source}`}>{aiSourceLabel(card)}</span></header>
+              <header><strong>{card.actionLabel}</strong><span className={`studio2-source source-${card.source}`}>{aiSourceLabel(card, book.language)}</span></header>
               <dl className="studio2-card-meta">
                 <div><dt>Quality</dt><dd>{card.qualityScore} / 100 · {qualityStatusLabel(card.qualityStatus)}</dd></div>
                 <div><dt>Words</dt><dd>{card.wordsBefore.toLocaleString()} before · {card.wordsAfter.toLocaleString()} after</dd></div>
@@ -367,7 +369,11 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
           {checks.flags.length === 0
             ? <p className="studio2-checks-clean"><Check size={15} /> No issues found in this chapter.</p>
             : <ul className="studio2-check-list">{checks.flags.map((flag) => <li key={flag}><strong>{flag.replaceAll("_", " ")}</strong><p>{explainQualityFlag(flag)}</p></li>)}</ul>}
-          <p className="studio2-checks-note">Checks run on the chapter as you type, using the same quality rules the AI draft review uses.</p>
+          <h3 className="studio2-checks-heading">Originality report</h3>
+          {originality && originality.status === "clean"
+            ? <p className="studio2-checks-clean"><Check size={15} /> No repeated passages, template text, or copied patterns found in this chapter.</p>
+            : <ul className="studio2-check-list">{originality?.findings.map((finding, findingIndex) => <li key={`${finding.kind}-${findingIndex}`}><strong>{finding.kind === "template_phrase" ? "Studio template text" : finding.kind === "repeated_passage" ? "Repeated passage" : "Repeated inside this chapter"}</strong><p>{finding.detail}</p><p className="studio2-check-excerpt">{finding.excerpt}</p></li>)}</ul>}
+          <p className="studio2-checks-note">Checks run on the chapter as you type, using the same quality rules the AI draft review uses. A chapter flagged in the originality report can still be exported as a stamped draft, but not as the publish-ready book.</p>
         </div>}
 
         {panelTab === "guide" && <div className="studio2-tab-body">

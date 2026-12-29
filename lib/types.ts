@@ -208,6 +208,8 @@ export interface Book {
   adaptationAssets?: { logline: string; synopsis: string; beatSheet: string[]; sceneBreakdown: string[]; };
   fictionAssets?: { storyBible: string; characterBible: string; worldBible: string; sceneCards: string[]; };
   userId?: string;
+  /** Language the book is written in: one of the codes in lib/book-language.ts. Absent means English. */
+  language?: string;
   title: string;
   subtitle: string;
   authorName: string;
@@ -260,6 +262,8 @@ export interface BookForm {
   projectType?: ProjectType;
   sourceText?: string;
   sourceUrl?: string;
+  /** Language the book is written in: one of the codes in lib/book-language.ts. Defaults to English. */
+  language?: string;
   title: string;
   subtitle: string;
   authorName: string;
@@ -336,7 +340,7 @@ export interface MarketTimeWindowSignal { window: "daily" | "weekly" | "monthly"
 export interface MarketSourceAdapterSummary { name: string; sourceType: MarketSourceType; permission: "permitted" | "verified" | "licensed" | "terms_review_required"; auditRequirement: string; }
 export interface MarketScoreMetrics { rankVelocity: number; reviewVelocity: number; categoryMomentum: number; priceElasticitySignal: number; campaignLift: number; publisherLiftScore: number; marketerLiftScore: number; salesConfidenceScore: number; engagementRecommendationScore: number; }
 export interface MarketScorecard { name: string; score: number; evidence: string[]; confidence: MarketConfidenceLevel; }
-export interface MarketIntelligencePlan { marketScore: number; confidenceLevel: MarketConfidenceLevel; salesConfidenceScore: number; formulaSummary: string; disclaimer: string; timeWindows: MarketTimeWindowSignal[]; metrics: MarketScoreMetrics; sourceArchitecture: MarketSourceAdapterSummary[]; dashboardModules: string[]; publisherScorecard: MarketScorecard; marketingPartnerScorecard: MarketScorecard; recommendations: string[]; }
+export interface MarketIntelligencePlan { marketScore: number; confidenceLevel: MarketConfidenceLevel; salesConfidenceScore: number; formulaSummary: string; disclaimer: string; /** True while every figure behind the plan comes from the built in example rows. */ basedOnSampleData?: boolean; timeWindows: MarketTimeWindowSignal[]; metrics: MarketScoreMetrics; sourceArchitecture: MarketSourceAdapterSummary[]; dashboardModules: string[]; publisherScorecard: MarketScorecard; marketingPartnerScorecard: MarketScorecard; recommendations: string[]; }
 
 export type SalesSourceType = "verified" | "estimated" | "self_reported" | "public_signal" | "partner";
 export type SalesVerificationStatus = "verified" | "estimated" | "self_reported" | "public_signal_based" | "pending_review";
@@ -344,7 +348,7 @@ export type SalesConfidenceBadge = "bronze" | "silver" | "gold" | "platinum" | "
 export type SalesAggregationWindow = "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
 export type LeaderboardEntityType = "publisher" | "marketing_partner" | "launch_specialist" | "publicist";
 export interface SalesMetricAttribution { sourceType: SalesSourceType; sourceName: string; confidenceLevel: MarketConfidenceLevel; collectedAt: string; verificationStatus: SalesVerificationStatus; sourceUrl?: string; dataPermission?: "user_uploaded" | "official_api" | "partner_export" | "licensed" | "public_terms_checked" | "manual_entry"; }
-export interface SalesReportRow extends SalesMetricAttribution { bookTitle: string; authorName: string; entityName: string; entityType: LeaderboardEntityType; genre: string; category: string; language: string; country: string; unitsSold: number; revenue: number; campaignSpend?: number; authorSatisfaction?: number; }
+export interface SalesReportRow extends SalesMetricAttribution { /** True when the row is built in example data, never a real sale. */ isSample?: boolean; bookTitle: string; authorName: string; entityName: string; entityType: LeaderboardEntityType; genre: string; category: string; language: string; country: string; unitsSold: number; revenue: number; campaignSpend?: number; authorSatisfaction?: number; }
 export interface VerificationBadgeDefinition { badge: SalesConfidenceBadge; label: string; description: string; }
 export interface LeaderboardScore extends SalesMetricAttribution { entityId: string; entityName: string; entityType: LeaderboardEntityType; badge: SalesConfidenceBadge; window: SalesAggregationWindow; windowStartedAt: string; verifiedUnitsSold: number; estimatedUnitsSold: number; verifiedRevenue: number; estimatedRevenue: number; salesGrowthVelocity: number; reviewGrowthVelocity: number; categoryRankMovement: number; campaignRoi: number; authorSatisfaction: number; claritySalesRankScore: number; includedInTopRankings: boolean; evidence: string[]; auditTrail: string[]; }
 export interface LeaderboardFilters { window: SalesAggregationWindow; genre?: string; category?: string; language?: string; country?: string; entityType?: LeaderboardEntityType; includeLowConfidence?: boolean; verifiedOnly?: boolean; }

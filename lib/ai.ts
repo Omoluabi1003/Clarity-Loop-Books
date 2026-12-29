@@ -1,4 +1,6 @@
 import { calculateBookBudget, countWords } from "./book-budget";
+import { bookLanguageInstruction } from "./book-language";
+import { ORIGINALITY_INSTRUCTION } from "./originality";
 import { analyzeChapterQuality, cleanManuscriptContent, normalizeParagraphCasing } from "./quality";
 import { buildBookDna } from "./book-dna";
 import { buildChapterTitleContext, generateChapterTitleOptions, titleQuality, validateChapterTitles } from "./chapter-title-intelligence";
@@ -78,7 +80,8 @@ export function validateBlueprintGenreAlignment(chapters: Chapter[], bookDna: Bo
 
 export function buildBlueprintPrompt(form: BookForm, bookDna = buildBookDna(form, form.confirmedCreativeIntent)): string {
   const budget = calculateBookBudget(form);
-  return `Create a ${bookDna.genreProfile?.label} publishing blueprint for ${form.title}. The selected book type is authoritative. Follow ${bookDna.chapterStructureHint}; include ${bookDna.requiredElements?.join(", ")}; avoid ${bookDna.forbiddenPatterns?.join(", ")}. Use genre-aware chapter titles in the style of ${form.confirmedCreativeIntent?.chapterNamingStyle || bookDna.genreProfile?.preferredChapterPatterns.join(", ")}. Every chapter requires a unique creative promise, title context, examples, reader takeaway, and opening strategy. Target ${budget.targetWords} clean words across ${budget.chapterCount} chapters for ${form.targetAudience}.`;
+  const language = bookLanguageInstruction(form.language);
+  return `Create a ${bookDna.genreProfile?.label} publishing blueprint for ${form.title}. The selected book type is authoritative. Follow ${bookDna.chapterStructureHint}; include ${bookDna.requiredElements?.join(", ")}; avoid ${bookDna.forbiddenPatterns?.join(", ")}. Use genre-aware chapter titles in the style of ${form.confirmedCreativeIntent?.chapterNamingStyle || bookDna.genreProfile?.preferredChapterPatterns.join(", ")}. Every chapter requires a unique creative promise, title context, examples, reader takeaway, and opening strategy. Target ${budget.targetWords} clean words across ${budget.chapterCount} chapters for ${form.targetAudience}.${language ? `\n${language}` : ""}`;
 }
 
 export function buildChapterGenerationContext(book: Book, chapter: Chapter): ChapterGenerationContext {
@@ -91,7 +94,9 @@ export function buildChapterGenerationContext(book: Book, chapter: Chapter): Cha
 
 export function buildChapterPrompt(book: Book, chapter: Chapter): string {
   const context = buildChapterGenerationContext(book, chapter);
+  const language = bookLanguageInstruction(book.language);
   return `SYSTEM: The GENERATION_CONTEXT below is private editorial guidance. Never quote, label, summarize, or restate it in MANUSCRIPT_CONTENT.
+${ORIGINALITY_INSTRUCTION}${language ? `\n${language}` : ""}
 Return only publishable chapter prose. Do not include instructions, audience descriptions, Book DNA, metadata labels, numbered filler, or commentary about the writing task.
 Build length through genre-appropriate development, specific evidence or scenes, emotional and intellectual progression, and a meaningful transition—not repeated paragraph structures. Do not use business/professional structure unless the genre profile calls for it.
 The selected chapter title is the creative anchor for this chapter. Let it influence the opening, examples, pacing, tone, emotional direction, and closing insight. Do not treat it as a decorative heading only.

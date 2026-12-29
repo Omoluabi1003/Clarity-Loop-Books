@@ -21,10 +21,11 @@ import { useMemo, useState } from "react";
 import type { AIAssistanceLevel, BookForm, BookTemplate, ChapterSizePreference, ConfirmedCreativeIntent, CreationPathId, CreativeIntentReport } from "@/lib/types";
 import { buildConfirmedCreativeIntent, diagnoseCreativeIntent } from "@/lib/creative-intent-diagnostic";
 import { BOOK_TYPES } from "@/lib/studio-catalog";
+import { BOOK_LANGUAGES } from "@/lib/book-language";
 import { CREATION_PATH_CONFIG, type CreationFieldSection } from "@/lib/creation-paths";
 
 const baseForm: BookForm = {
-  projectType: "idea", sourceText: "", sourceUrl: "", title: "", subtitle: "", authorName: "", authorBio: "", authorEmail: "", authorWebsite: "", publisherCredit: "ETL GIS Consulting LLC", idea: "", genre: "Self-Help", targetAudience: "", tone: "Encouraging and clear", writingStyle: "Practical and story-led", chapterCount: 10, targetPageCount: 180, wordsPerPage: 275, chapterSizePreference: "auto", customChapterWords: 2500, aiAssistanceLevel: "guided", coverDirection: "",
+  projectType: "idea", sourceText: "", sourceUrl: "", language: "en", title: "", subtitle: "", authorName: "", authorBio: "", authorEmail: "", authorWebsite: "", publisherCredit: "ETL GIS Consulting LLC", idea: "", genre: "Self-Help", targetAudience: "", tone: "Encouraging and clear", writingStyle: "Practical and story-led", chapterCount: 10, targetPageCount: 180, wordsPerPage: 275, chapterSizePreference: "auto", customChapterWords: 2500, aiAssistanceLevel: "guided", coverDirection: "",
 };
 
 const pathIcons = {
@@ -286,6 +287,7 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                         <div className="studio-field-grid path-field-grid">
                           <label className="studio-field field-half"><span>{path.voice.toneLabel}</span><input value={form.tone} onChange={(event) => update("tone", event.target.value)} placeholder="Describe the emotional register" /></label>
                           <label className="studio-field field-half"><span>{path.voice.styleLabel}</span><input value={form.writingStyle} onChange={(event) => update("writingStyle", event.target.value)} placeholder="Describe the creative or editorial approach" /></label>
+                          <label className="studio-field field-half"><span>Book language</span><select value={form.language || "en"} onChange={(event) => update("language", event.target.value)}>{BOOK_LANGUAGES.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}</select><small>The AI writes the blueprint and chapters in this language. The studio fallback writer only writes English, and its drafts are labelled that way.</small></label>
                           <label className="studio-field studio-field-full field-full"><span>{path.voice.directionLabel}<b>Optional</b></span><textarea value={form.coverDirection} onChange={(event) => update("coverDirection", event.target.value)} placeholder={path.voice.directionPlaceholder} /></label>
                         </div>
                       </section>

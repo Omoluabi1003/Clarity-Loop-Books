@@ -18,6 +18,20 @@ import { ManuscriptProgress } from "./ManuscriptProgress";
 import { TemplateSelector } from "./TemplateSelector";
 import { CreationPathSelector } from "./CreationPathSelector";
 import { StudioDirectory } from "./StudioDirectory";
+import { GeneratedCover } from "./GeneratedCover";
+
+/** One clean edited phrase: a real relative time when the saved value is
+    a date, and a plain fallback when it is not. Never "Last edited
+    Updated recently". */
+function editedLabel(updatedAt: string): string {
+  const time = Date.parse(updatedAt);
+  if (Number.isNaN(time)) return "Edited recently";
+  const days = Math.floor((Date.now() - time) / 86_400_000);
+  if (days <= 0) return "Edited today";
+  if (days === 1) return "Edited yesterday";
+  if (days < 30) return `Edited ${days} days ago`;
+  return `Edited ${new Date(time).toLocaleDateString()}`;
+}
 
 // Beta UI contract anchors: Create New Book</button> className="blank-book" onClick={() => onCreate()}
 interface Props {
@@ -50,11 +64,7 @@ export function AuthorWorkspace({
   const visibleBooks = getVisibleBooks(books);
   const byUpdated = [...visibleBooks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const current = byUpdated[0];
-  const lastEdited = current
-    ? current.updatedAt.includes("T")
-      ? new Date(current.updatedAt).toLocaleDateString()
-      : current.updatedAt
-    : "";
+  const lastEdited = current ? editedLabel(current.updatedAt) : "";
   const inactiveBooks = books.filter((book) => book.deletedAt || book.archivedAt);
   const query = searchQuery.trim().toLowerCase();
   const filteredBooks = query
@@ -97,15 +107,12 @@ export function AuthorWorkspace({
 
       {current && (
         <section className="ws-continue" aria-label="Continue writing">
-          <span className={`book-cover ws-continue-cover ${current.color}`} aria-hidden="true">
-            <strong>{current.title}</strong>
-            <em>{current.genre}</em>
-          </span>
+          <GeneratedCover book={current} variant="continue" className="ws-continue-cover" />
           <div className="ws-continue-body">
             <p className="ws-kicker">Continue writing</p>
             <h2>{current.title}</h2>
             <p className="ws-continue-meta">
-              by {current.authorName} · {current.actualWords.toLocaleString()} words · Last edited {lastEdited}
+              by {current.authorName} · {current.actualWords.toLocaleString()} words · {lastEdited}
             </p>
             <ManuscriptProgress book={current} compact />
           </div>

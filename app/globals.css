@@ -15,6 +15,12 @@
 .export-override { display: flex; gap: .65rem; align-items: flex-start; margin: 1rem 0; padding: .85rem 1rem; border: 1px solid #e4c3b8; border-radius: 10px; background: #fff7f3; color: #6f3025; font-size: .88rem; }
 .export-override input { margin-top: .15rem; }
 .export-options button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.35); }
+.draft-options{margin-top:12px}
+.originality-card h3{margin:0 0 8px;font:500 18px Georgia,serif}
+.originality-card p{display:flex;align-items:center;gap:6px;color:#bac2cc;font-size:11px;line-height:1.55}
+.originality-chapter{margin-top:10px}
+.originality-chapter>strong{display:block;font-size:12px;margin-bottom:4px}
+.originality-chapter .readiness-warning{display:flex;margin:2px 0}
 .book-cover img { width: 100%; height: 100%; object-fit: cover; }
 .writing-toolbar > button { display: inline-flex; align-items: center; gap: .35rem; color: var(--ink-soft); font-size: .78rem; }
 .export-error{display:flex;align-items:center;gap:.5rem;padding:.8rem 1rem;border:1px solid #d99c8d;border-radius:8px;background:#fff2ee;color:#8c2f21}.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -1343,6 +1349,10 @@ button,input,textarea,select{font-family:inherit}
 .studio2-check-score strong{font-size:30px;font-weight:600;color:#0b162e}
 .studio2-check-score span{color:#687180;font-size:12px}
 .studio2-checks-clean{display:flex;align-items:center;gap:7px;color:#38604a;font-size:13px;font-weight:600}
+.studio2-checks-heading{margin:18px 0 8px;font-size:13px;color:#243247}
+.studio2-check-excerpt{font-style:italic;color:#8a6d2f !important}
+.sample-data-banner{border:1px solid #c9a227;background:#fdf6dd;color:#5d5340;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:14px}
+.sample-data-banner strong{display:block;color:#7a5c00;margin-bottom:2px}
 .studio2-check-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .studio2-check-list li{padding:10px 12px;border:1px solid #e2d9c9;border-radius:6px;background:#faf6ed}
 .studio2-check-list strong{display:block;color:#5d5340;font-size:12px;text-transform:capitalize}
@@ -1429,3 +1439,30 @@ button,input,textarea,select{font-family:inherit}
 .storage-full-banner p{margin:0;flex:1}
 .storage-full-banner button{flex:0 0 auto;border:1px solid #c9a294;border-radius:7px;background:white;color:#7c3524;padding:7px 12px;font-size:12px;font-weight:700}
 @media(max-width:760px){.storage-full-banner{bottom:16px}}
+
+/* Generated cover redesign and My Books count fix (Strike 2, cover-look section).
+   The generated cover is a physical book now: 2:3 proportions, a spine
+   edge and shadow, genre small caps at the top with room to breathe,
+   balanced title lines sized from the longest line, a gold rule, and the
+   author at the foot. The My Books count sits above the floating
+   feedback button with an opaque backing, and the section carries
+   enough bottom padding to scroll clear of it. */
+.generated-cover{position:relative;aspect-ratio:2/3;height:auto;padding:8px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;color:#fbf7ef;background-color:#162844;background-image:linear-gradient(150deg,#213859,#0f1d34)!important;border-radius:3px 6px 6px 3px;box-shadow:inset 0 0 0 1px rgba(233,215,184,.14),10px 14px 24px rgba(16,29,53,.22);overflow:hidden}
+.generated-cover::before{content:"";position:absolute;top:0;bottom:0;left:0;width:7px;background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(255,255,255,.12) 55%,rgba(0,0,0,.20));z-index:1}
+.generated-cover::after{content:"";position:absolute;top:0;bottom:0;left:7px;width:1px;background:rgba(233,215,184,.25)}
+.generated-cover.gold{background-color:#8a5f17;background-image:linear-gradient(150deg,#9a713a,#49351f)!important}
+.generated-cover .cover-genre{margin:0;font:700 6px "Noto Sans",Arial,sans-serif;font-style:normal;letter-spacing:.08em;white-space:nowrap;text-transform:uppercase;color:var(--gold-light);opacity:.95}
+.generated-cover .cover-title{margin:auto 0;padding:4px 0;font-family:Georgia,serif;font-weight:500;line-height:1.22;color:#fbf7ef}
+.generated-cover .cover-title-line{display:block;white-space:nowrap}
+.generated-cover .cover-rule{width:34px;height:1px;background:var(--gold);margin:0 0 6px}
+.generated-cover .cover-author{font:700 7px "Noto Sans",Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fbf7ef;opacity:.92;line-height:1.5}
+.ws-continue-cover{height:auto}
+.generated-cover.variant-continue{padding:9px 6px}
+.generated-cover.variant-continue .cover-genre{font-size:6px;letter-spacing:.08em}
+.generated-cover.variant-continue .cover-title{padding:4px 0}
+.generated-cover.variant-continue .cover-rule{margin-bottom:6px}
+.generated-cover.variant-continue .cover-author{font-size:7px}
+@media(min-width:761px){.generated-cover .cover-genre{font-size:8px;letter-spacing:.2em}.generated-cover .cover-author{font-size:8.5px;letter-spacing:.14em}}
+.ws-books{padding-bottom:96px}
+.ws-section-head{position:relative;z-index:1}
+.ws-section-head>span{position:relative;z-index:36;background:var(--ivory);padding:3px 8px;border-radius:6px}
