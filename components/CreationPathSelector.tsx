@@ -30,12 +30,12 @@ export function CreationPathSelector({ onSelect }: { onSelect: (path: CreationPa
       <div className="page-shell">
         <div className="creation-path-heading">
           <div>
-            <p className="eyebrow studio-eyebrow"><Sparkles size={13} /> THE CREATION ATELIER</p>
-            <h2 className="studio-dark-heading">Seven distinct rooms.<br /><em>One ambitious studio.</em></h2>
+            <p className="eyebrow studio-eyebrow"><Sparkles size={13} /> START A BOOK</p>
+            <h2 className="studio-dark-heading">Choose how to start</h2>
           </div>
           <div className="creation-heading-note">
             <span>Choose by starting point</span>
-            <p className="studio-dark-body">Every room has its own questions, creative logic, and production promise—because a novel should never begin like a publishing pack.</p>
+            <p className="studio-dark-body">Each path has its own questions and production steps, because a novel should never begin like a publishing pack.</p>
           </div>
         </div>
         <div className="creation-path-grid">

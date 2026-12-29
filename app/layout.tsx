@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { PWARegistration } from "@/components/PWARegistration";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
+import "@fontsource/noto-sans/400.css";
+import "@fontsource/noto-sans/500.css";
+import "@fontsource/noto-sans/600.css";
+import "@fontsource/noto-sans/700.css";
 import "./globals.css";
 import "./launch-visible.css";
 
