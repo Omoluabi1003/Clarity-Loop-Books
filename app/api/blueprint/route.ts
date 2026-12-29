@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildBlueprint, buildBlueprintPrompt, validateBlueprintGenreAlignment } from "@/lib/ai";
+import { buildBrainBlueprint, type BrainSource } from "@/lib/brain";
 import { buildBookDna } from "@/lib/book-dna";
 import { generateBookIdentityReport } from "@/lib/creative-intent-diagnostic";
 import { calculateBookBudget } from "@/lib/book-budget";
@@ -12,8 +13,13 @@ export async function POST(request: Request) {
   }
   const budget = calculateBookBudget(form);
   const bookDna = buildBookDna(form, form.confirmedCreativeIntent);
-  const chapters = buildBlueprint(form, bookDna);
+  // Brain first: when GEMINI_API_KEY is set and the brain returns a valid
+  // structured blueprint, use it. Any failure falls back to the
+  // deterministic studio blueprint, and the source field says which ran.
+  const brain = await buildBrainBlueprint(form, bookDna);
+  const chapters = brain?.chapters ?? buildBlueprint(form, bookDna);
+  const source: BrainSource = brain ? "gemini" : "studio-sample";
   const alignment = validateBlueprintGenreAlignment(chapters, bookDna);
   const creativeIntentReport = generateBookIdentityReport(form, bookDna);
-  return NextResponse.json({ chapters, budget, bookDna, creativeIntentReport, genreAlignmentScore: alignment.score, genreWarnings: alignment.warnings, generationPrompt: buildBlueprintPrompt(form, bookDna), source: process.env.OPENAI_API_KEY ? "ai-ready-fallback" : "studio-sample" });
+  return NextResponse.json({ chapters, budget, bookDna, creativeIntentReport, genreAlignmentScore: alignment.score, genreWarnings: alignment.warnings, generationPrompt: buildBlueprintPrompt(form, bookDna), source, ...(brain ? { model: brain.model } : {}) });
 }

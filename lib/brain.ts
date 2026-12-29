@@ -1,0 +1,256 @@
+// Server-only brain module. This file is imported only by API routes under
+// app/api, never by client components. The Gemini API key is read from the
+// server environment (GEMINI_API_KEY) and is never sent to the browser.
+//
+// When no key is configured, or when every model call fails, callers fall
+// back to the deterministic studio writer in lib/ai.ts. Responses from the
+// API routes report the source honestly: "gemini" when this brain produced
+// the content, "studio-sample" when the fallback did.
+
+import { buildBlueprint, buildBlueprintPrompt, buildChapterPrompt } from "./ai";
+import { countWords, CHAPTER_GENERATION_THRESHOLD } from "./book-budget";
+import { buildBookDna } from "./book-dna";
+import { buildChapterTitleContext, generateChapterTitleOptions, titleQuality } from "./chapter-title-intelligence";
+import { analyzeChapterQuality } from "./quality";
+import type { Book, BookDNA, BookForm, Chapter } from "./types";
+
+export const BRAIN_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"] as const;
+
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+const DEFAULT_TIMEOUT_MS = 60_000;
+
+export type BrainSource = "gemini" | "studio-sample";
+
+export interface BrainGenerateOptions {
+  maxOutputTokens?: number;
+  temperature?: number;
+  timeoutMs?: number;
+  fetchFn?: typeof fetch;
+  apiKey?: string;
+}
+
+export interface BrainTextResult {
+  text: string;
+  model: string;
+}
+
+export type BrainGenerateFn = (prompt: string, options?: BrainGenerateOptions) => Promise<BrainTextResult | null>;
+
+export function brainConfigured(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
+function extractResponseText(payload: unknown): string {
+  if (!payload || typeof payload !== "object") return "";
+  const candidates = (payload as { candidates?: unknown }).candidates;
+  if (!Array.isArray(candidates)) return "";
+  const parts = (candidates[0] as { content?: { parts?: unknown } } | undefined)?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .map((part) => (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string" ? (part as { text: string }).text : ""))
+    .join("")
+    .trim();
+}
+
+async function callModel(model: string, prompt: string, apiKey: string, options: BrainGenerateOptions): Promise<BrainTextResult | null> {
+  const fetchFn = options.fetchFn ?? fetch;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  try {
+    const response = await fetchFn(`${GEMINI_API_BASE}/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          // Thinking models truncate replies below 1000 output tokens.
+          maxOutputTokens: Math.max(1000, options.maxOutputTokens ?? 4096),
+          temperature: options.temperature ?? 0.7,
+        },
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const text = extractResponseText(await response.json());
+    return text ? { text, model } : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// Tries each model in the fallback chain. Returns null on any total failure
+// (no key, network error, timeout, error status, empty reply) so callers can
+// use the deterministic fallback without special error handling.
+export async function generateText(prompt: string, options: BrainGenerateOptions = {}): Promise<BrainTextResult | null> {
+  const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  for (const model of BRAIN_MODELS) {
+    const result = await callModel(model, prompt, apiKey, options);
+    if (result) return result;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Blueprint: structured JSON from the brain, merged into the Chapter shape.
+// ---------------------------------------------------------------------------
+
+export interface BrainChapterPlan {
+  title: string;
+  thesis: string;
+  summary: string;
+  outline: string[];
+  readerTakeaway: string;
+}
+
+function cleanString(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export function parseBrainBlueprint(text: string, expectedCount: number): BrainChapterPlan[] | null {
+  if (!text || expectedCount < 1) return null;
+  const fenced = text.replace(/```(?:json)?/gi, "");
+  const start = fenced.indexOf("{");
+  const end = fenced.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fenced.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  const rawChapters = (parsed as { chapters?: unknown }).chapters;
+  if (!Array.isArray(rawChapters) || rawChapters.length !== expectedCount) return null;
+  const plans: BrainChapterPlan[] = [];
+  for (const raw of rawChapters) {
+    if (!raw || typeof raw !== "object") return null;
+    const item = raw as Record<string, unknown>;
+    const title = cleanString(item.title);
+    const thesis = cleanString(item.thesis);
+    const summary = cleanString(item.summary) || thesis;
+    const outline = Array.isArray(item.outline) ? item.outline.map(cleanString).filter(Boolean) : [];
+    if (!title || !thesis || !summary || outline.length < 2) return null;
+    plans.push({ title, thesis, summary, outline, readerTakeaway: cleanString(item.readerTakeaway) || cleanString(item.chapterPromise) || summary });
+  }
+  return plans;
+}
+
+export function buildBrainBlueprintPrompt(form: BookForm, bookDna: BookDNA): string {
+  const chapterCount = Math.max(1, Math.round(form.chapterCount));
+  return `${buildBlueprintPrompt(form, bookDna)}
+
+Return ONLY a JSON object with this exact shape and no other text:
+{"chapters":[{"title":"chapter title","thesis":"the unique argument or movement of this chapter","summary":"two or three sentences describing what this chapter covers","outline":["section or movement one","section or movement two","section or movement three"],"readerTakeaway":"what the reader can do or understand after this chapter"}]}
+The chapters array must contain exactly ${chapterCount} entries, in reading order. Every title must be distinct and specific to this book. Do not use placeholder titles such as "Chapter 1" or "Introduction".`;
+}
+
+export interface BrainBlueprintResult {
+  chapters: Chapter[];
+  model: string;
+}
+
+export async function buildBrainBlueprint(
+  form: BookForm,
+  bookDna: BookDNA = buildBookDna(form, form.confirmedCreativeIntent),
+  generate: BrainGenerateFn = generateText,
+): Promise<BrainBlueprintResult | null> {
+  const result = await generate(buildBrainBlueprintPrompt(form, bookDna), { maxOutputTokens: 8192, temperature: 0.6 });
+  if (!result) return null;
+  const plans = parseBrainBlueprint(result.text, Math.max(1, Math.round(form.chapterCount)));
+  if (!plans) return null;
+  const base = buildBlueprint(form, bookDna);
+  const chapters = base.map((chapter, index) => {
+    const plan = plans[index];
+    if (!plan) return chapter;
+    const titleContext = buildChapterTitleContext(plan.title, bookDna, plan.thesis);
+    const brainOption = {
+      title: plan.title,
+      subtitle: "",
+      rationale: "Written by the Clarity Loop brain for this chapter's thesis.",
+      tone: titleContext.tone,
+      chapterPromise: titleContext.chapterPromise,
+      suggestedOpeningStyle: titleContext.suggestedOpeningStyle,
+      emotionalDirection: titleContext.emotionalDirection,
+      keywords: titleContext.keywords,
+      genreFitScore: titleContext.genreFitScore,
+    };
+    return {
+      ...chapter,
+      title: plan.title,
+      selectedTitle: plan.title,
+      titleOptions: [brainOption, ...generateChapterTitleOptions(bookDna, plan.thesis, index)],
+      titleContext,
+      titleQuality: titleQuality(plan.title, bookDna, plan.thesis),
+      chapterPromise: plan.readerTakeaway,
+      suggestedOpeningStyle: titleContext.suggestedOpeningStyle,
+      emotionalDirection: titleContext.emotionalDirection,
+      thesis: plan.thesis,
+      objective: plan.thesis,
+      summary: plan.summary,
+      outline: plan.outline,
+      readerTakeaway: plan.readerTakeaway,
+      openingStyle: titleContext.suggestedOpeningStyle || chapter.openingStyle,
+    };
+  });
+  return { chapters, model: result.model };
+}
+
+// ---------------------------------------------------------------------------
+// Chapter: brain draft, quality check, one revision pass (the loop).
+// ---------------------------------------------------------------------------
+
+export const BLOCKING_QUALITY_FLAGS = ["prompt_leakage", "scaffold_leakage", "padding_filler", "numbered_placeholder_sequence", "repeated_phrase", "repeated_sentence_template"] as const;
+
+export function hasBlockingQualityFlag(flags: string[]): boolean {
+  return flags.some((flag) => flag.startsWith("duplicate_") || (BLOCKING_QUALITY_FLAGS as readonly string[]).includes(flag));
+}
+
+export interface BrainChapterResult {
+  content: string;
+  model: string;
+  revised: boolean;
+  qualityFlags: string[];
+}
+
+function chapterTokenBudget(chapter: Chapter): number {
+  return Math.min(16_384, Math.max(2048, Math.ceil(chapter.targetWordCount * 2)));
+}
+
+export async function generateBrainChapter(
+  book: Book,
+  chapter: Chapter,
+  options: { generate?: BrainGenerateFn; extraInstruction?: string } = {},
+): Promise<BrainChapterResult | null> {
+  const generate = options.generate ?? generateText;
+  const basePrompt = buildChapterPrompt(book, chapter);
+  const prompt = options.extraInstruction ? `${basePrompt}\n\nADDITIONAL INSTRUCTION\n${options.extraInstruction}` : basePrompt;
+  const first = await generate(prompt, { maxOutputTokens: chapterTokenBudget(chapter) });
+  if (!first) return null;
+
+  const withContent = (content: string) => book.chapters.map((item) => (item.id === chapter.id ? { ...item, content } : item));
+  let analysis = analyzeChapterQuality({ ...chapter, content: first.text }, withContent(first.text));
+  const underdeveloped = analysis.flags.includes("underdeveloped") || (chapter.targetWordCount > 0 && countWords(analysis.content) < chapter.targetWordCount * CHAPTER_GENERATION_THRESHOLD);
+  if (!hasBlockingQualityFlag(analysis.flags) && !underdeveloped) {
+    return { content: analysis.content, model: first.model, revised: false, qualityFlags: analysis.flags };
+  }
+
+  const problems = [...new Set([...analysis.flags, ...(underdeveloped ? ["underdeveloped"] : [])])];
+  const revisionPrompt = `${basePrompt}
+
+REVISION REQUIRED
+A previous draft of this chapter failed the studio quality review with these problems: ${problems.join(", ")}.
+Write the chapter again in full and fix every problem:
+- Remove any instruction text, metadata labels, or commentary about the writing task. Return only publishable prose.
+- Do not repeat paragraphs, sentences, openings, or examples from other chapters or from the failed draft.
+- Reach at least ${Math.ceil(chapter.targetWordCount * CHAPTER_GENERATION_THRESHOLD)} clean words and aim for the full target of ${chapter.targetWordCount} words. Build length with new scenes, evidence, and development, never with repeated or padded text.
+Failed draft, for reference only, do not copy its repeated or flagged passages:
+<FAILED_DRAFT>
+${analysis.content.slice(0, 12_000)}
+</FAILED_DRAFT>`;
+  const second = await generate(revisionPrompt, { maxOutputTokens: chapterTokenBudget(chapter) });
+  if (!second) return { content: analysis.content, model: first.model, revised: false, qualityFlags: analysis.flags };
+  analysis = analyzeChapterQuality({ ...chapter, content: second.text }, withContent(second.text));
+  return { content: analysis.content, model: second.model, revised: true, qualityFlags: analysis.flags };
+}
