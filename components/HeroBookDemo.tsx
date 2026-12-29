@@ -9,7 +9,7 @@ import {
   FileText,
   PenLine,
   Sparkles,
-} from "lucide-react";
+} from "@/lib/icons";
 import { useEffect, useState } from "react";
 
 const stages = [

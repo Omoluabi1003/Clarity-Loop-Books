@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowRight, BadgeCheck, BarChart3, Check, ChevronRight, CircleDollarSign, Copy, Globe2, Headphones, Languages, MailPlus, Megaphone, MonitorSmartphone, ShieldCheck, Sparkles, WandSparkles } from "lucide-react";
+import { ArrowRight, BadgeCheck, BarChart3, Check, ChevronRight, CircleDollarSign, Copy, Globe2, Headphones, Languages, MailPlus, Megaphone, MonitorSmartphone, ShieldCheck, Sparkles, WandSparkles } from "@/lib/icons";
 import type { Book } from "@/lib/types";
 import { analyzeManuscriptIntelligence, buildAuthorBrain, getAuthorNextAction, getPublishingChecklist } from "@/lib/author-os";
 import { buildPublicBookPreview, encodeBookPreview } from "@/lib/book-preview";

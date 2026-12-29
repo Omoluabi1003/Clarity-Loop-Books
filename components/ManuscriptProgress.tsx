@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check } from "@/lib/icons";
 import type { Book } from "@/lib/types";
 
 export function ManuscriptProgress({ book, compact = false }: { book: Book; compact?: boolean }) {

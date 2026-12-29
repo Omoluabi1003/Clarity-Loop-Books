@@ -1,7 +1,7 @@
 "use client";
 
 import { BrandMark } from "@/components/BrandMark";
-import { Check, Eye, EyeOff, LockKeyhole, Mail, UserRound, X } from "lucide-react";
+import { Check, Eye, EyeOff, LockKeyhole, Mail, UserRound, X } from "@/lib/icons";
 import { FormEvent, useEffect, useState } from "react";
 import type { AuthUser, StoredAccount } from "@/lib/auth";
 import { createLocalAccount, normalizeEmail, toAuthUser, verifyLocalPassword } from "@/lib/auth";

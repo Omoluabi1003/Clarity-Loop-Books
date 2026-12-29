@@ -8,7 +8,7 @@ import {
   PenTool,
   Presentation,
   Sparkles,
-} from "lucide-react";
+} from "@/lib/icons";
 import { motion } from "framer-motion";
 import { CREATION_PATHS } from "@/lib/creation-paths";
 import type { CreationPathId } from "@/lib/types";

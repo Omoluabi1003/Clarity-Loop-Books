@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, BarChart3, Check, Clipboard, Download, LockKeyhole, Rocket, Sparkles, Target, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, Check, Clipboard, Download, LockKeyhole, Rocket, Sparkles, Target, Users } from "@/lib/icons";
 import { useMemo, useState } from "react";
 import { authorSuccessText } from "@/lib/author-success";
 import { buildLaunchPageSnapshot, generateClarityLaunchPlan } from "@/lib/clarity-launch-engine";

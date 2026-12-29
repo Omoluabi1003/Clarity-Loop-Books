@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-} from "lucide-react";
+} from "@/lib/icons";
 import { useState } from "react";
 import { STUDIO_MODULES } from "@/lib/studio-catalog";
 

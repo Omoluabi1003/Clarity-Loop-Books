@@ -1,4 +1,4 @@
-import { ArrowUpRight, BarChart3, DatabaseZap, ShieldCheck, TrendingUp, UploadCloud, BadgeCheck, Sparkles, SearchCheck, UsersRound } from "lucide-react";
+import { ArrowUpRight, BarChart3, DatabaseZap, ShieldCheck, TrendingUp, UploadCloud, BadgeCheck, Sparkles, SearchCheck, UsersRound } from "@/lib/icons";
 import { buildAuthorPartnerFinder, buildLeaderboardScores, buildMarketRecommendations, VERIFICATION_BADGES } from "@/lib/market-intelligence";
 import type { LeaderboardScore, MarketIntelligencePlan } from "@/lib/types";
 

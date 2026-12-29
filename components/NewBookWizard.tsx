@@ -15,7 +15,7 @@ import {
   Sparkles,
   UploadCloud,
   X,
-} from "lucide-react";
+} from "@/lib/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import type { AIAssistanceLevel, BookForm, BookTemplate, ChapterSizePreference, ConfirmedCreativeIntent, CreationPathId, CreativeIntentReport } from "@/lib/types";

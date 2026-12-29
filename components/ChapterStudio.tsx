@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Expand, Focus, Lock, MoreVertical, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "lucide-react";
+import { ArrowLeft, BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Eraser, Expand, Focus, Lock, MoreVertical, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PenLine, PenOverPage, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { countWords } from "@/lib/book-budget";
 import { downloadBookExport } from "@/lib/export-download";
@@ -31,13 +31,13 @@ type MobilePane = "chapters" | "write" | "panel";
 type PreviewDevice = "paperback" | "phone" | "tablet";
 
 const AI_ACTION_ICONS: Record<AiActionId, typeof Sparkles> = {
-  write: Sparkles,
-  rewrite: RefreshCcw,
+  write: PenLine,
+  rewrite: PenOverPage,
   expand: Expand,
-  expand_cases: Sparkles,
+  expand_cases: BriefcaseBusiness,
   regenerate_clean: RefreshCcw,
   shorten: Scissors,
-  remove_repetition: Scissors,
+  remove_repetition: Eraser,
 };
 
 export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, onChange, onExport, onExported, onAuthorSuccess, onDelete, onShowBooks, onNewBook }: Props) {
