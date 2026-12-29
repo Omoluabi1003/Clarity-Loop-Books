@@ -9,6 +9,7 @@
 
 import { buildBlueprint, buildBlueprintPrompt, buildChapterPrompt } from "./ai";
 import { countWords, CHAPTER_GENERATION_THRESHOLD } from "./book-budget";
+import { ORIGINALITY_INSTRUCTION } from "./originality";
 import { buildBookDna } from "./book-dna";
 import { buildChapterTitleContext, generateChapterTitleOptions, titleQuality } from "./chapter-title-intelligence";
 import { analyzeChapterQuality } from "./quality";
@@ -140,6 +141,8 @@ export function parseBrainBlueprint(text: string, expectedCount: number): BrainC
 export function buildBrainBlueprintPrompt(form: BookForm, bookDna: BookDNA): string {
   const chapterCount = Math.max(1, Math.round(form.chapterCount));
   return `${buildBlueprintPrompt(form, bookDna)}
+
+${ORIGINALITY_INSTRUCTION}
 
 Return ONLY a JSON object with this exact shape and no other text:
 {"chapters":[{"title":"chapter title","thesis":"the unique argument or movement of this chapter","summary":"two or three sentences describing what this chapter covers","outline":["section or movement one","section or movement two","section or movement three"],"readerTakeaway":"what the reader can do or understand after this chapter"}]}

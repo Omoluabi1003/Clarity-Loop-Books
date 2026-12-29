@@ -42,7 +42,7 @@ function paragraphToDocx(text: string, typography: ExportTypography): Paragraph 
   return new Paragraph({ ...shared, children: [new TextRun({ text, size: 23, font: typography.fontName, color: "243247", rightToLeft: typography.rtl })], spacing: { after: 180, line: 330 }, widowControl: true });
 }
 
-function designedDocxCover(book: Book, typography: ExportTypography): Table {
+function designedDocxCover(book: Book, typography: ExportTypography, draft = false): Table {
   const noBorders = { top: { style: BorderStyle.NONE }, bottom: { style: BorderStyle.NONE }, left: { style: BorderStyle.NONE }, right: { style: BorderStyle.NONE }, insideHorizontal: { style: BorderStyle.NONE }, insideVertical: { style: BorderStyle.NONE } };
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders,
@@ -51,6 +51,7 @@ function designedDocxCover(book: Book, typography: ExportTypography): Table {
       children: [
         new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 420 }, children: [new TextRun({ text: "◯  ━━━  ◇", color: GOLD, size: 34, font: typography.fontName, rightToLeft: typography.rtl })] }),
         new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 300 }, children: [new TextRun({ text: book.title.toUpperCase(), color: IVORY, bold: true, size: 54, font: typography.fontName, rightToLeft: typography.rtl })] }),
+        ...(draft ? [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 300 }, children: [new TextRun({ text: "DRAFT: NOT FOR PUBLICATION", color: GOLD, bold: true, size: 22, font: typography.fontName, rightToLeft: typography.rtl })] })] : []),
         ...(book.subtitle ? [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 900 }, children: [new TextRun({ text: book.subtitle, color: "D9CDBA", italics: true, size: 25, font: typography.fontName, rightToLeft: typography.rtl })] })] : []),
         new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 700 }, children: [new TextRun({ text: book.authorName.toUpperCase(), color: GOLD, bold: true, size: 25, font: typography.fontName, rightToLeft: typography.rtl })] }),
         ...(book.publisherCredit ? [new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 420 }, children: [new TextRun({ text: book.publisherCredit, color: "B9B3A8", size: 17, font: typography.fontName, rightToLeft: typography.rtl })] })] : []),
@@ -59,14 +60,14 @@ function designedDocxCover(book: Book, typography: ExportTypography): Table {
   });
 }
 
-export async function renderDocx(book: Book): Promise<Buffer> {
+export async function renderDocx(book: Book, options: { draft?: boolean } = {}): Promise<Buffer> {
   const manuscript = assembleManuscript(book);
   const fullText = manuscript.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
   const typography = exportTypography(fullText);
   const children: (Paragraph | Table)[] = [];
   manuscript.sections.forEach((section, index) => {
     if (index > 0 && section.pageBreakBefore) children.push(new Paragraph({ children: [new PageBreak()] }));
-    if (section.kind === "cover") { children.push(designedDocxCover(book, typography)); return; }
+    if (section.kind === "cover") { children.push(designedDocxCover(book, typography, options.draft)); return; }
     const centered = section.kind === "title_page" || section.kind === "part_divider";
     children.push(new Paragraph({ text: section.title, heading: section.kind === "chapter" ? HeadingLevel.HEADING_1 : HeadingLevel.TITLE, alignment: centered ? AlignmentType.CENTER : typography.rtl ? AlignmentType.RIGHT : AlignmentType.LEFT, bidirectional: typography.rtl, spacing: { before: centered ? 1200 : 0, after: 280 }, pageBreakBefore: false }));
     section.paragraphs.forEach((paragraph) => children.push(paragraphToDocx(paragraph, typography)));
@@ -85,7 +86,7 @@ function wrapText(text: string, font: { widthOfTextAtSize(text: string, size: nu
   if (line) lines.push(line); return lines;
 }
 
-export async function renderPdf(book: Book): Promise<Buffer> {
+export async function renderPdf(book: Book, options: { draft?: boolean } = {}): Promise<Buffer> {
   const manuscript = assembleManuscript(book);
   const pdf = await PDFDocument.create(); pdf.setTitle(book.title); pdf.setAuthor(book.authorName); pdf.setSubject(book.subtitle);
   const fullText = manuscript.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
@@ -118,6 +119,7 @@ export async function renderPdf(book: Book): Promise<Buffer> {
       y = 470; const titleSize = book.title.length > 28 ? 34 : 43; for (const line of wrapText(book.title.toUpperCase(), boldFont, titleSize, maxWidth)) { page.drawText(line, { x: (width - boldFont.widthOfTextAtSize(line, titleSize)) / 2, y, size: titleSize, font: boldFont, color: rgb(.97, .94, .88) }); y -= titleSize * 1.12; }
       y -= 22; if (book.subtitle) draw(book.subtitle, 16, false, 22, true, rgb(.85, .80, .70));
       page.drawText(book.authorName.toUpperCase(), { x: (width - sans.widthOfTextAtSize(book.authorName.toUpperCase(), 14)) / 2, y: 92, size: 14, font: sans, color: rgb(.78, .60, .29) });
+      if (options.draft) { const stamp = "DRAFT: NOT FOR PUBLICATION"; page.drawText(stamp, { x: (width - sans.widthOfTextAtSize(stamp, 13)) / 2, y: 724, size: 13, font: sans, color: rgb(.78, .60, .29) }); }
       if (book.publisherCredit) page.drawText(book.publisherCredit, { x: (width - bodyFont.widthOfTextAtSize(book.publisherCredit, 9)) / 2, y: 57, size: 9, font: bodyFont, color: rgb(.72, .70, .66) });
       return;
     }

@@ -15,6 +15,12 @@
 .export-override { display: flex; gap: .65rem; align-items: flex-start; margin: 1rem 0; padding: .85rem 1rem; border: 1px solid #e4c3b8; border-radius: 10px; background: #fff7f3; color: #6f3025; font-size: .88rem; }
 .export-override input { margin-top: .15rem; }
 .export-options button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.35); }
+.draft-options{margin-top:12px}
+.originality-card h3{margin:0 0 8px;font:500 18px Georgia,serif}
+.originality-card p{display:flex;align-items:center;gap:6px;color:#bac2cc;font-size:11px;line-height:1.55}
+.originality-chapter{margin-top:10px}
+.originality-chapter>strong{display:block;font-size:12px;margin-bottom:4px}
+.originality-chapter .readiness-warning{display:flex;margin:2px 0}
 .book-cover img { width: 100%; height: 100%; object-fit: cover; }
 .writing-toolbar > button { display: inline-flex; align-items: center; gap: .35rem; color: var(--ink-soft); font-size: .78rem; }
 .export-error{display:flex;align-items:center;gap:.5rem;padding:.8rem 1rem;border:1px solid #d99c8d;border-radius:8px;background:#fff2ee;color:#8c2f21}.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
@@ -1343,6 +1349,10 @@ button,input,textarea,select{font-family:inherit}
 .studio2-check-score strong{font-size:30px;font-weight:600;color:#0b162e}
 .studio2-check-score span{color:#687180;font-size:12px}
 .studio2-checks-clean{display:flex;align-items:center;gap:7px;color:#38604a;font-size:13px;font-weight:600}
+.studio2-checks-heading{margin:18px 0 8px;font-size:13px;color:#243247}
+.studio2-check-excerpt{font-style:italic;color:#8a6d2f !important}
+.sample-data-banner{border:1px solid #c9a227;background:#fdf6dd;color:#5d5340;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:14px}
+.sample-data-banner strong{display:block;color:#7a5c00;margin-bottom:2px}
 .studio2-check-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .studio2-check-list li{padding:10px 12px;border:1px solid #e2d9c9;border-radius:6px;background:#faf6ed}
 .studio2-check-list strong{display:block;color:#5d5340;font-size:12px;text-transform:capitalize}

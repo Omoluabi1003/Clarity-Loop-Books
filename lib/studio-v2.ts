@@ -111,9 +111,12 @@ export function aiCardPatch(card: AiCard): Partial<Chapter> {
   };
 }
 
-export function aiSourceLabel(card: Pick<AiCard, "source" | "model">): string {
+export function aiSourceLabel(card: Pick<AiCard, "source" | "model">, bookLanguage?: string): string {
   if (card.source === "gemini") return card.model ? `Gemini · ${card.model}` : "Gemini";
-  return "Studio sample";
+  // The deterministic fallback only writes English. In a book set to
+  // another language the card must say so, or the sample passes itself
+  // off as a draft in the author's language.
+  return bookLanguage && bookLanguage !== "en" ? "Studio sample, in English" : "Studio sample";
 }
 
 /** Short plain-text preview of generated content for an AI card. */
