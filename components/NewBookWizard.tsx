@@ -11,7 +11,6 @@ import {
   PackageCheck,
   PenTool,
   Presentation,
-  SearchCheck,
   Sparkles,
   UploadCloud,
   X,
@@ -42,11 +41,11 @@ const titleFields = ["workingTitle", "title", "storyTitle", "projectTitle", "sou
 const authorFields = ["creatorName", "authorName"];
 
 const fieldSectionDetails: { id: CreationFieldSection; label: string; description: string }[] = [
-  { id: "identity", label: "Identity", description: "Name the work and the person shaping it." },
-  { id: "origin", label: "Origin", description: "Give the studio the source material and context behind the project." },
-  { id: "creative_direction", label: "Creative direction", description: "Define the central engine, approach, and choices that will guide development." },
-  { id: "audience_promise", label: "Audience promise", description: "Clarify the experience, value, or transformation the work should deliver." },
-  { id: "output_goal", label: "Output goal", description: "Set the practical result and the reason this project needs to exist now." },
+  { id: "identity", label: "Identity", description: "" },
+  { id: "origin", label: "Origin", description: "" },
+  { id: "creative_direction", label: "Creative direction", description: "" },
+  { id: "audience_promise", label: "Audience promise", description: "" },
+  { id: "output_goal", label: "Output goal", description: "" },
 ];
 
 interface Props {
@@ -179,11 +178,11 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
           <BrandMark />
           <span><strong>Clarity Loop</strong><small>CREATION ATELIER</small></span>
         </button>
-        <div className="studio-path-identity"><Icon size={15} /><span>{path.shortLabel}</span><i /><small><b>Studio Mode</b> · Private working session</small></div>
+        <div className="studio-path-identity"><Icon size={15} /><span>{path.shortLabel}</span><i /><small><b>Studio Mode</b></small></div>
         <button type="button" className="studio-close" onClick={onClose} aria-label="Close creation studio"><X size={20} /></button>
       </header>
 
-      {identityReport && identityForm && <div className="book-identity-overlay" role="dialog" aria-modal="true" aria-label="Book Identity Report"><section className="book-identity-card"><header><div><p className="eyebrow"><Sparkles size={14} /> BOOK IDENTITY REPORT</p><h2>Here’s what Clarity Loop understood.</h2><p>Confirm the creative direction, make a quick adjustment, or skip straight to the blueprint.</p></div><button type="button" onClick={() => { setIdentityReport(null); setIdentityForm(null); }} aria-label="Close identity report"><X size={18} /></button></header>{identityReport.warnings.length > 0 && <div className="identity-warning">{identityReport.warnings.join(" ")}</div>}<div className="identity-grid"><label><span>Selected book type</span><select value={intentAdjustments.bookType} onChange={(event) => setIntentAdjustments((current) => ({ ...current, bookType: event.target.value }))}>{[...BOOK_TYPES.nonfiction, ...BOOK_TYPES.fiction, ...BOOK_TYPES.special].map((type) => <option key={type}>{type}</option>)}</select></label><label><span>Detected creative mode</span><input value={identityReport.detectedCreativeMode.replaceAll("_", " ")} disabled /></label><label><span>Tone</span><input value={intentAdjustments.tone || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, tone: event.target.value }))} /></label><label><span>Narrative mode</span><input value={intentAdjustments.narrativeMode || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, narrativeMode: event.target.value }))} /></label><label className="identity-wide"><span>Reader experience</span><textarea value={intentAdjustments.readerExperience || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, readerExperience: event.target.value }))} /></label><label className="identity-wide"><span>Emotional promise</span><textarea value={intentAdjustments.emotionalPromise || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, emotionalPromise: event.target.value }))} /></label><label className="identity-wide"><span>Chapter naming style</span><input value={intentAdjustments.chapterNamingStyle || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, chapterNamingStyle: event.target.value }))} /></label></div><div className="identity-readout"><span><small>Recommended structure</small><strong>{identityReport.structuralRecommendation}</strong></span><span><small>Content to avoid</small><strong>{identityReport.contentToAvoid.slice(0, 3).join(" · ")}</strong></span><span><small>Generation confidence</small><strong>{identityReport.generationConfidence}%</strong></span></div><footer><button type="button" className="studio-back-button" disabled={working} onClick={() => createFromIdentity(true)}>Skip confirmation</button><button type="button" className="studio-primary-button" disabled={working} onClick={() => createFromIdentity(false)}><CheckCircle2 size={16} /> {working ? "Building your blueprint…" : "Approve creative direction"}</button></footer>{error && <p className="studio-form-error">{error}</p>}</section></div>}
+      {identityReport && identityForm && <div className="book-identity-overlay" role="dialog" aria-modal="true" aria-label="Book Identity Report"><section className="book-identity-card"><header><div><p className="eyebrow"><Sparkles size={14} /> BOOK IDENTITY REPORT</p><h2>Here is what Clarity Loop understood.</h2><p>Check it, adjust it, or skip to the blueprint.</p></div><button type="button" onClick={() => { setIdentityReport(null); setIdentityForm(null); }} aria-label="Close identity report"><X size={18} /></button></header>{identityReport.warnings.length > 0 && <div className="identity-warning">{identityReport.warnings.join(" ")}</div>}<div className="identity-grid"><label><span>Selected book type</span><select value={intentAdjustments.bookType} onChange={(event) => setIntentAdjustments((current) => ({ ...current, bookType: event.target.value }))}>{[...BOOK_TYPES.nonfiction, ...BOOK_TYPES.fiction, ...BOOK_TYPES.special].map((type) => <option key={type}>{type}</option>)}</select></label><label><span>Detected creative mode</span><input value={identityReport.detectedCreativeMode.replaceAll("_", " ")} disabled /></label><label><span>Tone</span><input value={intentAdjustments.tone || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, tone: event.target.value }))} /></label><label><span>Narrative mode</span><input value={intentAdjustments.narrativeMode || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, narrativeMode: event.target.value }))} /></label><label className="identity-wide"><span>Reader experience</span><textarea value={intentAdjustments.readerExperience || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, readerExperience: event.target.value }))} /></label><label className="identity-wide"><span>Emotional promise</span><textarea value={intentAdjustments.emotionalPromise || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, emotionalPromise: event.target.value }))} /></label><label className="identity-wide"><span>Chapter naming style</span><input value={intentAdjustments.chapterNamingStyle || ""} onChange={(event) => setIntentAdjustments((current) => ({ ...current, chapterNamingStyle: event.target.value }))} /></label></div><div className="identity-readout"><span><small>Recommended structure</small><strong>{identityReport.structuralRecommendation}</strong></span><span><small>Content to avoid</small><strong>{identityReport.contentToAvoid.slice(0, 3).join(" · ")}</strong></span><span><small>Generation confidence</small><strong>{identityReport.generationConfidence}%</strong></span></div><footer><button type="button" className="studio-back-button" disabled={working} onClick={() => createFromIdentity(true)}>Skip confirmation</button><button type="button" className="studio-primary-button" disabled={working} onClick={() => createFromIdentity(false)}><CheckCircle2 size={16} /> {working ? "Building your blueprint…" : "Approve creative direction"}</button></footer>{error && <p className="studio-form-error">{error}</p>}</section></div>}
       <div className="creation-studio-shell">
         <div className="studio-background-motif" aria-hidden="true"><span /><span /><span /><i /></div>
         <aside className="creation-studio-aside">
@@ -204,11 +203,7 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
               );
             })}
           </ol>
-          <a className="partner-check-card" href="/market-intelligence" target="_blank" rel="noreferrer">
-            <SearchCheck size={16} />
-            <span><b>Check partner sales first</b>Compare publishers and marketers by verified units before choosing who helps launch this book.</span>
-          </a>
-          <blockquote><Sparkles size={14} /><span><b>Creative director’s note</b>{path.directorNote}</span></blockquote>
+          
         </aside>
 
         <main className="creation-studio-main">
@@ -231,13 +226,13 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                   transition={{ duration: .24, ease: "easeOut" }}
                 >
                   {step === 1 && <>
-                    <div className="studio-step-heading"><p className="eyebrow">SOURCE ROOM</p><h1>{path.stepOne.title}</h1><p>{path.stepOne.subtitle}</p></div>
+                    <div className="studio-step-heading"><p className="eyebrow">SOURCE ROOM</p><h1>{path.stepOne.title}</h1></div>
                     <div className="studio-form-sections">
                       {stepOneSections.map((section, sectionIndex) => (
                         <section className="studio-form-section" key={section.id} aria-labelledby={`studio-section-${section.id}`}>
                           <header className="studio-section-header">
                             <span>0{sectionIndex + 1}</span>
-                            <div><h2 id={`studio-section-${section.id}`}>{section.label}</h2><p>{section.description}</p></div>
+                            <div><h2 id={`studio-section-${section.id}`}>{section.label}</h2></div>
                           </header>
                           <div className="studio-field-grid path-field-grid">
                             {section.fields.map((field) => (
@@ -265,25 +260,25 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                   </>}
 
                   {step === 2 && <>
-                    <div className="studio-step-heading"><p className="eyebrow">POSITIONING ROOM</p><h1>{path.audience.title}</h1><p>{path.audience.subtitle}</p></div>
+                    <div className="studio-step-heading"><p className="eyebrow">POSITIONING ROOM</p><h1>{path.audience.title}</h1></div>
                     <div className="studio-form-sections">
                       <section className="studio-form-section" aria-labelledby="audience-promise-heading">
-                        <header className="studio-section-header"><span>01</span><div><h2 id="audience-promise-heading">Audience promise</h2><p>Define who this work is for and the experience or transformation it should deliver.</p></div></header>
+                        <header className="studio-section-header"><span>01</span><div><h2 id="audience-promise-heading">Audience promise</h2></div></header>
                         <label className="studio-field studio-field-full"><span>{path.audience.label}<b>Required</b></span><textarea required aria-required="true" value={form.targetAudience} onChange={(event) => update("targetAudience", event.target.value)} placeholder={path.audience.placeholder} /></label>
                       </section>
                       <section className="studio-form-section" aria-labelledby="market-position-heading">
-                        <header className="studio-section-header"><span>02</span><div><h2 id="market-position-heading">Market position</h2><p>Place the project in the right creative and commercial conversation.</p></div></header>
+                        <header className="studio-section-header"><span>02</span><div><h2 id="market-position-heading">Market position</h2></div></header>
                         <label className="studio-field studio-field-full"><span>{path.audience.genreLabel}</span><select value={form.genre} onChange={(event) => update("genre", event.target.value)}>{genreOptions.map((genre) => <option key={genre}>{genre}</option>)}</select><small>{path.audience.genreHint}</small></label>
-                        <div className="intelligence-card"><Sparkles size={17} /><span><b>Positioning lens</b>Clarity Loop will use this audience definition to calibrate structure, language, examples, pacing, and the final production plan.</span></div>
+                        
                       </section>
                     </div>
                   </>}
 
                   {step === 3 && <>
-                    <div className="studio-step-heading"><p className="eyebrow">DIRECTION ROOM</p><h1>{path.voice.title}</h1><p>{path.voice.subtitle}</p></div>
+                    <div className="studio-step-heading"><p className="eyebrow">DIRECTION ROOM</p><h1>{path.voice.title}</h1></div>
                     <div className="studio-form-sections">
                       <section className="studio-form-section" aria-labelledby="creative-direction-heading">
-                        <header className="studio-section-header"><span>01</span><div><h2 id="creative-direction-heading">Creative direction</h2><p>Set the voice, visual language, and editorial choices that should remain consistent.</p></div></header>
+                        <header className="studio-section-header"><span>01</span><div><h2 id="creative-direction-heading">Creative direction</h2></div></header>
                         <div className="studio-field-grid path-field-grid">
                           <label className="studio-field field-half"><span>{path.voice.toneLabel}</span><input value={form.tone} onChange={(event) => update("tone", event.target.value)} placeholder="Describe the emotional register" /></label>
                           <label className="studio-field field-half"><span>{path.voice.styleLabel}</span><input value={form.writingStyle} onChange={(event) => update("writingStyle", event.target.value)} placeholder="Describe the creative or editorial approach" /></label>
@@ -292,7 +287,7 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                         </div>
                       </section>
                       <section className="studio-form-section" aria-labelledby="collaboration-heading">
-                        <header className="studio-section-header"><span>02</span><div><h2 id="collaboration-heading">Studio collaboration</h2><p>Choose how actively Clarity Loop should shape the creative plan around your decisions.</p></div></header>
+                        <header className="studio-section-header"><span>02</span><div><h2 id="collaboration-heading">Studio collaboration</h2></div></header>
                         <p className="studio-field-label">AI collaboration level</p>
                         <div className="studio-assistance-grid">
                       {([[
@@ -306,10 +301,10 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                   </>}
 
                   {step === 4 && <>
-                    <div className="studio-step-heading"><p className="eyebrow">PRODUCTION ROOM</p><h1>{path.output.title}</h1><p>{path.output.subtitle}</p></div>
+                    <div className="studio-step-heading"><p className="eyebrow">PRODUCTION ROOM</p><h1>{path.output.title}</h1></div>
                     <div className="studio-form-sections">
                       <section className="studio-form-section" aria-labelledby="output-goal-heading">
-                        <header className="studio-section-header"><span>01</span><div><h2 id="output-goal-heading">Output goal</h2><p>Set a realistic production scale for the manuscript or asset package you want to build.</p></div></header>
+                        <header className="studio-section-header"><span>01</span><div><h2 id="output-goal-heading">Output goal</h2></div></header>
                         <div className="production-controls">
                           <label><span>Number of sections / chapters</span><div className="studio-number-control"><button type="button" aria-label="Decrease chapter count" onClick={() => update("chapterCount", Math.max(5, form.chapterCount - 1))}>−</button><strong aria-live="polite">{form.chapterCount}</strong><button type="button" aria-label="Increase chapter count" onClick={() => update("chapterCount", Math.min(30, form.chapterCount + 1))}>+</button></div></label>
                           <label><span>Target page count</span><input type="number" min="40" max="600" value={form.targetPageCount} onChange={(event) => update("targetPageCount", Number(event.target.value))} /></label>
@@ -317,7 +312,7 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                         </div>
                       </section>
                       <section className="studio-form-section" aria-labelledby="publishing-assets-heading">
-                        <header className="studio-section-header"><span>02</span><div><h2 id="publishing-assets-heading">Publishing assets</h2><p>Choose the cadence that best fits the reading experience and final deliverable.</p></div></header>
+                        <header className="studio-section-header"><span>02</span><div><h2 id="publishing-assets-heading">Publishing assets</h2></div></header>
                         <p className="studio-field-label">Production cadence</p>
                         <div className="studio-size-options">
                       {([['short', 'Concise'], ['medium', 'Standard'], ['long', 'Expansive'], ['auto', 'Studio decides']] as [ChapterSizePreference, string][]).map(([value, label]) => <button type="button" className={form.chapterSizePreference === value ? "selected" : ""} onClick={() => update("chapterSizePreference", value)} key={value}><CheckCircle2 size={14} />{label}</button>)}
@@ -343,7 +338,7 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
               <div className="preview-modules">
                 {path.preview.map((label, index) => <article key={label}><span>0{index + 1}</span><div><small>{label}</small><p>{previewValues[index] || path.previewEmpty[index]}</p></div></article>)}
               </div>
-              <div className="preview-confidence"><span><i style={{ width: `${Math.min(100, 18 + Object.values(data).filter(Boolean).length * 8 + (step - 1) * 14)}%` }} /></span><small>Creative brief confidence rises as details become specific.</small></div>
+              
             </aside>
           </div>
         </main>

@@ -1511,3 +1511,43 @@ button,input,textarea,select{font-family:inherit}
 .cover-typeset-controls select{padding:8px;border:1px solid #cfc5b4;border-radius:7px;background:#fffdf8;color:#26344a;font-size:12.5px;text-transform:none;letter-spacing:0}
 @media(max-width:760px){.cover-typeset{grid-template-columns:1fr}.cover-canvas-wrap canvas{margin:auto}.cover-studio-head{flex-direction:column}}
 .generated-cover.has-image{background-image:var(--cover-image)!important;background-size:cover;background-position:center}
+
+/* UI v3: an app, not an instruction site -----------------------------------
+   Presentation only. The heavy lifting stays behind the scenes: quiet
+   stats, at-a-glance status badges, one spacing rhythm, consistent radii
+   and shadows, and a native-style bottom tab bar on phones. Gold is an
+   accent only. Nothing here changes behaviour, data or claims. */
+:root{--v3-radius:12px;--v3-shadow:0 1px 2px rgba(16,29,53,.05),0 10px 26px rgba(16,29,53,.06)}
+.ws-continue,.books-list .book-card,.template-card,.creation-path-card{border-radius:var(--v3-radius)}
+.ws-continue,.books-list .book-card{box-shadow:var(--v3-shadow)}
+.ws h1,.ws h2,.ws h3,.studio2 h1,.studio2 h2,.studio2 h3{overflow-wrap:break-word}
+/* Stats are a quiet strip under the books now, not a first-screen block. */
+.ws-stats{gap:10px;margin:4px 0 30px}
+.ws-stat{padding:10px 14px;border-radius:10px;box-shadow:none}
+.ws-stat-icon{width:28px;height:28px}
+.ws-stat strong{font-size:16px}
+.ws-head{margin-bottom:14px}
+/* Studio checks: status reads as badges first, detail below. */
+.studio2-check-badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.studio2-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid;border-radius:999px;font-size:11px;font-weight:700;line-height:1.4}
+.studio2-badge.ok{background:#edf3ef;border-color:#cfe0d4;color:#2e6b34}
+.studio2-badge.warn{background:#faf0e2;border-color:#e4cf9f;color:#8a4b1f}
+/* Bottom tab bar: phones navigate like an app. Hidden on desktop, where
+   the sidebar already does this job. */
+.app-tabbar{display:none}
+@media(max-width:820px){
+  .app-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#0b162e;border-top:1px solid rgba(224,185,104,.28)}
+  .app-tabbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 2px;border:0;border-radius:10px;background:transparent;color:#aeb9cc;font-size:10px;font-weight:600;letter-spacing:.02em}
+  .app-tabbar button.active{color:#e9c979}
+  .app-tabbar button:active{background:rgba(255,255,255,.09)}
+  .app-tabbar .tabbar-new{color:#e9c979}
+  .app-main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  .feedback-launcher{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .feedback-panel{bottom:calc(86px + env(safe-area-inset-bottom))}
+  .success-toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+  .creation-path-card{min-height:0}
+  .studio-step-heading h1{font-size:27px;line-height:1.16}
+}
+@media(max-width:820px) and (prefers-reduced-motion:no-preference){
+  .app-tabbar button{transition:background .15s ease,color .15s ease}
+}

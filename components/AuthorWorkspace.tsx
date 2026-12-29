@@ -90,17 +90,11 @@ export function AuthorWorkspace({
       <section className="ws-head">
         <div>
           <h1>Overview</h1>
-          <p>Pick up a book, check your progress, or start a new one.</p>
         </div>
         <div className="ws-head-actions">
           <button type="button" className="primary-button" onClick={() => onCreate()}>
             <Plus size={16} /> Create New Book
           </button>
-          {current && (
-            <button type="button" className="secondary-button" onClick={() => onOpen(current, "chapters")}>
-              <BookMarked size={16} /> Continue Writing
-            </button>
-          )}
         </div>
       </section>
 
@@ -126,23 +120,6 @@ export function AuthorWorkspace({
         </section>
       )}
 
-      <section className="ws-stats" aria-label="Your library at a glance">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div className="ws-stat" key={stat.label}>
-              <span className="ws-stat-icon">
-                <Icon size={16} />
-              </span>
-              <span>
-                <strong>{stat.value.toLocaleString()}</strong>
-                <small>{stat.label}</small>
-              </span>
-            </div>
-          );
-        })}
-      </section>
-
       <section className="ws-books" id="books">
         <div className="ws-section-head">
           <h2>My Books</h2>
@@ -153,7 +130,7 @@ export function AuthorWorkspace({
         {visibleBooks.length === 0 ? (
           <div className="ws-empty">
             <strong>No books yet</strong>
-            <p>Start your first book and it will show up here, saved in this browser.</p>
+            <p>Your first book will live here.</p>
             <button type="button" className="primary-button" onClick={() => onCreate()}>
               <Plus size={16} /> Create New Book
             </button>
@@ -213,6 +190,23 @@ export function AuthorWorkspace({
             </div>
           </details>
         )}
+      </section>
+
+      <section className="ws-stats" aria-label="Your library at a glance">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <div className="ws-stat" key={stat.label}>
+              <span className="ws-stat-icon">
+                <Icon size={16} />
+              </span>
+              <span>
+                <strong>{stat.value.toLocaleString()}</strong>
+                <small>{stat.label}</small>
+              </span>
+            </div>
+          );
+        })}
       </section>
 
       <CreationPathSelector onSelect={onCreatePath} />

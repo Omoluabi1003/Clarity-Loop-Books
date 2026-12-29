@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Eraser, Expand, Focus, Lock, MoreVertical, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PenLine, PenOverPage, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "@/lib/icons";
+import { AlertTriangle, ArrowLeft, BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Eraser, Expand, Focus, Lock, MoreVertical, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PenLine, PenOverPage, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { countWords } from "@/lib/book-budget";
 import { downloadBookExport } from "@/lib/export-download";
@@ -230,7 +230,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
             </div>;
           })}
         </nav>
-        <button className="studio2-blueprint-link" onClick={onBlueprint}><Sparkles size={14} /> Review Book DNA and blueprint</button>
+        <button className="studio2-blueprint-link" onClick={onBlueprint}><Sparkles size={14} /> Blueprint</button>
       </aside>
 
       <main className="studio2-center">
@@ -239,7 +239,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
         {focusMode && <button className="studio2-focus-exit" onClick={() => setFocusMode(false)}><X size={14} /> Exit focus (Esc)</button>}
 
         {lens === "board" && <section className="studio2-board" aria-label="Chapter board">
-          <div className="studio2-lens-head"><h2>Chapter board</h2><p>Every chapter in the book, with its promise, length and standing. Select a chapter to write it.</p></div>
+          <div className="studio2-lens-head"><h2>Chapter board</h2><p>Select a chapter to write it.</p></div>
           <div className="studio2-board-grid">{boardCards.map((card) => <button key={card.id} className="studio2-board-card" onClick={() => selectChapter(card.id)}>
             <span className="studio2-board-top"><small>Chapter {card.chapterNumber}</small><span className={`studio2-pill-status status-${card.status}`}>{card.statusLabel}</span></span>
             <strong>{card.title}</strong>
@@ -249,7 +249,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
         </section>}
 
         {lens === "outline" && <section className="studio2-outline" aria-label="Book outline">
-          <div className="studio2-lens-head"><h2>Outline</h2><p>The argument of the book, chapter by chapter. Select a row to write that chapter.</p></div>
+          <div className="studio2-lens-head"><h2>Outline</h2><p>Select a row to write that chapter.</p></div>
           <div className="studio2-outline-table" role="table" aria-label="Chapter outline">
             <div className="studio2-outline-row head" role="row"><span>No.</span><span>Chapter</span><span>Thesis</span><span>Reader takeaway</span><span>Words</span><span>Status</span></div>
             {outlineRows.map((row) => <button key={row.id} className="studio2-outline-row" role="row" onClick={() => selectChapter(row.id)}>
@@ -284,7 +284,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
             </div>
             <button className="studio2-save" onClick={onSave}><Save size={14} /> {lastSaved}</button>
           </div>
-          <p className="studio2-ai-note">AI results arrive as cards in the right panel. Nothing replaces your text until you press Insert.</p>
+          <p className="studio2-ai-note">Results arrive as cards in the panel. Nothing replaces your text until you press Insert.</p>
           {exportNote && <p className="studio2-export-note" role="status">{exportNote}</p>}
 
           <div className="studio2-paper">
@@ -296,7 +296,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
                 : <div className="studio2-empty">
                     <Sparkles size={22} />
                     <h2>Your chapter is ready to begin.</h2>
-                    <p>Write it yourself, or ask the AI for a first draft. The draft will arrive as a card in the right panel for your review.</p>
+                    <p>Write it yourself, or ask AI for a first draft.</p>
                     <button className="studio2-ai-primary" disabled={Boolean(workingAction) || chapter.locked} onClick={() => void generate("write")}><Sparkles size={15} /> {workingAction === "write" ? "Writing your chapter..." : "Write My Chapter"}</button>
                     <small>Target: {targetWords.toLocaleString()} words · about {chapter.estimatedPages} pages</small>
                     <textarea aria-label="Chapter manuscript" className="studio2-empty-editor" placeholder="Or start typing your chapter here..." disabled={chapter.locked} value="" onChange={(event) => updateContent(event.target.value)} />
@@ -318,7 +318,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
         </div>
 
         {panelTab === "ai" && <div className="studio2-tab-body">
-          <p className="studio2-panel-intro">Ask the AI to work on this chapter. Each result arrives here as a card. Insert it, or discard it. Your text never changes on its own.</p>
+          <p className="studio2-panel-intro">Results arrive as cards. Insert or discard.</p>
           {aiError && <p className="studio2-ai-error" role="alert">{aiError}</p>}
           {chapterCards.length > 0 && <div className="studio2-cards studio2-cards-top">
             {chapterCards.map((card) => <article className="studio2-card" key={card.id}>
@@ -326,7 +326,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
               <dl className="studio2-card-meta">
                 <div><dt>Quality</dt><dd>{card.qualityScore} / 100 · {qualityStatusLabel(card.qualityStatus)}</dd></div>
                 <div><dt>Words</dt><dd>{card.wordsBefore.toLocaleString()} before · {card.wordsAfter.toLocaleString()} after</dd></div>
-                {card.revised && <div><dt>Review</dt><dd>The brain revised this draft once against the quality checks.</dd></div>}
+                {card.revised && <div><dt>Review</dt><dd>Revised once against the quality checks.</dd></div>}
               </dl>
               {card.qualityFlags.length > 0 && <ul className="studio2-card-flags">{card.qualityFlags.map((flag) => <li key={flag}>{explainQualityFlag(flag)}</li>)}</ul>}
               <p className="studio2-card-preview">{aiCardPreview(card.content)}</p>
@@ -346,7 +346,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
             })}
           </div>
           {chapterCards.length === 0 && !aiError && <p className="studio2-cards-empty">No AI drafts waiting for this chapter.</p>}
-          {aiCards.some((card) => card.chapterId !== chapter.id) && <p className="studio2-cards-note">Drafts waiting on other chapters stay saved under those chapters.</p>}
+          {aiCards.some((card) => card.chapterId !== chapter.id) && <p className="studio2-cards-note">Drafts for other chapters stay under those chapters.</p>}
         </div>}
 
         {panelTab === "preview" && <div className="studio2-tab-body">
@@ -355,7 +355,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
             <button role="tab" aria-selected={previewDevice === "tablet"} className={previewDevice === "tablet" ? "active" : ""} onClick={() => setPreviewDevice("tablet")}>Tablet</button>
             <button role="tab" aria-selected={previewDevice === "phone"} className={previewDevice === "phone" ? "active" : ""} onClick={() => setPreviewDevice("phone")}>Phone</button>
           </div>
-          <p className="studio2-panel-intro">Your chapter as a reader will meet it. The words are the manuscript itself, shown at {previewDevice} width.</p>
+          <p className="studio2-panel-intro">Your chapter at {previewDevice} width.</p>
           <div className={`studio2-sheet device-${previewDevice}`} data-book-content>
             {preview.isEmpty
               ? <div className="studio2-sheet-empty"><p className="studio2-sheet-chapter">Chapter {preview.chapterNumber}</p><h3>{preview.title}</h3><p>This chapter has no text yet. When it does, it will appear here as a finished page.</p></div>
@@ -365,7 +365,11 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
 
         {panelTab === "checks" && <div className="studio2-tab-body">
           <div className="studio2-check-score"><strong>{checks.score}</strong><span>/ 100 · {qualityStatusLabel(checks.status)}</span></div>
-          <p className="studio2-panel-intro">{wordCount.toLocaleString()} of {targetWords.toLocaleString()} target words ({chapterPercent}%). {wordCount >= targetWords * .85 ? "This chapter meets its length target." : `It needs about ${Math.max(0, Math.ceil(targetWords * .85) - wordCount).toLocaleString()} more words to reach the minimum for its target.`}</p>
+          <div className="studio2-check-badges">
+            <span className={`studio2-badge ${checks.flags.length === 0 ? "ok" : "warn"}`}>{checks.flags.length === 0 ? <><Check size={13} /> Quality clear</> : <><AlertTriangle size={13} /> {checks.flags.length} {checks.flags.length === 1 ? "issue" : "issues"}</>}</span>
+            {originality && <span className={`studio2-badge ${originality.status === "clean" ? "ok" : "warn"}`}>{originality.status === "clean" ? <><Check size={13} /> Originality clear</> : <><AlertTriangle size={13} /> Originality needs attention</>}</span>}
+          </div>
+          <p className="studio2-panel-intro">{wordCount.toLocaleString()} of {targetWords.toLocaleString()} target words ({chapterPercent}%). {wordCount >= targetWords * .85 ? "Length target met." : `About ${Math.max(0, Math.ceil(targetWords * .85) - wordCount).toLocaleString()} more words to reach the minimum.`}</p>
           {checks.flags.length === 0
             ? <p className="studio2-checks-clean"><Check size={15} /> No issues found in this chapter.</p>
             : <ul className="studio2-check-list">{checks.flags.map((flag) => <li key={flag}><strong>{flag.replaceAll("_", " ")}</strong><p>{explainQualityFlag(flag)}</p></li>)}</ul>}
@@ -373,7 +377,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
           {originality && originality.status === "clean"
             ? <p className="studio2-checks-clean"><Check size={15} /> No repeated passages, template text, or copied patterns found in this chapter.</p>
             : <ul className="studio2-check-list">{originality?.findings.map((finding, findingIndex) => <li key={`${finding.kind}-${findingIndex}`}><strong>{finding.kind === "template_phrase" ? "Studio template text" : finding.kind === "repeated_passage" ? "Repeated passage" : "Repeated inside this chapter"}</strong><p>{finding.detail}</p><p className="studio2-check-excerpt">{finding.excerpt}</p></li>)}</ul>}
-          <p className="studio2-checks-note">Checks run on the chapter as you type, using the same quality rules the AI draft review uses. A chapter flagged in the originality report can still be exported as a stamped draft, but not as the publish-ready book.</p>
+          <p className="studio2-checks-note">Checks run as you type. A flagged chapter can be exported as a stamped draft, but not as the publish-ready book.</p>
         </div>}
 
         {panelTab === "guide" && <div className="studio2-tab-body">

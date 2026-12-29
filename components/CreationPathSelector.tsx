@@ -33,10 +33,6 @@ export function CreationPathSelector({ onSelect }: { onSelect: (path: CreationPa
             <p className="eyebrow studio-eyebrow"><Sparkles size={13} /> START A BOOK</p>
             <h2 className="studio-dark-heading">Choose how to start</h2>
           </div>
-          <div className="creation-heading-note">
-            <span>Choose by starting point</span>
-            <p className="studio-dark-body">Each path has its own questions and production steps, because a novel should never begin like a publishing pack.</p>
-          </div>
         </div>
         <div className="creation-path-grid">
           {CREATION_PATHS.map((path, index) => {
@@ -59,10 +55,8 @@ export function CreationPathSelector({ onSelect }: { onSelect: (path: CreationPa
                   <span className="path-card-sigil" aria-hidden="true"><i /><i /><i /></span>
                   <small>0{index + 1}</small>
                 </span>
-                <span className="path-best-for">Best for · {path.bestFor}</span>
                 <strong>{path.label}</strong>
                 <p>{path.description}</p>
-                <span className="path-output"><b>Studio output</b>{path.sampleOutput}</span>
                 <em>Enter {path.shortLabel} <ArrowUpRight size={15} /></em>
               </motion.button>
             );
