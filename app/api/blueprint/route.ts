@@ -5,12 +5,13 @@ import { buildBookDna } from "@/lib/book-dna";
 import { generateBookIdentityReport } from "@/lib/creative-intent-diagnostic";
 import { calculateBookBudget } from "@/lib/book-budget";
 import type { BookForm } from "@/lib/types";
+import { isPaidTier, sessionFromRequest } from "@/lib/code-auth";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import { detectCopyrightRewriteRequest, REWRITE_REFUSAL_MESSAGE } from "@/lib/originality";
 import { isNonEmptyString, isNumberInRange, isOptionalString, isRecord } from "@/lib/validate";
 
 export async function POST(request: Request) {
-  const limited = rateLimited(request, "blueprint", 30);
+  const limited = rateLimited(request, "blueprint", isPaidTier(sessionFromRequest(request)?.tier) ? 120 : 30);
   if (limited) return limited;
   const parsed = await readJsonCapped<unknown>(request, 256_000);
   if (parsed instanceof NextResponse) return parsed;

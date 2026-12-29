@@ -29,6 +29,19 @@
   },
   "components": {
     "AuthDialog": {
+      "signInWithYourCode": "Sign in with your code.",
+      "yourCodeIsYourAccount": "Your code is your account. Type the name your code was issued to, then the code itself. There is no password to remember.",
+      "yourCode": "Your code",
+      "codePlaceholder": "CL-XXXX-XXXX",
+      "codeHelp": "A code looks like CL-ABCD-2345. Spaces and small letters are fine.",
+      "checkingYourCode": "Checking your code…",
+      "openMyStudio": "Open my studio",
+      "noCodeYet": "No code yet? A code unlocks the full studio for 12 months: every book you want, the full writing brain, and every export.",
+      "getYourCode": "Get your code",
+      "freeStudioNote": "Working without a code is fine too. The free studio gives you one book, its blueprint, the writing studio and PDF export.",
+      "booksSavedOnThisDevice": "Your books are saved on this device, in this browser. Keep your details safe.",
+      "nameAndCodeDoNotMatch": "That name and code do not match our records. Check both and try again.",
+      "tooManyAttempts": "Too many attempts. Please wait a few minutes and try again.",
       "enterYourEmailAndPasswordTo": "Enter your email and password to continue.",
       "enterTheNameYouWantShown": "Enter the name you want shown in the studio.",
       "useAtLeast8CharactersFor": "Use at least 8 characters for your password.",
@@ -204,6 +217,13 @@
       "competitiveANGLE": "COMPETITIVE ANGLE"
     },
     "BookStudio": {
+      "signInWithACode": "Sign in with a code",
+      "fullStudio": "Full studio",
+      "freeStudio": "Free studio",
+      "booksLiveOnThisDevice": "Your books live on this device. A code unlocks the full studio.",
+      "signedOutBooksStay": "You have signed out. Your books stay on this device.",
+      "freeStudioOneBook": "The free studio holds one book. Sign in with your code to start another book. Your books stay right here either way.",
+      "booksSavedInThisBrowser": "Your books are saved in this browser and stay editable at every step.",
       "draftDeletedFromBooksInProgress": "Draft deleted from Books in Progress.",
       "youHaveSignedOutOfThis": "You have signed out of this browser.",
       "open": "open",

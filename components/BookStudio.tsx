@@ -1,12 +1,12 @@
 "use client";
 
 import { BrandMark } from "@/components/BrandMark";
-import { AlertTriangle, BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserPlus, UserRound, X } from "@/lib/icons";
+import { AlertTriangle, BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserRound, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calculateBookBudget, recalculateBook } from "@/lib/book-budget";
 import { deleteBookFromState, loadStudioState, restoreBackupState, saveStudioState, type StudioSaveResult } from "@/lib/persistence";
 import { generateCoverPrompt } from "@/lib/ai";
-import { AUTH_ACCOUNTS_KEY, AUTH_SESSION_KEY, parseAccounts, parseSession, serializeSession, type AuthUser, type StoredAccount } from "@/lib/auth";
+import { fetchCodeSession, isPaidTierSession, signOutOfCodeSession, type CodeSession } from "@/lib/code-session";
 import { sampleBooks } from "@/lib/templates";
 import { getGenreProfile } from "@/lib/genre-intelligence";
 import type { BetaFeedback, Book, BookForm, BookTemplate, CreationPathId, ExportFormat } from "@/lib/types";
@@ -22,7 +22,6 @@ import { AuthorSuccessHub } from "./AuthorSuccessHub";
 import { LanguageSelector } from "./i18n/I18nProvider";
 
 type View = "workspace" | "blueprint" | "chapters" | "author_success";
-type AuthMode = "signin" | "signup";
 
 function hydrateBook(raw: Book): Book {
   const wordsPerPage = raw.wordsPerPage || 275;
@@ -68,9 +67,9 @@ export function BookStudio() {
   const [toast, setToast] = useState("");
   const [loadFailure, setLoadFailure] = useState<{ hasBackup: boolean } | null>(null);
   const [storageNotice, setStorageNotice] = useState("");
-  const [accounts, setAccounts] = useState<StoredAccount[]>([]);
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [codeSession, setCodeSession] = useState<CodeSession | null>(null);
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [signInNotice, setSignInNotice] = useState("");
   const booksRef = useRef(books);
   const feedbackRef = useRef(feedback);
   const storageReady = useRef(false);
@@ -112,11 +111,7 @@ export function BookStudio() {
       } else {
         storageReady.current = true;
       }
-      const savedAccounts = parseAccounts(localStorage.getItem(AUTH_ACCOUNTS_KEY));
-      const savedSession = parseSession(localStorage.getItem(AUTH_SESSION_KEY), savedAccounts);
-      setAccounts(savedAccounts);
-      setAuthUser(savedSession);
-      setAuthMode(null);
+      void fetchCodeSession().then((session) => setCodeSession(session));
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -157,19 +152,22 @@ export function BookStudio() {
     setToast("Started fresh. Your original saved data is still kept safe on this device.");
     window.setTimeout(() => setToast(""), 4000);
   };
-  const requireAuthentication = (action: () => void) => {
-    if (!authUser) {
-      setAuthMode(accounts.length ? "signin" : "signup");
-      setMobileMenu(false);
-      return;
-    }
+  // The code is the account. The free studio (one book, blueprint, writing
+  // studio, PDF export) works signed out; only starting a SECOND book asks
+  // for a paid-tier code. Nothing here ever locks an author out of a book
+  // they already have.
+  const paidStudio = isPaidTierSession(codeSession);
+  const atFreeBookLimit = !paidStudio && books.some((book) => !book.deletedAt);
+  const openSignIn = (notice = "") => { setSignInNotice(notice); setSignInOpen(true); setMobileMenu(false); };
+  const guardNewBook = (action: () => void) => {
+    if (atFreeBookLimit) { openSignIn("The free studio holds one book. Sign in with your code to start another book. Your books stay right here either way."); return; }
     action();
   };
-  const openBook = (book: Book, target: "blueprint" | "chapters") => requireAuthentication(() => { setActiveBookId(book.id); setView(target); window.scrollTo(0, 0); });
-  const openAuthorSuccess = (book?: Book) => requireAuthentication(() => { const target = book || books.find((item) => !item.deletedAt); if (!target) { openWizard(); return; } setActiveBookId(target.id); setView("author_success"); setMobileMenu(false); window.scrollTo(0, 0); });
-  const openWizard = (template?: BookTemplate) => requireAuthentication(() => { setCreationPath("start_from_idea"); setSelectedTemplate(template ?? null); setWizardOpen(true); });
-  const openCreationPath = (path: CreationPathId) => requireAuthentication(() => { setCreationPath(path); setSelectedTemplate(null); setWizardOpen(true); });
-  const requestDelete = (book: Book) => requireAuthentication(() => setBookToDelete(book));
+  const openBook = (book: Book, target: "blueprint" | "chapters") => { setActiveBookId(book.id); setView(target); window.scrollTo(0, 0); };
+  const openAuthorSuccess = (book?: Book) => { const target = book || books.find((item) => !item.deletedAt); if (!target) { openWizard(); return; } setActiveBookId(target.id); setView("author_success"); setMobileMenu(false); window.scrollTo(0, 0); };
+  const openWizard = (template?: BookTemplate) => guardNewBook(() => { setCreationPath("start_from_idea"); setSelectedTemplate(template ?? null); setWizardOpen(true); });
+  const openCreationPath = (path: CreationPathId) => guardNewBook(() => { setCreationPath(path); setSelectedTemplate(null); setWizardOpen(true); });
+  const requestDelete = (book: Book) => setBookToDelete(book);
   // Recalculation happens OUTSIDE any state updater: compute the next
   // library from the ref, set it as a plain value, then persist. Updater
   // functions must stay pure; doing the recalc and the save inside one let
@@ -187,20 +185,20 @@ export function BookStudio() {
     }
   };
   const renameBook = (book: Book, title: string) => { updateBook({ ...book, title }); setToast("Book renamed."); window.setTimeout(() => setToast(""), 2500); };
-  const duplicateBook = (book: Book) => requireAuthentication(() => {
+  const duplicateBook = (book: Book) => guardNewBook(() => {
     const now = new Date().toISOString();
     const id = `book-${Date.now()}`;
     const duplicate = hydrateBook({ ...book, id, title: `${book.title} — Copy`, status: "drafting", createdAt: now, updatedAt: now, archivedAt: null, exportHistory: [], chapters: book.chapters.map((chapter, index) => ({ ...chapter, id: `${id}-chapter-${index + 1}`, bookId: id, locked: false })) });
     const next = [duplicate, ...booksRef.current]; booksRef.current = next; setBooks(next); saveNow(next); setToast("Book duplicated. Your original is unchanged."); window.setTimeout(() => setToast(""), 3000);
   });
-  const archiveBook = (book: Book) => requireAuthentication(() => {
+  const archiveBook = (book: Book) => {
     const next = booksRef.current.map((item) => item.id === book.id ? { ...item, archivedAt: new Date().toISOString(), updatedAt: new Date().toISOString() } : item);
     booksRef.current = next; setBooks(next); saveNow(next); setToast("Book archived and removed from your writing desk."); window.setTimeout(() => setToast(""), 3000);
-  });
-  const restoreBook = (book: Book) => requireAuthentication(() => {
+  };
+  const restoreBook = (book: Book) => {
     const next = booksRef.current.map((item) => item.id === book.id ? { ...item, deletedAt: null, archivedAt: null, status: item.chapters.length ? "drafting" as const : "blueprint" as const, updatedAt: new Date().toISOString() } : item);
     booksRef.current = next; setBooks(next); saveNow(next); setToast(`“${book.title}” restored to your writing desk.`); window.setTimeout(() => setToast(""), 3000);
-  });
+  };
   const deleteBook = (permanent: boolean) => {
     if (!bookToDelete) return;
     const next = deleteBookFromState(booksRef.current, bookToDelete.id, permanent);
@@ -213,6 +211,7 @@ export function BookStudio() {
     window.setTimeout(() => setToast(""), 3500);
   };
   const createBook = async (form: BookForm) => {
+    if (atFreeBookLimit) { setWizardOpen(false); openSignIn("The free studio holds one book. Sign in with your code to start another book. Your books stay right here either way."); return; }
     const response = await fetch("/api/blueprint", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
     if (!response.ok) throw new Error("Blueprint failed");
     const data = await response.json();
@@ -242,26 +241,19 @@ export function BookStudio() {
   const goWorkspace = () => { saveNow(); setView("workspace"); setActiveBookId(null); setExportOpen(false); };
   const goWorkspaceBooks = () => { saveNow(); setView("workspace"); setActiveBookId(null); setExportOpen(false); window.setTimeout(() => document.getElementById("books")?.scrollIntoView({ behavior: "smooth" }), 60); };
   const openWizardFromStudio = () => { setCreationPath("start_from_idea"); setSelectedTemplate(null); setWizardOpen(true); setView("workspace"); setActiveBookId(null); setExportOpen(false); };
-  const finishAuthentication = (user: AuthUser, nextAccounts: StoredAccount[]) => {
-    localStorage.setItem(AUTH_ACCOUNTS_KEY, JSON.stringify(nextAccounts));
-    localStorage.setItem(AUTH_SESSION_KEY, serializeSession(user));
-    setAccounts(nextAccounts);
-    setAuthUser(user);
-    setAuthMode(null);
-    setToast(`Welcome${user.name ? `, ${user.name.split(" ")[0]}` : ""}. Your studio is ready.`);
-    window.setTimeout(() => setToast(""), 3500);
-  };
-  const openAuth = (mode: AuthMode) => {
-    setAuthMode(mode);
-    setMobileMenu(false);
+  const finishSignIn = (session: CodeSession, notice?: string) => {
+    setCodeSession(session);
+    setSignInOpen(false);
+    setSignInNotice("");
+    setToast(notice || `Welcome${session.name ? `, ${session.name.split(" ")[0]}` : ""}. Your studio is ready.`);
+    window.setTimeout(() => setToast(""), 4500);
   };
   const signOut = () => {
     saveNow();
-    localStorage.removeItem(AUTH_SESSION_KEY);
-    setAuthUser(null);
-    setAuthMode(null);
+    void signOutOfCodeSession();
+    setCodeSession(null);
     setMobileMenu(false);
-    setToast("You have signed out of this browser.");
+    setToast("You have signed out. Your books stay on this device.");
     window.setTimeout(() => setToast(""), 3500);
   };
   const loadFailureNotice = loadFailure && <div className="modal-backdrop"><section className="delete-draft-modal storage-notice-modal" role="alertdialog" aria-modal="true" aria-labelledby="load-failure-title">
@@ -276,14 +268,13 @@ export function BookStudio() {
   </section></div>;
   const storageFullNotice = storageNotice && <div className="storage-full-banner" role="alert"><p>{storageNotice}</p><button type="button" onClick={() => setStorageNotice("")}>Dismiss</button></div>;
   const projectManagementOverlays = <>{toast && <div className="success-toast" role="status">{toast}</div>}{bookToDelete && <DeleteDraftModal book={bookToDelete} onCancel={() => setBookToDelete(null)} onConfirm={deleteBook} />}{loadFailureNotice}{storageFullNotice}</>;
-  const authenticationRequired = !authUser && authMode !== null;
-  const authenticationGate = authenticationRequired && authMode && <AuthDialog mode={authMode} accounts={accounts} dismissible={false} onClose={() => undefined} onModeChange={setAuthMode} onAuthenticated={finishAuthentication} />;
+  const signInDialog = signInOpen && <AuthDialog notice={signInNotice || undefined} onClose={() => { setSignInOpen(false); setSignInNotice(""); }} onSignedIn={finishSignIn} />;
 
-  if (activeBook && view === "author_success") return <div className="auth-gate-shell"><div className={`auth-gated-content${authenticationRequired ? " is-locked" : ""}`} aria-hidden={authenticationRequired}><AuthorSuccessHub book={activeBook} onBack={goWorkspace} onSave={updateBook} />{projectManagementOverlays}</div>{authenticationGate}</div>;
-  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className={`auth-gated-content${authenticationRequired ? " is-locked" : ""}`} aria-hidden={authenticationRequired}><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{authenticationGate}</div>;
-  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className={`auth-gated-content${authenticationRequired ? " is-locked" : ""}`} aria-hidden={authenticationRequired}><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{authenticationGate}</div>;
+  if (activeBook && view === "author_success") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorSuccessHub book={activeBook} onBack={goWorkspace} onSave={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
+  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
   const visibleCount = books.filter((book) => !book.deletedAt && !book.archivedAt && book.status !== "deleted").length;
   const scrollToBooks = () => { setMobileMenu(false); document.getElementById("books")?.scrollIntoView({ behavior: "smooth" }); };
   const openHelp = () => { setMobileMenu(false); const launcher = document.querySelector<HTMLButtonElement>(".feedback-launcher"); if (launcher) launcher.click(); else document.querySelector<HTMLElement>(".feedback-panel")?.focus(); };
-  return <div className="auth-gate-shell"><div className={`auth-gated-content${authenticationRequired ? " is-locked" : ""}`} aria-hidden={authenticationRequired}><div className="app-layout">{mobileMenu && <button className="app-nav-backdrop" type="button" aria-label="Close navigation" onClick={() => setMobileMenu(false)} />}<aside className="app-sidebar"><button className="brand app-brand" onClick={goWorkspace}><BrandMark /><span><strong>Clarity Loop</strong><small>BOOK STUDIO</small></span></button><button className="nav-drawer-button" type="button" aria-label={mobileMenu ? "Close navigation" : "Open navigation"} aria-expanded={mobileMenu} aria-controls="primary-navigation" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X size={20} /> : <Menu size={20} />}</button><nav id="primary-navigation" className={`app-nav${mobileMenu ? " open" : ""}`} aria-label="Primary"><div className="app-nav-drawer-head"><span>Menu</span><button type="button" aria-label="Close navigation" onClick={() => setMobileMenu(false)}><X size={18} /></button></div><button className="active" onClick={() => { setMobileMenu(false); goWorkspace(); }}><PenLine size={16} /> Workspace</button><button onClick={scrollToBooks}><BookOpenText size={16} /> My Books</button><button onClick={() => { setMobileMenu(false); openWizard(); }}><Plus size={16} /> New Book</button><a className="app-nav-link" href="/market-intelligence"><ChartLine size={16} /> Market Intelligence</a><button onClick={() => openAuthorSuccess()}><Rocket size={16} /> Publishing Center</button><button onClick={openHelp}><CircleHelp size={16} /> Help</button><LanguageSelector compact id="mobile-language" /><div className="mobile-account-actions" aria-label="Account actions">{authUser ? <><span className="mobile-account-chip" title={authUser.email}><UserRound size={16} /><span><small>Signed in as</small>{authUser.name}</span></span><button className="auth-nav-button auth-signout" onClick={signOut}><LogOut size={16} /> Sign out</button></> : <><p>Save your studio and return to your books on this device.</p><div><button className="auth-nav-button" onClick={() => openAuth("signin")}><LogIn size={16} /> Sign in</button><button className="auth-nav-button auth-create" onClick={() => openAuth("signup")}><UserPlus size={16} /> Sign up</button></div></>}</div></nav><div className="app-sidebar-foot"><LanguageSelector inline id="sidebar-language" /><div className="auth-actions app-account">{authUser ? <><span className="account-chip" title={authUser.email}><UserRound size={15} /><span><small>Signed in</small>{authUser.name}</span></span><button className="auth-nav-button auth-signout" onClick={signOut}><LogOut size={15} /> Sign out</button></> : <><button className="auth-nav-button" onClick={() => openAuth("signin")}><LogIn size={15} /> Sign in</button><button className="auth-nav-button auth-create" onClick={() => openAuth("signup")}><UserPlus size={15} /> Create account</button></>}</div><span className="app-sidebar-meta">{visibleCount} {visibleCount === 1 ? "book" : "books"} in this studio</span><span className="app-sidebar-meta">{lastSaved}</span></div></aside><div className="app-main"><header className="app-topbar"><button className="menu-button" type="button" aria-label={mobileMenu ? "Close navigation" : "Open navigation"} aria-expanded={mobileMenu} aria-controls="primary-navigation" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button><h1>Workspace</h1><label className="app-search"><Search size={15} /><input type="search" value={bookQuery} onChange={(event) => setBookQuery(event.target.value)} placeholder="Search books" aria-label="Search books" /></label><button className="new-book-nav" onClick={() => openWizard()}><Plus size={15} /> New Book</button></header><AuthorWorkspace books={books} searchQuery={bookQuery} onOpen={openBook} onCreate={openWizard} onCreatePath={openCreationPath} onDelete={requestDelete} onAuthorSuccess={openAuthorSuccess} onRename={renameBook} onDuplicate={duplicateBook} onArchive={archiveBook} onRestore={restoreBook} /><footer className="app-footer"><p>Developed by <strong>ETL GIS Consulting LLC</strong></p><small>© ETL GIS Consulting LLC. All rights reserved.</small></footer></div></div><BetaFeedbackPanel books={books} onSubmit={submitFeedback} />{projectManagementOverlays}{wizardOpen && <NewBookWizard key={selectedTemplate?.id ?? "blank"} initialTemplate={selectedTemplate} initialPath={creationPath} onClose={() => { setWizardOpen(false); setSelectedTemplate(null); }} onCreate={createBook} />}</div>{authenticationGate}</div>;
+  return <div className="auth-gate-shell"><div className="auth-gated-content"><div className="app-layout">{mobileMenu && <button className="app-nav-backdrop" type="button" aria-label="Close navigation" onClick={() => setMobileMenu(false)} />}<aside className="app-sidebar"><button className="brand app-brand" onClick={goWorkspace}><BrandMark /><span><strong>Clarity Loop</strong><small>BOOK STUDIO</small></span></button><button className="nav-drawer-button" type="button" aria-label={mobileMenu ? "Close navigation" : "Open navigation"} aria-expanded={mobileMenu} aria-controls="primary-navigation" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X size={20} /> : <Menu size={20} />}</button><nav id="primary-navigation" className={`app-nav${mobileMenu ? " open" : ""}`} aria-label="Primary"><div className="app-nav-drawer-head"><span>Menu</span><button type="button" aria-label="Close navigation" onClick={() => setMobileMenu(false)}><X size={18} /></button></div><button className="active" onClick={() => { setMobileMenu(false); goWorkspace(); }}><PenLine size={16} /> Workspace</button><button onClick={scrollToBooks}><BookOpenText size={16} /> My Books</button><button onClick={() => { setMobileMenu(false); openWizard(); }}><Plus size={16} /> New Book</button><a className="app-nav-link" href="/market-intelligence"><ChartLine size={16} /> Market Intelligence</a><button onClick={() => openAuthorSuccess()}><Rocket size={16} /> Publishing Center</button><button onClick={openHelp}><CircleHelp size={16} /> Help</button><LanguageSelector compact id="mobile-language" /><div className="mobile-account-actions" aria-label="Account actions">{codeSession ? <><span className="mobile-account-chip"><UserRound size={16} /><span><small>Signed in as</small>{codeSession.name}</span></span><span className="mobile-account-chip"><small>{paidStudio ? "Full studio" : "Free studio"}</small></span><button className="auth-nav-button auth-signout" onClick={signOut}><LogOut size={16} /> Sign out</button></> : <><p>Your books live on this device. A code unlocks the full studio.</p><div><button className="auth-nav-button" onClick={() => openSignIn()}><LogIn size={16} /> Sign in with a code</button></div></>}</div></nav><div className="app-sidebar-foot"><LanguageSelector inline id="sidebar-language" /><div className="auth-actions app-account">{codeSession ? <><span className="account-chip"><UserRound size={15} /><span><small>Signed in</small>{codeSession.name}</span></span><span className="account-chip"><small>{paidStudio ? "Full studio" : "Free studio"}</small></span><button className="auth-nav-button auth-signout" onClick={signOut}><LogOut size={15} /> Sign out</button></> : <><button className="auth-nav-button" onClick={() => openSignIn()}><LogIn size={15} /> Sign in with a code</button></>}</div><span className="app-sidebar-meta">{visibleCount} {visibleCount === 1 ? "book" : "books"} in this studio</span><span className="app-sidebar-meta">{lastSaved}</span></div></aside><div className="app-main"><header className="app-topbar"><button className="menu-button" type="button" aria-label={mobileMenu ? "Close navigation" : "Open navigation"} aria-expanded={mobileMenu} aria-controls="primary-navigation" onClick={() => setMobileMenu(!mobileMenu)}>{mobileMenu ? <X /> : <Menu />}</button><h1>Workspace</h1><label className="app-search"><Search size={15} /><input type="search" value={bookQuery} onChange={(event) => setBookQuery(event.target.value)} placeholder="Search books" aria-label="Search books" /></label><button className="new-book-nav" onClick={() => openWizard()}><Plus size={15} /> New Book</button></header><AuthorWorkspace books={books} searchQuery={bookQuery} onOpen={openBook} onCreate={openWizard} onCreatePath={openCreationPath} onDelete={requestDelete} onAuthorSuccess={openAuthorSuccess} onRename={renameBook} onDuplicate={duplicateBook} onArchive={archiveBook} onRestore={restoreBook} /><footer className="app-footer"><p>Developed by <strong>ETL GIS Consulting LLC</strong></p><small>Your books are saved in this browser and stay editable at every step.</small><small>© ETL GIS Consulting LLC. All rights reserved.</small></footer></div></div><BetaFeedbackPanel books={books} onSubmit={submitFeedback} />{projectManagementOverlays}{wizardOpen && <NewBookWizard key={selectedTemplate?.id ?? "blank"} initialTemplate={selectedTemplate} initialPath={creationPath} onClose={() => { setWizardOpen(false); setSelectedTemplate(null); }} onCreate={createBook} />}</div>{signInDialog}</div>;
 }

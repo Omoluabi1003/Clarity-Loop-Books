@@ -31,24 +31,23 @@ test("auth fields do not summon the mobile keyboard before the user interacts", 
   assert.doesNotMatch(authDialog, /autoFocus/);
 });
 
-test("sign in and sign up remain available inside mobile navigation", () => {
+test("code sign-in remains available inside mobile navigation", () => {
   assert.match(bookStudio, /className="mobile-account-actions"/);
-  assert.match(bookStudio, /onClick=\{\(\) => openAuth\("signin"\)\}/);
-  assert.match(bookStudio, /onClick=\{\(\) => openAuth\("signup"\)\}/);
+  assert.match(bookStudio, /Sign in with a code/);
+  assert.doesNotMatch(bookStudio, /openAuth\(|Sign up/);
   assert.match(bookStudio, /aria-controls="primary-navigation"/);
   assert.match(css, /@media\(max-width:820px\)[\s\S]*?\.mobile-account-actions\{display:block/);
   assert.match(css, /\.header-auth-actions\{display:none!important\}/);
 });
 
-test("signed-out visitors can browse until a studio action opens the blurred auth gate", () => {
-  assert.match(bookStudio, /useState<AuthMode \| null>\(null\)/);
-  assert.match(bookStudio, /const requireAuthentication = \(action: \(\) => void\) =>/);
-  assert.match(bookStudio, /if \(!authUser\) \{[\s\S]*?setAuthMode\(accounts\.length \? "signin" : "signup"\)/);
-  assert.match(bookStudio, /const authenticationRequired = !authUser && authMode !== null/);
-  assert.match(bookStudio, /dismissible=\{false\}/);
-  assert.match(bookStudio, /className=\{`auth-gated-content\$\{authenticationRequired \? " is-locked" : ""\}`\}/);
-  assert.match(css, /\.auth-gated-content\.is-locked\{[^}]*pointer-events:none[^}]*filter:blur\(10px\)/);
-  assert.doesNotMatch(css, /\.auth-gated-content\{[^}]*transition:[^}]*filter/);
+test("the free studio never locks: no auth gate, the code dialog is dismissible", () => {
+  // Paul's ruling: the code is the account, and the free tier works signed
+  // out. The old email/password gate and its content blur are gone.
+  assert.doesNotMatch(bookStudio, /requireAuthentication|AuthMode|authenticationRequired/);
+  assert.doesNotMatch(bookStudio, /is-locked/);
+  assert.match(bookStudio, /useState<CodeSession \| null>\(null\)/);
+  assert.match(bookStudio, /const signInDialog = signInOpen && <AuthDialog/);
+  assert.match(bookStudio, /guardNewBook/);
   assert.match(authDialog, /dismissible && event\.key === "Escape"/);
   assert.match(authDialog, /dismissible && event\.target === event\.currentTarget/);
 });

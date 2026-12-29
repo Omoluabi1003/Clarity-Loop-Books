@@ -29,6 +29,19 @@
   },
   "components": {
     "AuthDialog": {
+      "signInWithYourCode": "Melden Sie sich mit Ihrem Code an.",
+      "yourCodeIsYourAccount": "Ihr Code ist Ihr Konto. Geben Sie den Namen ein, auf den Ihr Code ausgestellt wurde, und dann den Code selbst. Es gibt kein Passwort, das Sie sich merken müssten.",
+      "yourCode": "Ihr Code",
+      "codePlaceholder": "CL-XXXX-XXXX",
+      "codeHelp": "Ein Code sieht aus wie CL-ABCD-2345. Leerzeichen und Kleinbuchstaben sind in Ordnung.",
+      "checkingYourCode": "Ihr Code wird geprüft…",
+      "openMyStudio": "Mein Studio öffnen",
+      "noCodeYet": "Noch kein Code? Ein Code schaltet das volle Studio für 12 Monate frei: jedes Buch, das Sie möchten, das volle Schreibgehirn und jeder Export.",
+      "getYourCode": "Holen Sie sich Ihren Code",
+      "freeStudioNote": "Auch ohne Code können Sie arbeiten. Das kostenlose Studio gibt Ihnen ein Buch, seinen Bauplan, das Schreibstudio und den PDF-Export.",
+      "booksSavedOnThisDevice": "Ihre Bücher werden auf diesem Gerät, in diesem Browser gespeichert. Bewahren Sie Ihre Daten sicher auf.",
+      "nameAndCodeDoNotMatch": "Dieser Name und dieser Code stimmen nicht mit unseren Unterlagen überein. Prüfen Sie beides und versuchen Sie es erneut.",
+      "tooManyAttempts": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
       "enterYourEmailAndPasswordTo": "Geben Sie Ihre E-Mail-Adresse und Ihr Passwort ein, um fortzufahren.",
       "enterTheNameYouWantShown": "Geben Sie den Namen ein, der im Studio angezeigt werden soll.",
       "useAtLeast8CharactersFor": "Verwenden Sie für Ihr Passwort mindestens 8 Zeichen.",
@@ -204,6 +217,13 @@
       "competitiveANGLE": "WETTBEWERBSWINKEL"
     },
     "BookStudio": {
+      "signInWithACode": "Mit einem Code anmelden",
+      "fullStudio": "Volles Studio",
+      "freeStudio": "Kostenloses Studio",
+      "booksLiveOnThisDevice": "Ihre Bücher leben auf diesem Gerät. Ein Code schaltet das volle Studio frei.",
+      "signedOutBooksStay": "Sie haben sich abgemeldet. Ihre Bücher bleiben auf diesem Gerät.",
+      "freeStudioOneBook": "Das kostenlose Studio fasst ein Buch. Melden Sie sich mit Ihrem Code an, um ein weiteres zu beginnen. Ihre Bücher bleiben so oder so hier.",
+      "booksSavedInThisBrowser": "Ihre Bücher werden in diesem Browser gespeichert und bleiben bei jedem Schritt bearbeitbar.",
       "draftDeletedFromBooksInProgress": "Entwurf aus „Books in Progress“ gelöscht.",
       "youHaveSignedOutOfThis": "Sie haben sich von diesem Browser abgemeldet.",
       "open": "offen",

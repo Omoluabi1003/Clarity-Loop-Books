@@ -29,6 +29,19 @@
   },
   "components": {
     "AuthDialog": {
+      "signInWithYourCode": "Inicia sesión con tu código.",
+      "yourCodeIsYourAccount": "Tu código es tu cuenta. Escribe el nombre al que se emitió tu código y luego el código. No hay ninguna contraseña que recordar.",
+      "yourCode": "Tu código",
+      "codePlaceholder": "CL-XXXX-XXXX",
+      "codeHelp": "Un código se parece a CL-ABCD-2345. Los espacios y las minúsculas están bien.",
+      "checkingYourCode": "Comprobando tu código…",
+      "openMyStudio": "Abrir mi estudio",
+      "noCodeYet": "¿Aún no tienes código? Un código desbloquea el estudio completo durante 12 meses: todos los libros que quieras, el cerebro de escritura completo y todas las exportaciones.",
+      "getYourCode": "Consigue tu código",
+      "freeStudioNote": "Trabajar sin código también está bien. El estudio gratuito te da un libro, su plan, el estudio de escritura y la exportación en PDF.",
+      "booksSavedOnThisDevice": "Tus libros se guardan en este dispositivo, en este navegador. Mantén tus datos seguros.",
+      "nameAndCodeDoNotMatch": "Ese nombre y ese código no coinciden con nuestros registros. Comprueba ambos e inténtalo de nuevo.",
+      "tooManyAttempts": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
       "enterYourEmailAndPasswordTo": "Ingrese su correo electrónico y contraseña para continuar.",
       "enterTheNameYouWantShown": "Ingrese el nombre que desea que se muestre en el estudio.",
       "useAtLeast8CharactersFor": "Utilice al menos 8 caracteres para su contraseña.",
@@ -204,6 +217,13 @@
       "competitiveANGLE": "ÁNGULO COMPETITIVO"
     },
     "BookStudio": {
+      "signInWithACode": "Iniciar sesión con un código",
+      "fullStudio": "Estudio completo",
+      "freeStudio": "Estudio gratuito",
+      "booksLiveOnThisDevice": "Tus libros viven en este dispositivo. Un código desbloquea el estudio completo.",
+      "signedOutBooksStay": "Has cerrado sesión. Tus libros permanecen en este dispositivo.",
+      "freeStudioOneBook": "El estudio gratuito admite un libro. Inicia sesión con tu código para empezar otro. Tus libros se quedan aquí de cualquier manera.",
+      "booksSavedInThisBrowser": "Tus libros se guardan en este navegador y permanecen editables en cada paso.",
       "draftDeletedFromBooksInProgress": "Borrador eliminado de Libros en curso.",
       "youHaveSignedOutOfThis": "Has cerrado sesión en este navegador.",
       "open": "abierto",

@@ -29,6 +29,19 @@
   },
   "components": {
     "AuthDialog": {
+      "signInWithYourCode": "Ingia kwa msimbo wako.",
+      "yourCodeIsYourAccount": "Msimbo wako ndio akaunti yako. Andika jina ambalo msimbo wako ulitolewa kwake, kisha msimbo wenyewe. Hakuna nenosiri la kukumbuka.",
+      "yourCode": "Msimbo wako",
+      "codePlaceholder": "CL-XXXX-XXXX",
+      "codeHelp": "Msimbo unafanana na CL-ABCD-2345. Nafasi na herufi ndogo ni sawa.",
+      "checkingYourCode": "Inakagua msimbo wako…",
+      "openMyStudio": "Fungua studio yangu",
+      "noCodeYet": "Bado huna msimbo? Msimbo hufungua studio kamili kwa miezi 12: kila kitabu unachotaka, ubongo kamili wa uandishi, na kila usafirishaji.",
+      "getYourCode": "Pata msimbo wako",
+      "freeStudioNote": "Kufanya kazi bila msimbo ni sawa pia. Studio ya bure inakupa kitabu kimoja, ramani yake, studio ya uandishi na usafirishaji wa PDF.",
+      "booksSavedOnThisDevice": "Vitabu vyako vimehifadhiwa kwenye kifaa hiki, katika kivinjari hiki. Weka maelezo yako salama.",
+      "nameAndCodeDoNotMatch": "Jina hilo na msimbo huo haviendani na rekodi zetu. Angalia yote mawili na ujaribu tena.",
+      "tooManyAttempts": "Majaribio mengi mno. Tafadhali subiri dakika chache na ujaribu tena.",
       "enterYourEmailAndPasswordTo": "Weka barua pepe na nenosiri lako ili kuendelea.",
       "enterTheNameYouWantShown": "Weka jina unalotaka lionyeshwe kwenye studio.",
       "useAtLeast8CharactersFor": "Tumia angalau vibambo 8 kwa nenosiri lako.",
@@ -204,6 +217,13 @@
       "competitiveANGLE": "ANGLE YA USHINDANI"
     },
     "BookStudio": {
+      "signInWithACode": "Ingia kwa msimbo",
+      "fullStudio": "Studio kamili",
+      "freeStudio": "Studio ya bure",
+      "booksLiveOnThisDevice": "Vitabu vyako vinaishi kwenye kifaa hiki. Msimbo hufungua studio kamili.",
+      "signedOutBooksStay": "Umetoka. Vitabu vyako vinabaki kwenye kifaa hiki.",
+      "freeStudioOneBook": "Studio ya bure inashika kitabu kimoja. Ingia kwa msimbo wako kuanza kingine. Vitabu vyako vinabaki hapa kwa vyovyote vile.",
+      "booksSavedInThisBrowser": "Vitabu vyako vimehifadhiwa katika kivinjari hiki na vinabaki kuharirika katika kila hatua.",
       "draftDeletedFromBooksInProgress": "Rasimu imefutwa kutoka kwa Vitabu Vinavyoendelea.",
       "youHaveSignedOutOfThis": "Umeondoka kwenye kivinjari hiki.",
       "open": "wazi",

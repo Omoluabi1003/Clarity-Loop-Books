@@ -64,7 +64,8 @@ test("the production shell registers a same-origin service worker", () => {
   assert.match(serviceWorker, /\/offline\.html/);
 });
 
-test("the final call to action renders the supplied brand artwork", () => {
-  assert.match(workspace, /<BrandMark priority \/>/);
+test("the workspace carries no duplicated credit panel at its foot", () => {
+  assert.doesNotMatch(workspace, /ws-about/);
+  assert.doesNotMatch(workspace, /developed by ETL GIS Consulting LLC/);
   assert.doesNotMatch(workspace, /final-ornament">CL/);
 });
