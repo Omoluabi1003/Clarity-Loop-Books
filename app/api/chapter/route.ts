@@ -4,6 +4,7 @@ import { generateBrainChapter, type BrainSource } from "@/lib/brain";
 import { countWords, CHAPTER_GENERATION_THRESHOLD } from "@/lib/book-budget";
 import { analyzeChapterQuality, containsPromptLeakage, normalizeParagraphCasing } from "@/lib/quality";
 import type { Book, Chapter } from "@/lib/types";
+import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 
 interface ChapterRequest { book: Book; chapter: Chapter; action?: "write" | "rewrite" | "expand" | "shorten" | "remove_repetition" | "expand_cases" | "regenerate_clean" }
 
@@ -20,7 +21,11 @@ function removeFailedBlocks(content: string, chapter: Chapter, book: Book): stri
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as ChapterRequest;
+  const limited = rateLimited(request, "chapter", 30);
+  if (limited) return limited;
+  const parsed = await readJsonCapped<ChapterRequest>(request, 2_000_000);
+  if (parsed instanceof NextResponse) return parsed;
+  const body = parsed;
   if (!body.chapter || !body.book?.title) return NextResponse.json({ error: "Book and chapter details are required." }, { status: 400 });
   const generationContext = buildChapterGenerationContext(body.book, body.chapter);
   const existing = body.action === "expand" || body.action === "expand_cases" ? body.chapter.content : "";

@@ -1422,3 +1422,10 @@ button,input,textarea,select{font-family:inherit}
   .studio2-pill-bar{flex-basis:56px}
   .palette-backdrop{padding-top:7vh}
 }
+
+/* Protective notices: failed library load + storage full (audit fixes 1). */
+.storage-notice-modal .delete-modal-actions{justify-content:flex-start;flex-wrap:wrap}
+.storage-full-banner{position:fixed;z-index:90;left:50%;transform:translateX(-50%);bottom:24px;width:min(560px,calc(100vw - 32px));display:flex;align-items:flex-start;gap:14px;padding:15px 18px;border:1px solid #e4c3b8;border-radius:10px;background:#fff7f3;color:#5f2a20;box-shadow:0 18px 45px rgba(16,29,53,.25);font-size:13px;line-height:1.55}
+.storage-full-banner p{margin:0;flex:1}
+.storage-full-banner button{flex:0 0 auto;border:1px solid #c9a294;border-radius:7px;background:white;color:#7c3524;padding:7px 12px;font-size:12px;font-weight:700}
+@media(max-width:760px){.storage-full-banner{bottom:16px}}

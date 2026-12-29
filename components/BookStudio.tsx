@@ -1,10 +1,10 @@
 "use client";
 
 import { BrandMark } from "@/components/BrandMark";
-import { BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserPlus, UserRound, X } from "@/lib/icons";
+import { AlertTriangle, BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserPlus, UserRound, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calculateBookBudget, recalculateBook } from "@/lib/book-budget";
-import { deleteBookFromState, LEGACY_STORAGE_KEYS, parseStudioState, serializeStudioState, STORAGE_KEY } from "@/lib/persistence";
+import { deleteBookFromState, loadStudioState, restoreBackupState, saveStudioState, type StudioSaveResult } from "@/lib/persistence";
 import { generateCoverPrompt } from "@/lib/ai";
 import { AUTH_ACCOUNTS_KEY, AUTH_SESSION_KEY, parseAccounts, parseSession, serializeSession, type AuthUser, type StoredAccount } from "@/lib/auth";
 import { sampleBooks } from "@/lib/templates";
@@ -66,6 +66,8 @@ export function BookStudio() {
   const [lastSaved, setLastSaved] = useState("Not saved yet");
   const [bookToDelete, setBookToDelete] = useState<Book | null>(null);
   const [toast, setToast] = useState("");
+  const [loadFailure, setLoadFailure] = useState<{ hasBackup: boolean } | null>(null);
+  const [storageNotice, setStorageNotice] = useState("");
   const [accounts, setAccounts] = useState<StoredAccount[]>([]);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode | null>(null);
@@ -82,27 +84,47 @@ export function BookStudio() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileMenu]);
   useEffect(() => { feedbackRef.current = feedback; }, [feedback]);
+  // Single write path for the whole studio. A failed write (full device,
+  // unavailable storage) never throws: the in-memory library stays intact
+  // and the user gets a plain notice instead of a silent stop.
+  const persistState = (nextBooks: Book[], nextFeedback: BetaFeedback[]): StudioSaveResult => {
+    const result = saveStudioState(localStorage, nextBooks, nextFeedback);
+    if (!result.ok) setStorageNotice(result.reason === "quota"
+      ? "Saving failed because this device's storage is full. Your work is still open here, but it is not saved on this device yet. Free up space on this device, then keep working and it will save again."
+      : "Saving failed on this device. Your work is still open here, but it is not saved yet.");
+    return result;
+  };
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const saved = localStorage.getItem(STORAGE_KEY) || LEGACY_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find(Boolean);
-      if (saved) {
-        try { const state = parseStudioState(saved); setBooks(state.books.map(hydrateBook)); setFeedback(state.feedback); }
-        catch { console.warn("Saved projects could not be loaded; starter data remains available."); }
+      const loaded = loadStudioState(localStorage);
+      if (loaded.status === "loaded") {
+        setBooks(loaded.books.map(hydrateBook));
+        setFeedback(loaded.feedback);
+        storageReady.current = true;
+      } else if (loaded.status === "failed") {
+        // The saved library could not be read. The raw save is preserved
+        // under its own key by loadStudioState. Start empty, keep autosave
+        // OFF, and let the user choose: restore the backup or start fresh.
+        // Nothing is written over the failed save until they choose.
+        setBooks([]);
+        setFeedback([]);
+        setLoadFailure({ hasBackup: loaded.hasBackup });
+      } else {
+        storageReady.current = true;
       }
       const savedAccounts = parseAccounts(localStorage.getItem(AUTH_ACCOUNTS_KEY));
       const savedSession = parseSession(localStorage.getItem(AUTH_SESSION_KEY), savedAccounts);
       setAccounts(savedAccounts);
       setAuthUser(savedSession);
       setAuthMode(null);
-      storageReady.current = true;
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     const save = () => {
       if (!storageReady.current) return;
-      localStorage.setItem(STORAGE_KEY, serializeStudioState(booksRef.current, feedbackRef.current));
-      setLastSaved(`Autosaved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
+      const result = persistState(booksRef.current, feedbackRef.current);
+      if (result.ok) setLastSaved(`Autosaved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`);
     };
     const interval = window.setInterval(save, 15_000);
     window.addEventListener("beforeunload", save);
@@ -110,8 +132,30 @@ export function BookStudio() {
   }, []);
 
   const saveNow = (nextBooks = booksRef.current) => {
-    localStorage.setItem(STORAGE_KEY, serializeStudioState(nextBooks, feedbackRef.current));
-    setLastSaved("Saved just now");
+    const result = persistState(nextBooks, feedbackRef.current);
+    if (result.ok) setLastSaved("Saved just now");
+  };
+  const restoreFromBackup = () => {
+    const restored = restoreBackupState(localStorage);
+    if (restored) {
+      const hydrated = restored.books.map(hydrateBook);
+      booksRef.current = hydrated;
+      feedbackRef.current = restored.feedback;
+      setBooks(hydrated);
+      setFeedback(restored.feedback);
+    }
+    setLoadFailure(null);
+    storageReady.current = true;
+    setToast(restored ? "Your backup was restored. Your books are back." : "No readable backup was found. You can start fresh; your original saved data is still kept safe.");
+    window.setTimeout(() => setToast(""), 4000);
+  };
+  const startFreshAfterLoadFailure = () => {
+    // Explicit choice only. The preserved failed save stays under its own
+    // key; the new empty library is what autosave writes from here on.
+    setLoadFailure(null);
+    storageReady.current = true;
+    setToast("Started fresh. Your original saved data is still kept safe on this device.");
+    window.setTimeout(() => setToast(""), 4000);
   };
   const requireAuthentication = (action: () => void) => {
     if (!authUser) {
@@ -126,13 +170,22 @@ export function BookStudio() {
   const openWizard = (template?: BookTemplate) => requireAuthentication(() => { setCreationPath("start_from_idea"); setSelectedTemplate(template ?? null); setWizardOpen(true); });
   const openCreationPath = (path: CreationPathId) => requireAuthentication(() => { setCreationPath(path); setSelectedTemplate(null); setWizardOpen(true); });
   const requestDelete = (book: Book) => requireAuthentication(() => setBookToDelete(book));
-  const updateBook = (next: Book) => setBooks((current) => {
+  // Recalculation happens OUTSIDE any state updater: compute the next
+  // library from the ref, set it as a plain value, then persist. Updater
+  // functions must stay pure; doing the recalc and the save inside one let
+  // React commit state and side effects at different times, which is what
+  // made the tree and editor status labels lag the true status after an
+  // AI insert (audit section 7).
+  const updateBook = (next: Book) => {
     const recalculated = recalculateBook({ ...next, updatedAt: new Date().toISOString() });
-    const updated = current.map((book) => book.id === next.id ? recalculated : book);
+    const updated = booksRef.current.map((book) => book.id === next.id ? recalculated : book);
     booksRef.current = updated;
-    if (storageReady.current) { localStorage.setItem(STORAGE_KEY, serializeStudioState(updated, feedbackRef.current)); setLastSaved("Saved just now"); }
-    return updated;
-  });
+    setBooks(updated);
+    if (storageReady.current) {
+      const result = persistState(updated, feedbackRef.current);
+      if (result.ok) setLastSaved("Saved just now");
+    }
+  };
   const renameBook = (book: Book, title: string) => { updateBook({ ...book, title }); setToast("Book renamed."); window.setTimeout(() => setToast(""), 2500); };
   const duplicateBook = (book: Book) => requireAuthentication(() => {
     const now = new Date().toISOString();
@@ -184,7 +237,7 @@ export function BookStudio() {
     saveNow(next);
     setWizardOpen(false); setSelectedTemplate(null); openBook(book, "blueprint");
   };
-  const submitFeedback = (entry: BetaFeedback) => { const next = [entry, ...feedbackRef.current]; feedbackRef.current = next; setFeedback(next); localStorage.setItem(STORAGE_KEY, serializeStudioState(booksRef.current, next)); };
+  const submitFeedback = (entry: BetaFeedback) => { const next = [entry, ...feedbackRef.current]; feedbackRef.current = next; setFeedback(next); persistState(booksRef.current, next); };
   const recordExport = (format: ExportFormat) => { if (!activeBook) return; updateBook({ ...activeBook, status: "exported", exportHistory: [{ id: `export-${Date.now()}`, bookId: activeBook.id, format, status: "completed", fileUrl: "browser-download", errorMessage: "", createdAt: new Date().toISOString() }, ...(activeBook.exportHistory || [])] }); };
   const goWorkspace = () => { saveNow(); setView("workspace"); setActiveBookId(null); setExportOpen(false); };
   const goWorkspaceBooks = () => { saveNow(); setView("workspace"); setActiveBookId(null); setExportOpen(false); window.setTimeout(() => document.getElementById("books")?.scrollIntoView({ behavior: "smooth" }), 60); };
@@ -211,7 +264,18 @@ export function BookStudio() {
     setToast("You have signed out of this browser.");
     window.setTimeout(() => setToast(""), 3500);
   };
-  const projectManagementOverlays = <>{toast && <div className="success-toast" role="status">{toast}</div>}{bookToDelete && <DeleteDraftModal book={bookToDelete} onCancel={() => setBookToDelete(null)} onConfirm={deleteBook} />}</>;
+  const loadFailureNotice = loadFailure && <div className="modal-backdrop"><section className="delete-draft-modal storage-notice-modal" role="alertdialog" aria-modal="true" aria-labelledby="load-failure-title">
+    <span className="delete-warning-icon"><AlertTriangle size={22} /></span>
+    <p className="eyebrow">YOUR SAVED BOOKS</p>
+    <h2 id="load-failure-title">Your saved books could not be read</h2>
+    <p>Something went wrong reading the books saved in this browser. <strong>Your original saved data has been kept safe and has not been changed.</strong> Nothing will be saved over it until you choose what to do.</p>
+    <div className="delete-modal-actions">
+      {loadFailure.hasBackup && <button className="primary-button" onClick={restoreFromBackup}>Restore backup</button>}
+      <button className="secondary-button" onClick={startFreshAfterLoadFailure}>Start fresh</button>
+    </div>
+  </section></div>;
+  const storageFullNotice = storageNotice && <div className="storage-full-banner" role="alert"><p>{storageNotice}</p><button type="button" onClick={() => setStorageNotice("")}>Dismiss</button></div>;
+  const projectManagementOverlays = <>{toast && <div className="success-toast" role="status">{toast}</div>}{bookToDelete && <DeleteDraftModal book={bookToDelete} onCancel={() => setBookToDelete(null)} onConfirm={deleteBook} />}{loadFailureNotice}{storageFullNotice}</>;
   const authenticationRequired = !authUser && authMode !== null;
   const authenticationGate = authenticationRequired && authMode && <AuthDialog mode={authMode} accounts={accounts} dismissible={false} onClose={() => undefined} onModeChange={setAuthMode} onAuthenticated={finishAuthentication} />;
 
