@@ -1,7 +1,8 @@
-import { Archive, ArrowUpRight, BookOpenText, Clock3, Copy, Download, MoreVertical, Pencil, Trash2 } from "@/lib/icons";
+import { Archive, ArrowUpRight, Clock3, Copy, Download, MoreVertical, Pencil, Trash2 } from "@/lib/icons";
 import { useState } from "react";
 import type { Book } from "@/lib/types";
 import { ManuscriptProgress } from "./ManuscriptProgress";
+import { GeneratedCover } from "./GeneratedCover";
 
 interface Props { book: Book; onOpen: () => void; onDelete: () => void; onRename: (title: string) => void; onDuplicate: () => void; onArchive: () => void; }
 
@@ -11,7 +12,7 @@ export function BookCard({ book, onOpen, onDelete, onRename, onDuplicate, onArch
   const rename = () => { const title = window.prompt("Rename this book", book.title)?.trim(); setMenuOpen(false); if (title && title !== book.title) onRename(title); };
   return <article className="book-card">
     <button className="book-card-open" onClick={onOpen} aria-label={`Open ${book.title}`}>
-      <span data-book-content className={`book-cover ${book.color}`} style={book.coverImageUrl ? { backgroundImage: `url(${book.coverImageUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}><small>{book.authorName}</small><BookOpenText size={26} /><strong>{book.title}</strong><em>{book.genre}</em></span>
+      <GeneratedCover book={book} variant="card" />
       <span className="book-card-copy">
         <span className="card-kicker"><span><span className="project-type-pill">{(book.projectType || "nonfiction").replaceAll("_", " ")}</span><span className="status-pill">{book.status.replaceAll("_", " ")}</span></span><ArrowUpRight size={18} /></span>
         <strong data-book-content className="book-card-title">{book.title}</strong><span data-book-content className="book-card-subtitle">by {book.authorName}</span>

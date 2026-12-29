@@ -11,6 +11,7 @@ import { sampleBooks } from "../lib/templates";
 import type { Book, BookForm, Chapter } from "../lib/types";
 import { POST as exportPOST } from "../app/api/export/route";
 import { POST as feedbackPOST } from "../app/api/feedback/route";
+import { layoutCoverTitle } from "../lib/cover-layout";
 
 function chapterWith(book: Book, number: number, content: string, targetWordCount = 100): Chapter {
   const base = structuredClone(book.chapters[0]);
@@ -123,6 +124,23 @@ test("feedback route: without a configured webhook it reports not delivered", as
   assert.equal(response.status, 200);
   const body = await response.json() as { delivered: boolean };
   assert.equal(body.delivered, false);
+});
+
+test("cover layout: the sample title is never crushed into one word per line", () => {
+  const layout = layoutCoverTitle("The Clear Way Forward");
+  assert.ok(layout.lines.length <= 3, `expected at most 3 lines, got ${JSON.stringify(layout.lines)}`);
+  assert.ok(layout.lines.every((line) => line.trim().split(/\s+/).length >= 2), `no line may hold a single word: ${JSON.stringify(layout.lines)}`);
+  assert.equal(layout.lines.join(" "), "The Clear Way Forward");
+});
+
+test("cover layout: a long title wraps into balanced lines and a smaller size", () => {
+  const long = layoutCoverTitle("When the River Learned to Sing Over the Mountains of Home");
+  const short = layoutCoverTitle("Home");
+  assert.ok(long.lines.length >= 2 && long.lines.length <= 4);
+  const lengths = long.lines.map((line) => line.length);
+  assert.ok(Math.max(...lengths) - Math.min(...lengths) <= 12, `lines should be balanced: ${JSON.stringify(long.lines)}`);
+  assert.ok(long.fontSizeCqw < short.fontSizeCqw, "a longer title must set smaller than a short one");
+  assert.deepEqual(short.lines, ["Home"]);
 });
 
 test("export route: originality flags block the publish-ready file but never the draft", async () => {
