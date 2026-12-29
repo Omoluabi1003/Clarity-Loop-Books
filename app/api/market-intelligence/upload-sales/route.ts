@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const form = await request.formData();
     const file = form.get("file");
-    if (!(file instanceof File)) return NextResponse.json({ error: "Upload a csv or xlsx file in the file field." }, { status: 400 });
+    if (!(file instanceof File)) return NextResponse.json({ error: "Upload a CSV file in the file field." }, { status: 400 });
     if (file.size > 5_000_000) return NextResponse.json({ error: "Upload exceeds the 5MB limit." }, { status: 413 });
     return NextResponse.json(await processSalesUpload(file));
   } catch (error) {
