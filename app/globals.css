@@ -1112,17 +1112,11 @@ button,input,textarea,select{font-family:inherit}
 .studio-header .brand small{color:#cbd5e1}
 .studio-header .studio-title span{color:#cbd5e1}
 .studio-header .studio-title strong{color:#fbf7ef}
-@media(min-width:821px){
-  .studio-header{padding-right:216px}
-}
 
-/* The provider-level language pill is fixed at the top right; keep the top
-   bar clear of it and flatten its glass styling. */
+/* Language lives in the sidebar footer, the studio More menu and the
+   standalone pages now, never as a floating pill over a header. */
 .global-language-selector{backdrop-filter:none;border-radius:8px;box-shadow:0 1px 3px rgba(7,17,31,.2);z-index:150}
 .creation-studio-aside h2{font-family:"Noto Sans","Segoe UI",Arial,sans-serif;font-weight:600;letter-spacing:-.01em}
-@media(min-width:821px){
-  .app-topbar{padding-right:216px}
-}
 
 @media(max-width:820px){
   .app-layout{display:block}
@@ -1158,22 +1152,39 @@ button,input,textarea,select{font-family:inherit}
    only, serif only inside editor and preview content. */
 
 .studio2{min-height:100vh;background:#f6f4ef;color:#101d35;display:flex;flex-direction:column}
-.studio2-topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 196px 8px 16px;min-height:54px;background:#0b162e;color:#d9e2f1;border-bottom:1px solid #162844}
-.studio2-back{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #2a3c5c;border-radius:6px;background:transparent;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer}
+.studio2-topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 16px;min-height:54px;background:#0b162e;color:#d9e2f1;border-bottom:1px solid #162844}
+.studio2-back{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:7px 9px;border:1px solid #2a3c5c;border-radius:6px;background:transparent;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer}
 .studio2-back:hover{background:#162844;color:#fbf7ef}
-.studio2-book-title{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.studio2-book-title{display:flex;flex-direction:column;flex:1 1 120px;line-height:1.2;min-width:0}
 .studio2-book-title span{color:#8290a5;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.studio2-book-title strong{color:#fbf7ef;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
-.studio2-lens-switch{display:flex;gap:2px;margin-left:8px;padding:3px;border:1px solid #2a3c5c;border-radius:7px;background:#07111f}
+.studio2-book-title strong{color:#fbf7ef;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio2-lens-switch{display:flex;gap:2px;flex:0 0 auto;padding:3px;border:1px solid #2a3c5c;border-radius:7px;background:#07111f}
 .studio2-lens-switch button{padding:6px 13px;border:0;border-radius:5px;background:transparent;color:#aebbd0;font-size:12px;font-weight:600;cursor:pointer}
 .studio2-lens-switch button.active{background:#fbf7ef;color:#0b162e}
-.studio2-top-actions{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
-.studio2-top-actions button{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #2a3c5c;border-radius:6px;background:transparent;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer}
+.studio2-top-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto;margin-left:auto}
+.studio2-top-actions button{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #2a3c5c;border-radius:6px;background:transparent;color:#cbd5e1;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .studio2-top-actions button:hover{background:#162844;color:#fbf7ef}
 .studio2-top-actions button.active{border-color:#e0b968;color:#e0b968}
 .studio2-top-actions kbd{padding:1px 5px;border:1px solid #2a3c5c;border-radius:4px;background:#07111f;color:#8290a5;font-size:10px;font-family:inherit}
 .studio2-top-actions .studio2-export{border-color:#e0b968;background:#e0b968;color:#0b162e}
 .studio2-top-actions .studio2-export:hover{background:#eac887;color:#0b162e}
+.studio2-more{position:relative}
+.studio2-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:90;min-width:236px;padding:6px;border:1px solid #e4dfd4;border-radius:8px;background:#fff;box-shadow:0 14px 38px rgba(7,17,31,.25)}
+.studio2-menu>button{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:#101d35;font-size:13px;font-weight:600;text-align:left;cursor:pointer}
+.studio2-menu>button:hover{background:#f6f3ed;color:#101d35}
+.studio2-menu>button.active{color:#8a5f17}
+.studio2-menu>button svg:last-child{margin-left:auto;color:#8a5f17}
+.studio2-menu-language{margin-top:5px;padding:10px;border-top:1px solid #e4dfd4}
+
+/* Inline language selector: sidebar footer, studio menu, standalone pages. */
+.inline-language-selector{display:flex;align-items:center;gap:8px;color:#344154}
+.inline-language-selector label{font-size:11px;font-weight:800;letter-spacing:.04em}
+.inline-language-selector select{flex:1;min-width:0;min-height:34px;padding:5px 8px;border:1px solid #d8d2c6;border-radius:6px;background:#fff;color:#101d35;font:inherit;font-size:12px;cursor:pointer}
+.inline-language-selector option{color:#101d35;background:#fff}
+.app-sidebar .inline-language-selector{color:#cbd5e1}
+.app-sidebar .inline-language-selector select{border-color:rgba(255,255,255,.2);background:#152641;color:#fff}
+.standalone-language{display:flex;justify-content:flex-end;padding:14px 20px 0}
+.standalone-language .inline-language-selector select{flex:0 0 auto}
 
 .studio2-mobile-panes{display:none}
 .studio2-layout{flex:1;display:grid;grid-template-columns:264px minmax(0,1fr) 320px;min-height:0}
@@ -1370,9 +1381,17 @@ button,input,textarea,select{font-family:inherit}
   .studio2-outline-row.head>span:nth-child(4){display:none}
 }
 @media(max-width:820px){
-  .studio2-topbar{padding-right:16px;gap:9px}
-  .studio2-book-title{display:none}
+  .studio2-topbar{gap:8px;padding:8px 10px}
+  .studio2-back{padding:7px 8px}
+  .studio2-back span{display:none}
+  .studio2-book-title{flex-basis:60px}
+  .studio2-book-title strong{font-size:13px}
+  .studio2-top-actions{margin-left:auto}
+  .studio2-top-actions button{padding:7px 8px}
   .studio2-top-actions button kbd{display:none}
+  .studio2-commands>span,.studio2-more>button>span{display:none}
+  .studio2-lens-switch{order:5;flex:1 1 100%;margin-left:0}
+  .studio2-lens-switch button{flex:1}
   .studio2-mobile-panes{display:flex;gap:2px;padding:6px 10px;background:#fff;border-bottom:1px solid #e4dfd4;position:sticky;top:0;z-index:35}
   .studio2-mobile-panes button{flex:1;padding:8px 6px;border:1px solid #e4dfd4;border-radius:6px;background:#fff;color:#687180;font-size:12px;font-weight:600;cursor:pointer}
   .studio2-mobile-panes button.active{background:#0b162e;border-color:#0b162e;color:#fbf7ef}
@@ -1388,8 +1407,6 @@ button,input,textarea,select{font-family:inherit}
   .studio2-paper{padding:20px 16px 26px}
   .studio2-editor-column>h1{font-size:25px}
   .studio2-editor-column>textarea{font-size:16px;min-height:420px}
-  .studio2-top-actions{margin-left:0}
-  .studio2-top-actions button{padding:7px 8px}
   .studio2-reopen{display:none}
   .studio2-outline-row{grid-template-columns:28px 1fr 84px}
   .studio2-outline-row>span:nth-child(3),.studio2-outline-row>span:nth-child(4),.studio2-outline-row>span:nth-child(6){display:none}
