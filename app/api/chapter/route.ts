@@ -5,8 +5,22 @@ import { countWords, CHAPTER_GENERATION_THRESHOLD } from "@/lib/book-budget";
 import { analyzeChapterQuality, containsPromptLeakage, normalizeParagraphCasing } from "@/lib/quality";
 import type { Book, Chapter } from "@/lib/types";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
+import { detectCopyrightRewriteRequest, REWRITE_REFUSAL_MESSAGE } from "@/lib/originality";
+import { isFiniteNumber, isNonEmptyString, isRecord, isStringArray } from "@/lib/validate";
 
 interface ChapterRequest { book: Book; chapter: Chapter; action?: "write" | "rewrite" | "expand" | "shorten" | "remove_repetition" | "expand_cases" | "regenerate_clean" }
+
+const CHAPTER_ACTIONS = ["write", "rewrite", "expand", "shorten", "remove_repetition", "expand_cases", "regenerate_clean"] as const;
+
+function validChapterRequest(body: unknown): body is ChapterRequest {
+  if (!isRecord(body) || !isRecord(body.book) || !isRecord(body.chapter)) return false;
+  if (!isNonEmptyString(body.book.title) || !Array.isArray(body.book.chapters)) return false;
+  if (!isNonEmptyString(body.chapter.id) || typeof body.chapter.content !== "string") return false;
+  if (!isFiniteNumber(body.chapter.targetWordCount) || body.chapter.targetWordCount < 0) return false;
+  if (body.chapter.outline !== undefined && !isStringArray(body.chapter.outline)) return false;
+  if (body.action !== undefined && !(CHAPTER_ACTIONS as readonly string[]).includes(body.action as string)) return false;
+  return true;
+}
 
 function removeFailedBlocks(content: string, chapter: Chapter, book: Book): string {
   const seen = new Set<string>();
@@ -23,10 +37,14 @@ function removeFailedBlocks(content: string, chapter: Chapter, book: Book): stri
 export async function POST(request: Request) {
   const limited = rateLimited(request, "chapter", 30);
   if (limited) return limited;
-  const parsed = await readJsonCapped<ChapterRequest>(request, 2_000_000);
+  const parsed = await readJsonCapped<unknown>(request, 2_000_000);
   if (parsed instanceof NextResponse) return parsed;
+  if (!validChapterRequest(parsed)) return NextResponse.json({ error: "Book and chapter details are required, in the shape the studio sends." }, { status: 400 });
   const body = parsed;
-  if (!body.chapter || !body.book?.title) return NextResponse.json({ error: "Book and chapter details are required." }, { status: 400 });
+  const rewrite = detectCopyrightRewriteRequest([body.book.idea, body.chapter.thesis, body.chapter.summary, ...(body.chapter.outline ?? [])]);
+  if (rewrite.refused) {
+    return NextResponse.json({ error: REWRITE_REFUSAL_MESSAGE, code: "originality_refusal" }, { status: 422 });
+  }
   const generationContext = buildChapterGenerationContext(body.book, body.chapter);
   const existing = body.action === "expand" || body.action === "expand_cases" ? body.chapter.content : "";
   // Brain first for generative actions: when GEMINI_API_KEY is set, the
