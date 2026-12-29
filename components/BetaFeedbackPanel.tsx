@@ -1,6 +1,6 @@
 "use client";
 
-import { Bug, MessageSquarePlus, Send, X } from "lucide-react";
+import { Bug, MessageSquarePlus, Send, X } from "@/lib/icons";
 import { useState } from "react";
 import type { BetaFeedback, Book, FeedbackSeverity, FeedbackType } from "@/lib/types";
 

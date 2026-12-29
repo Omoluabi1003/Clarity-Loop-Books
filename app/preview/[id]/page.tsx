@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpenText, Check, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpenText, Check, Mail, Sparkles } from "@/lib/icons";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";

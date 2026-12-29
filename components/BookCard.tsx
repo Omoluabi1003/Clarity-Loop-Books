@@ -1,4 +1,4 @@
-import { Archive, ArrowUpRight, BookOpenText, Clock3, Copy, Download, MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArrowUpRight, BookOpenText, Clock3, Copy, Download, MoreVertical, Pencil, Trash2 } from "@/lib/icons";
 import { useState } from "react";
 import type { Book } from "@/lib/types";
 import { ManuscriptProgress } from "./ManuscriptProgress";

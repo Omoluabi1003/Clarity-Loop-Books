@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowUpRight, BookCopy, Check, FileText, Search, Tags, UserRound } from "lucide-react";
+import { ArrowUpRight, BookCopy, Check, FileText, Search, Tags, UserRound } from "@/lib/icons";
 
 const assets = [
   { icon: BookCopy, label: "Amazon description", state: "Positioned to sell" },

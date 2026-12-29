@@ -1,5 +1,5 @@
 import { BrandMark } from "@/components/BrandMark";
-import { ArrowLeft, ArrowRight, BookOpen, Clock3, Dna, FileText, Lock, Pencil, RefreshCcw, Sparkles, Trash2, Unlock, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Clock3, Dna, FileText, Lock, Pencil, RefreshCcw, Sparkles, Trash2, Unlock, Users } from "@/lib/icons";
 import { buildChapterTitleContext, generateChapterTitleOptions, regenerateTitleOptionsForChapter, titleQuality } from "@/lib/chapter-title-intelligence";
 import type { Book, Chapter, ChapterTitleOption } from "@/lib/types";
 

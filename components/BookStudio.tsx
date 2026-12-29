@@ -1,7 +1,7 @@
 "use client";
 
 import { BrandMark } from "@/components/BrandMark";
-import { BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserPlus, UserRound, X } from "lucide-react";
+import { BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserPlus, UserRound, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calculateBookBudget, recalculateBook } from "@/lib/book-budget";
 import { deleteBookFromState, LEGACY_STORAGE_KEYS, parseStudioState, serializeStudioState, STORAGE_KEY } from "@/lib/persistence";

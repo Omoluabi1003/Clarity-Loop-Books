@@ -1,4 +1,4 @@
-import { AlertTriangle, Trash2, X } from "lucide-react";
+import { AlertTriangle, Trash2, X } from "@/lib/icons";
 import { useState } from "react";
 import type { Book } from "@/lib/types";
 

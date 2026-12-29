@@ -9,7 +9,7 @@ import {
   PenLine,
   Plus,
   Upload,
-} from "lucide-react";
+} from "@/lib/icons";
 import type { Book, BookTemplate, CreationPathId } from "@/lib/types";
 import { visibleBooks as getVisibleBooks } from "@/lib/persistence";
 import { BookCard } from "./BookCard";

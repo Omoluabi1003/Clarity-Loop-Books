@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Braces, Dna, FileStack, Layers3, ShieldCheck } from "lucide-react";
+import { Braces, Dna, FileStack, Layers3, ShieldCheck } from "@/lib/icons";
 
 const systems = [
   { icon: Braces, name: "AI Blueprint Generator", copy: "Turns the book promise into a complete, editable writing plan." },

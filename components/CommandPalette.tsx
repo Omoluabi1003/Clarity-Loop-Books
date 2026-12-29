@@ -1,4 +1,4 @@
-import { Command, CornerDownLeft } from "lucide-react";
+import { Command, CornerDownLeft } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { filterPaletteActions, type PaletteAction } from "@/lib/studio-v2";
 
