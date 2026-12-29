@@ -195,3 +195,22 @@ test("the splash plays the approved films as real files and only marks seen afte
   assert.match(css, /\.splash-overlay\{[^}]*background:#0b162e/);
   assert.doesNotMatch(splash, /atob|base64|TextDecoder/);
 });
+
+test("the studio header is a slim Paycore-style bar: essentials only, extras in the More menu", () => {
+  const bookStudio = readFileSync(new URL("../components/BookStudio.tsx", import.meta.url), "utf8");
+  const provider = readFileSync(new URL("../components/i18n/I18nProvider.tsx", import.meta.url), "utf8");
+  // Focus, Blueprint and Language live behind one More menu in the studio.
+  assert.match(studio, /aria-haspopup="menu"/);
+  assert.match(studio, /className="studio2-menu" role="menu"/);
+  assert.match(studio, /<LanguageSelector inline id="studio-language" \/>/);
+  // The book title is the only shrinking element; the export stays the one primary action.
+  assert.match(css, /\.studio2-book-title\{[^}]*flex:1 1 120px/);
+  assert.match(css, /\.studio2-topbar\{[^}]*padding:8px 16px/);
+  assert.doesNotMatch(css, /196px|216px/);
+  // At phone widths the lens switch wraps to its own row and text labels drop to icons.
+  assert.match(css, /@media\(max-width:820px\)\{[\s\S]*?\.studio2-lens-switch\{order:5;flex:1 1 100%/);
+  // Language moved out of the floating pill: the provider renders no pill,
+  // and the workspace sidebar footer carries the selector instead.
+  assert.doesNotMatch(provider, /<LanguageSelector \/>\n/);
+  assert.match(bookStudio, /<LanguageSelector inline id="sidebar-language" \/>/);
+});

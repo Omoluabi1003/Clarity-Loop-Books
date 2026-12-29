@@ -31,9 +31,9 @@ function shouldIgnore(node: Node): boolean {
   return Boolean(element?.closest(CONTENT_EXCLUSIONS));
 }
 
-export function LanguageSelector({ compact = false, id = "global-language" }: { compact?: boolean; id?: string }) {
+export function LanguageSelector({ compact = false, inline = false, id = "global-language" }: { compact?: boolean; inline?: boolean; id?: string }) {
   const { locale, setLocale, t } = useI18n();
-  return <div className={compact ? "mobile-language-selector" : "global-language-selector"} data-i18n-ignore>
+  return <div className={compact ? "mobile-language-selector" : inline ? "inline-language-selector" : "global-language-selector"} data-i18n-ignore>
     <Languages aria-hidden="true" size={17} />
     <label htmlFor={id}>{t("common.language")}</label>
     <select id={id} value={locale} onChange={(event) => setLocale(event.target.value as Locale)} aria-label={t("common.selectLanguage")}>
@@ -128,7 +128,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   return (
     <I18nContext.Provider value={value}>
       <a className="i18n-skip-link" href="#main-content">{t("common.skipToContent")}</a>
-      <LanguageSelector />
       <main id="main-content">{children}</main>
     </I18nContext.Provider>
   );

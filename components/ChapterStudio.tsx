@@ -1,4 +1,4 @@
-import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Expand, Focus, Lock, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Expand, Focus, Lock, MoreVertical, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { countWords } from "@/lib/book-budget";
 import { downloadBookExport } from "@/lib/export-download";
@@ -7,6 +7,7 @@ import { AI_ACTIONS, aiCardPatch, aiCardPreview, aiSourceLabel, buildAiCard, bui
 import { buildChapterTitleContext, titleQuality } from "@/lib/chapter-title-intelligence";
 import type { Book, Chapter } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
+import { LanguageSelector } from "./i18n/I18nProvider";
 import { ManuscriptProgress } from "./ManuscriptProgress";
 
 interface Props {
@@ -53,8 +54,10 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("paperback");
   const [collapsedParts, setCollapsedParts] = useState<Set<string>>(new Set());
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [exportNote, setExportNote] = useState("");
   const cardCounter = useRef(0);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   const chapter = book.chapters.find((item) => item.id === activeId) ?? book.chapters[0];
   const chapters = useMemo(() => sortedChapters(book), [book]);
@@ -154,6 +157,16 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
     return () => window.removeEventListener("keydown", onKey);
   }, [focusMode]);
 
+  /* The More menu closes on an outside tap or Esc, like a native menu. */
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointer = (event: PointerEvent) => { if (moreRef.current && !moreRef.current.contains(event.target as Node)) setMoreOpen(false); };
+    const onEsc = (event: KeyboardEvent) => { if (event.key === "Escape") setMoreOpen(false); };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onEsc);
+    return () => { document.removeEventListener("pointerdown", onPointer); document.removeEventListener("keydown", onEsc); };
+  }, [moreOpen]);
+
   if (!chapter || !checks || !preview) return null;
   const targetWords = chapter.targetWordCount || 0;
   const chapterPercent = targetWords ? Math.min(100, Math.round((wordCount / targetWords) * 100)) : 0;
@@ -164,17 +177,23 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
 
   return <div className={`studio2${focusMode ? " studio2-focus" : ""}`}>
     <header className="studio2-topbar">
-      <button className="studio2-back" onClick={onBack}><ArrowLeft size={15} /> Workspace</button>
-      <div className="studio2-book-title"><span>Chapter Studio</span><strong>{book.title}</strong></div>
+      <button className="studio2-back" onClick={onBack} aria-label="Back to workspace"><ArrowLeft size={15} /><span>Workspace</span></button>
+      <div className="studio2-book-title"><span>Chapter Studio</span><strong title={book.title}>{book.title}</strong></div>
       <div className="studio2-lens-switch" role="tablist" aria-label="Chapter views">
         <button role="tab" aria-selected={lens === "tree"} className={lens === "tree" ? "active" : ""} onClick={() => setLens("tree")}>Write</button>
         <button role="tab" aria-selected={lens === "board"} className={lens === "board" ? "active" : ""} onClick={() => setLens("board")}>Board</button>
         <button role="tab" aria-selected={lens === "outline"} className={lens === "outline" ? "active" : ""} onClick={() => setLens("outline")}>Outline</button>
       </div>
       <div className="studio2-top-actions">
-        <button onClick={() => setPaletteOpen(true)} title="Open the command palette (Ctrl+K)"><Sparkles size={15} /> Commands <kbd>Ctrl K</kbd></button>
-        <button className={focusMode ? "active" : ""} onClick={() => setFocusMode((value) => !value)} title="Hide both panels and centre the editor"><Focus size={15} /> Focus</button>
-        <button onClick={onBlueprint}><BookOpen size={15} /> Blueprint</button>
+        <button className="studio2-commands" onClick={() => setPaletteOpen(true)} title="Open the command palette (Ctrl+K)"><Sparkles size={15} /><span>Commands</span><kbd>Ctrl K</kbd></button>
+        <div className="studio2-more" ref={moreRef}>
+          <button aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)} title="More studio options"><MoreVertical size={15} /><span>More</span></button>
+          {moreOpen && <div className="studio2-menu" role="menu" aria-label="More studio options">
+            <button role="menuitem" className={focusMode ? "active" : ""} onClick={() => { setFocusMode((value) => !value); setMoreOpen(false); }}><Focus size={15} /><span>Focus</span>{focusMode && <Check size={14} />}</button>
+            <button role="menuitem" onClick={() => { setMoreOpen(false); onBlueprint(); }}><BookOpen size={15} /><span>Blueprint</span></button>
+            <div className="studio2-menu-language"><LanguageSelector inline id="studio-language" /></div>
+          </div>}
+        </div>
         <button className="studio2-export" onClick={onExport}><Download size={15} /> Export Book</button>
       </div>
     </header>
