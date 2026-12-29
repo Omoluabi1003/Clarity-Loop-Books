@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getLaunchContext } from "../lib/clarity-launch-engine";
+import type { Book } from "../lib/types";
 
 test("getLaunchContext reads a book context", () => {
   const context = getLaunchContext({
@@ -18,7 +19,7 @@ test("getLaunchContext reads a book context", () => {
       themes: [],
       styleRules: []
     }
-  } as any);
+  } as unknown as Book);
 
   assert.equal(context.title, "The Clarity Path");
   assert.equal(context.genre, "Self-Help");

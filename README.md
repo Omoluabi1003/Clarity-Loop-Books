@@ -68,7 +68,16 @@ unset npm_config_http_proxy
 
 The current automated tests use Node's built-in test runner and do not require Playwright or downloaded browser binaries. Next.js lists `@playwright/test` as an optional peer dependency in its package metadata, so a Playwright reference may appear in `package-lock.json` even though Playwright is not installed by this project.
 
-`OPENAI_API_KEY` is optional and is read only by server routes in the current build. The `/api/blueprint` and `/api/chapter` routes use deterministic studio content until a production AI provider is connected.
+### The brain (Gemini)
+
+Set `GEMINI_API_KEY` in the server environment and the studio gets a real brain. The key is read only by server routes (`lib/brain.ts`) and is never exposed to the browser.
+
+- `/api/blueprint` asks Gemini for a structured JSON blueprint (chapter titles, thesis, summary, outline, and reader takeaway for every chapter), validates it against the book budget and Book DNA, and merges it into the studio chapter format.
+- `/api/chapter` asks Gemini to write the chapter using the full generation context, including summaries of earlier chapters and phrases to avoid repeating. The draft then goes through the studio quality engine. If the review flags leakage, duplication, repeated phrasing, or an underdeveloped chapter, the brain gets one revision pass with those flags fed back before the chapter is returned.
+- The brain tries `gemini-3.5-flash`, then `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, so a busy or unavailable model falls through to the next one.
+- If `GEMINI_API_KEY` is not set, or every model call fails, both routes fall back to the built-in deterministic studio writer. Responses say which one ran: `source: "gemini"` or `source: "studio-sample"`, plus the model name when the brain wrote the content.
+
+On Vercel, add `GEMINI_API_KEY` as a server environment variable on the project. No `NEXT_PUBLIC` prefix: this key must stay server-side.
 
 ## Quality checks
 
@@ -84,10 +93,9 @@ npm run build
 Before a hosted release, connect the existing integration points to:
 
 1. Replace the browser-local beta account layer with production authentication and a persistent database using the `Book` and `Chapter` structures in `lib/types.ts`.
-2. A production AI provider in `app/api/blueprint/route.ts` and `app/api/chapter/route.ts`.
-3. Hosted object storage for generated PDF/DOCX artifacts and the export-history URLs. PDF and DOCX are already rendered as valid files by the server export route; EPUB remains a future format.
-4. Monetization and paid plan processing after the no-payment beta has been validated.
-5. Production analytics, monitoring, content safeguards, and rate limiting.
+2. Hosted object storage for generated PDF/DOCX artifacts and the export-history URLs. PDF and DOCX are already rendered as valid files by the server export route; EPUB remains a future format.
+3. Monetization and paid plan processing after the no-payment beta has been validated.
+4. Production analytics, monitoring, content safeguards, and rate limiting.
 
 ## Legacy publishing utilities
 
