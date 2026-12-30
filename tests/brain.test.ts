@@ -186,3 +186,33 @@ test("generateBrainChapter returns null when the brain fails so the route can fa
   const generate: BrainGenerateFn = async () => null;
   assert.equal(await generateBrainChapter(book, chapter, { generate }), null);
 });
+
+test("generateBrainChapter reports its real stages, in order, as it works", async () => {
+  const chapter = buildBlueprint(form)[0];
+  chapter.targetWordCount = 60;
+  const book = brainBook(chapter);
+  const stages: string[] = [];
+  const generate: BrainGenerateFn = async () => ({ text: cleanProse, model: "gemini-3.5-flash" });
+  const result = await generateBrainChapter(book, chapter, { generate, onStage: (stage) => stages.push(stage) });
+  assert.ok(result);
+  assert.equal(result.revised, false);
+  assert.deepEqual(stages, ["drafting", "checking"]);
+});
+
+test("the revision stage is only reported when the checks actually ask for one", async () => {
+  const chapter = buildBlueprint(form)[0];
+  chapter.targetWordCount = 60;
+  const book = brainBook(chapter);
+  const stages: string[] = [];
+  const prompts: string[] = [];
+  const generate: BrainGenerateFn = async (prompt) => {
+    prompts.push(prompt);
+    return prompts.length === 1
+      ? { text: `Book DNA says to guide a professional through this idea.\n\n${cleanProse}`, model: "gemini-3.5-flash" }
+      : { text: cleanProse, model: "gemini-3.5-flash" };
+  };
+  const result = await generateBrainChapter(book, chapter, { generate, onStage: (stage) => stages.push(stage) });
+  assert.ok(result);
+  assert.equal(result.revised, true);
+  assert.deepEqual(stages, ["drafting", "checking", "revising", "checking"]);
+});

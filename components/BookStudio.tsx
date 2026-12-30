@@ -9,6 +9,7 @@ import { generateCoverPrompt } from "@/lib/ai";
 import { fetchCodeSession, isPaidTierSession, signOutOfCodeSession, type CodeSession } from "@/lib/code-session";
 import { sampleBooks } from "@/lib/templates";
 import { refreshStudioSample } from "@/lib/sample-refresh";
+import { resumePendingGenerations } from "@/lib/generation-jobs";
 import { getGenreProfile } from "@/lib/genre-intelligence";
 import type { BetaFeedback, Book, BookForm, BookTemplate, CreationPathId, ExportFormat } from "@/lib/types";
 import { AuthorWorkspace } from "./AuthorWorkspace";
@@ -123,6 +124,10 @@ export function BookStudio() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
+  /* Chapter writing that was cut off when the app or page closed is
+     picked back up on load, and finished drafts that were waiting are
+     restored, without the author tapping Write My Chapter again. */
+  useEffect(() => { resumePendingGenerations(); }, []);
   useEffect(() => {
     const save = () => {
       if (!storageReady.current) return;

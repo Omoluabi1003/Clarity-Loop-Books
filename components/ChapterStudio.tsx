@@ -4,7 +4,8 @@ import { countWords } from "@/lib/book-budget";
 import { downloadBookExport } from "@/lib/export-download";
 import { analyzeChapterQuality } from "@/lib/quality";
 import { analyzeChapterOriginality } from "@/lib/originality";
-import { AI_ACTIONS, aiCardPatch, aiCardPreview, aiSourceLabel, buildAiCard, buildBoardCards, buildChapterPreview, buildOutlineRows, buildPaletteActions, chapterStatusLabel, explainQualityFlag, groupChaptersByPart, qualityStatusLabel, sortedChapters, type AiActionId, type AiCard, type ChapterApiResult, type PaletteAction } from "@/lib/studio-v2";
+import { AI_ACTIONS, aiCardParagraphs, aiCardPatch, aiSourceLabel, buildAiCard, buildBoardCards, buildChapterPreview, buildOutlineRows, buildPaletteActions, chapterStatusLabel, explainQualityFlag, groupChaptersByPart, qualityStatusLabel, sortedChapters, type AiActionId, type AiCard, type PaletteAction } from "@/lib/studio-v2";
+import { consumeGenerationJob, getGenerationJob, progressSteps, startChapterGeneration, subscribeGenerationJobs, type GenerationJob } from "@/lib/generation-jobs";
 import { buildChapterTitleContext, titleQuality } from "@/lib/chapter-title-intelligence";
 import type { Book, Chapter } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
@@ -41,9 +42,34 @@ const AI_ACTION_ICONS: Record<AiActionId, typeof Sparkles> = {
   remove_repetition: Eraser,
 };
 
+/* Live view of a chapter run, driven only by the stages the server
+   reports while it works, plus an honest elapsed timer. */
+function GenerationProgressView({ job }: { job: GenerationJob }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (job.status !== "running") return;
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, [job.status]);
+  const steps = progressSteps(job);
+  const elapsedSeconds = Math.max(0, Math.floor((now - job.startedAt) / 1000));
+  const elapsed = elapsedSeconds >= 60 ? `${Math.floor(elapsedSeconds / 60)} min ${elapsedSeconds % 60} sec` : `${elapsedSeconds} sec`;
+  return <div className="studio2-progress" role="status" aria-label="Chapter writing progress">
+    <header><strong>Writing your chapter</strong><span className="studio2-progress-time">{elapsed}</span></header>
+    {job.resumed && <p className="studio2-progress-note">The app closed during the last run, so the writing started again on its own.</p>}
+    <ol className="studio2-progress-steps">
+      {steps.map((step) => <li key={step.stage} className={`step-${step.state}`}>
+        <span className="studio2-progress-dot">{step.state === "done" ? <Check size={11} /> : null}</span>
+        <span className="studio2-progress-label">{step.label}</span>
+        <span className="studio2-progress-state">{step.state === "active" ? "Working on it" : step.state === "done" ? "Done" : step.state === "not-needed" ? "Not needed" : "Waiting"}</span>
+      </li>)}
+    </ol>
+    <p className="studio2-progress-note">You can leave this page. The writing keeps going, and the draft will be waiting when you come back.</p>
+  </div>;
+}
+
 export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, onChange, onExport, onExported, onAuthorSuccess, onDelete, onShowBooks, onNewBook }: Props) {
   const [activeId, setActiveId] = useState(book.chapters.find((chapter) => !chapter.locked)?.id ?? book.chapters[0]?.id);
-  const [workingAction, setWorkingAction] = useState<AiActionId | null>(null);
   const [aiCards, setAiCards] = useState<AiCard[]>([]);
   const [aiError, setAiError] = useState("");
   const [lens, setLens] = useState<Lens>("tree");
@@ -57,8 +83,18 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [exportNote, setExportNote] = useState("");
+  /* Set when a suggestion is inserted into the chapter on screen, so the
+     studio can offer the Next Chapter step right away instead of leaving
+     the author to hunt for it. Cleared when the author moves on. */
+  const [insertedChapterId, setInsertedChapterId] = useState<string | null>(null);
   const cardCounter = useRef(0);
   const moreRef = useRef<HTMLDivElement>(null);
+  /* Generation jobs live in a module level store (lib/generation-jobs),
+     not in this component, so a run survives the author leaving the
+     studio. This subscription just re-renders the studio as jobs move. */
+  const [, setJobTick] = useState(0);
+  useEffect(() => subscribeGenerationJobs(() => setJobTick((tick) => tick + 1)), []);
+  const consumedJobs = useRef<Set<string>>(new Set());
 
   const chapter = book.chapters.find((item) => item.id === activeId) ?? book.chapters[0];
   const chapters = useMemo(() => sortedChapters(book), [book]);
@@ -73,6 +109,8 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
   const preview = useMemo(() => chapter ? buildChapterPreview(book, chapter) : null, [book, chapter]);
   const paletteActions = useMemo(() => buildPaletteActions(book), [book]);
   const chapterCards = useMemo(() => aiCards.filter((card) => card.chapterId === chapter?.id), [aiCards, chapter]);
+  const activeJob = chapter ? getGenerationJob(book.id, chapter.id) : undefined;
+  const workingAction: AiActionId | null = activeJob?.status === "running" ? activeJob.action : null;
 
   const patchChapter = (patch: Partial<Chapter>) => {
     if (!chapter) return;
@@ -86,43 +124,64 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
     patchChapter({ content: analysis.content, actualWordCount: words, estimatedPages: Math.ceil(words / book.wordsPerPage), qualityFlags: analysis.flags, qualityScore: analysis.score, qualityStatus: analysis.status, leakageDetected: analysis.flags.includes("prompt_leakage"), duplicateDetected: analysis.flags.some((flag) => flag.startsWith("duplicate_") || flag === "repeated_phrase"), status: words < chapter.targetWordCount * .85 ? "underdeveloped" : analysis.flags.length ? "needs_review" : "edited" });
   };
 
-  /* Brain actions return a reviewable card in the right panel. The editor
-     text only changes when the author presses Insert on a card. */
-  const generate = async (action: AiActionId) => {
-    if (!chapter || chapter.locked || workingAction) return;
-    setWorkingAction(action);
+  /* Brain actions run in the generation job store, outside this
+     component, so leaving the studio never cancels a run. The finished
+     run comes back here as a reviewable card (see the effect below).
+     The editor text only changes when the author presses Insert. */
+  const generate = (action: AiActionId) => {
+    if (!chapter || chapter.locked) return;
+    if (getGenerationJob(book.id, chapter.id)?.status === "running") return;
     setAiError("");
-    try {
-      const response = await fetch("/api/chapter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ book, chapter, action }) });
-      const data = (await response.json()) as ChapterApiResult & { error?: string };
-      if (!response.ok) throw new Error(data.error || "Chapter generation failed.");
-      cardCounter.current += 1;
-      const card = buildAiCard(chapter, action, data, `ai-card-${Date.now()}-${cardCounter.current}`);
-      setAiCards((current) => [card, ...current]);
-      setPanelTab("ai");
-      setRightOpen(true);
-      /* On phones the card floats over the page (design frames); the
-         writer stays on the writing pane and reviews it there. On wider
-         screens the panel is already visible beside the page. */
-      setMobilePane(window.matchMedia("(max-width: 820px)").matches ? "write" : "panel");
-    } catch (reason) {
-      setAiError(reason instanceof Error ? reason.message : "Chapter generation failed. Your draft is unchanged.");
-      setPanelTab("ai");
-      setRightOpen(true);
-    } finally {
-      setWorkingAction(null);
-    }
+    setInsertedChapterId(null);
+    startChapterGeneration(book, chapter, action);
+    setPanelTab("ai");
+    setRightOpen(true);
+    /* On phones the progress and the card float over the page (design
+       frames); the writer stays on the writing pane. On wider screens
+       the panel is already visible beside the page. */
+    setMobilePane(window.matchMedia("(max-width: 820px)").matches ? "write" : "panel");
   };
+
+  /* A finished run for the chapter on screen becomes a suggestion card,
+     once. A failed run becomes a plain message with the draft untouched.
+     Runs for other chapters stay in the store until that chapter opens.
+     No dependency array on purpose: the job store updates its job
+     objects in place, so identity based deps would miss the moment a
+     run finishes. The store tick re-renders the studio, this runs, and
+     the consumed set keeps it to once per run. */
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberate, see above
+  useEffect(() => {
+    if (!activeJob || activeJob.status === "running") return;
+    if (consumedJobs.current.has(activeJob.key)) return;
+    consumedJobs.current.add(activeJob.key);
+    if (activeJob.status === "done" && activeJob.result) {
+      const resultChapter = book.chapters.find((item) => item.id === activeJob.chapterId) ?? chapter;
+      if (resultChapter) {
+        cardCounter.current += 1;
+        const card = buildAiCard(resultChapter, activeJob.action, activeJob.result, `ai-card-${Date.now()}-${cardCounter.current}`);
+        setAiCards((current) => [card, ...current]);
+        setPanelTab("ai");
+        setRightOpen(true);
+      }
+    } else if (activeJob.status === "failed") {
+      setAiError(activeJob.error || "Chapter generation failed. Your draft is unchanged.");
+      setPanelTab("ai");
+      setRightOpen(true);
+    }
+    consumeGenerationJob(book.id, activeJob.chapterId);
+  });
 
   const insertCard = (card: AiCard) => {
     patchChapter(aiCardPatch(card));
     setAiCards((current) => current.filter((item) => item.id !== card.id));
     setMobilePane("write");
+    setInsertedChapterId(card.chapterId);
   };
   const discardCard = (card: AiCard) => setAiCards((current) => current.filter((item) => item.id !== card.id));
 
   const openPanel = (tab: PanelTab) => { setPanelTab(tab); setRightOpen(true); setMobilePane("panel"); };
-  const selectChapter = (id: string) => { setActiveId(id); setLens("tree"); setMobilePane("write"); };
+  const selectChapter = (id: string) => { setActiveId(id); setLens("tree"); setMobilePane("write"); setInsertedChapterId(null); };
+  const goNextChapter = () => { if (index >= 0 && index < chapters.length - 1) selectChapter(chapters[index + 1].id); };
 
   const runExport = async (format: "pdf" | "docx") => {
     setExportNote("");
@@ -277,9 +336,9 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
                 onChange={(event) => { const title = event.target.value; const titleContext = buildChapterTitleContext(title, book.bookDna, chapter.summary); patchChapter({ title, selectedTitle: title, titleContext, openingStyle: titleContext.suggestedOpeningStyle, chapterPromise: titleContext.chapterPromise, suggestedOpeningStyle: titleContext.suggestedOpeningStyle, emotionalDirection: titleContext.emotionalDirection, titleQuality: titleQuality(title, book.bookDna, chapter.summary) }); }} />
             </div>
             <div className="studio2-position">
-              <button disabled={index <= 0} aria-label="Previous chapter" onClick={() => setActiveId(chapters[index - 1].id)}><ChevronLeft size={15} /></button>
+              <button disabled={index <= 0} aria-label="Previous chapter" onClick={() => selectChapter(chapters[index - 1].id)}><ChevronLeft size={15} /></button>
               <span>{index + 1} / {chapters.length}</span>
-              <button disabled={index >= chapters.length - 1} aria-label="Next chapter" onClick={() => setActiveId(chapters[index + 1].id)}><ChevronRight size={15} /></button>
+              <button disabled={index >= chapters.length - 1} aria-label="Next chapter" onClick={() => selectChapter(chapters[index + 1].id)}><ChevronRight size={15} /></button>
             </div>
           </div>
 
@@ -315,6 +374,17 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
             </div>
           </div>
 
+          <nav className="studio2-chapter-nav" aria-label="Move between chapters">
+            {insertedChapterId === chapter.id && <p className="studio2-chapter-nav-note">Draft added to this chapter.</p>}
+            {index < chapters.length - 1
+              ? <button className="studio2-next-chapter" onClick={goNextChapter}>Next Chapter <ChevronRight size={17} /></button>
+              : <><span className="studio2-last-chapter">Last chapter</span><button className="studio2-next-chapter" onClick={() => { if (onShowBooks) onShowBooks(); else onBack(); }}>Back to My Books</button></>}
+          </nav>
+
+          {activeJob?.status === "running" && mobilePane === "write" && !chapterCards[0] && (
+            <div className="studio2-progress-overlay"><GenerationProgressView job={activeJob} /></div>
+          )}
+
           {chapterCards[0] && mobilePane === "write" && (
             <article className="studio2-overlay-card">
               <header>
@@ -322,12 +392,24 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
                 <strong>Suggestion</strong>
                 <span className={`studio2-source source-${chapterCards[0].source}`}>{aiSourceLabel(chapterCards[0], book.language)}</span>
               </header>
-              <p className="studio2-overlay-preview">{aiCardPreview(chapterCards[0].content)}</p>
+              <div className="studio2-overlay-preview" tabIndex={0} role="region" aria-label="Full suggestion text">
+                {aiCardParagraphs(chapterCards[0].content).map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
+              </div>
               <footer>
                 <button className="studio2-overlay-insert" onClick={() => insertCard(chapterCards[0])}>Insert</button>
                 <button className="studio2-overlay-discard" onClick={() => discardCard(chapterCards[0])}>Discard</button>
               </footer>
             </article>
+          )}
+
+          {insertedChapterId === chapter.id && mobilePane === "write" && (
+            <div className="studio2-next-overlay" role="status">
+              <p>Draft added to this chapter.</p>
+              {index < chapters.length - 1
+                ? <button className="studio2-next-chapter" onClick={goNextChapter}>Next Chapter <ChevronRight size={17} /></button>
+                : <button className="studio2-next-chapter" onClick={() => { if (onShowBooks) onShowBooks(); else onBack(); }}>Back to My Books</button>}
+              <button className="studio2-next-stay" onClick={() => setInsertedChapterId(null)}>Stay on this chapter</button>
+            </div>
           )}
         </>}
       </main>
@@ -346,6 +428,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
         {panelTab === "ai" && <div className="studio2-tab-body">
           <p className="studio2-panel-intro">Results arrive as cards. Insert or discard.</p>
           {aiError && <p className="studio2-ai-error" role="alert">{aiError}</p>}
+          {activeJob?.status === "running" && <GenerationProgressView job={activeJob} />}
           {chapterCards.length > 0 && <div className="studio2-cards studio2-cards-top">
             {chapterCards.map((card) => <article className="studio2-card" key={card.id}>
               <header><strong>{card.actionLabel}</strong><span className={`studio2-source source-${card.source}`}>{aiSourceLabel(card, book.language)}</span></header>
@@ -355,7 +438,9 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
                 {card.revised && <div><dt>Review</dt><dd>Revised once against the quality checks.</dd></div>}
               </dl>
               {card.qualityFlags.length > 0 && <ul className="studio2-card-flags">{card.qualityFlags.map((flag) => <li key={flag}>{explainQualityFlag(flag)}</li>)}</ul>}
-              <p className="studio2-card-preview">{aiCardPreview(card.content)}</p>
+              <div className="studio2-card-preview" tabIndex={0} role="region" aria-label="Full suggestion text">
+                {aiCardParagraphs(card.content).map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
+              </div>
               <footer>
                 <button className="studio2-insert" onClick={() => insertCard(card)}>Insert</button>
                 <button className="studio2-discard" onClick={() => discardCard(card)}>Discard</button>

@@ -9,7 +9,13 @@ import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import { detectCopyrightRewriteRequest, REWRITE_REFUSAL_MESSAGE } from "@/lib/originality";
 import { isFiniteNumber, isNonEmptyString, isRecord, isStringArray } from "@/lib/validate";
 
-interface ChapterRequest { book: Book; chapter: Chapter; action?: "write" | "rewrite" | "expand" | "shorten" | "remove_repetition" | "expand_cases" | "regenerate_clean" }
+interface ChapterRequest { book: Book; chapter: Chapter; action?: "write" | "rewrite" | "expand" | "shorten" | "remove_repetition" | "expand_cases" | "regenerate_clean"; stream?: boolean }
+
+/** The real steps of one chapter run, in order. The streaming response
+    reports each step as it actually starts, so the studio can show the
+    author what the writer is doing while it happens. "revising" only
+    fires when the quality checks ask for a second pass. */
+export type ChapterGenerationStage = "reading" | "drafting" | "checking" | "revising" | "finishing";
 
 const CHAPTER_ACTIONS = ["write", "rewrite", "expand", "shorten", "remove_repetition", "expand_cases", "regenerate_clean"] as const;
 
@@ -35,17 +41,18 @@ function removeFailedBlocks(content: string, chapter: Chapter, book: Book): stri
   }).join("\n\n");
 }
 
-export async function POST(request: Request) {
-  const limited = rateLimited(request, "chapter", isPaidTier(sessionFromRequest(request)?.tier) ? 120 : 30);
-  if (limited) return limited;
-  const parsed = await readJsonCapped<unknown>(request, 2_000_000);
-  if (parsed instanceof NextResponse) return parsed;
-  if (!validChapterRequest(parsed)) return NextResponse.json({ error: "Book and chapter details are required, in the shape the studio sends." }, { status: 400 });
-  const body = parsed;
-  const rewrite = detectCopyrightRewriteRequest([body.book.idea, body.chapter.thesis, body.chapter.summary, ...(body.chapter.outline ?? [])]);
-  if (rewrite.refused) {
-    return NextResponse.json({ error: REWRITE_REFUSAL_MESSAGE, code: "originality_refusal" }, { status: 422 });
-  }
+async function runChapterGeneration(body: ChapterRequest, onStage?: (stage: ChapterGenerationStage) => void) {
+  // Consecutive repeats are dropped: the brain reports "drafting" and,
+  // when it cannot answer and the studio writer takes over, the route
+  // would report the same step twice in a row.
+  const report = onStage;
+  let lastStage: ChapterGenerationStage | undefined;
+  const emit = (stage: ChapterGenerationStage) => {
+    if (stage === lastStage) return;
+    lastStage = stage;
+    report?.(stage);
+  };
+  emit("reading");
   const generationContext = buildChapterGenerationContext(body.book, body.chapter);
   const existing = body.action === "expand" || body.action === "expand_cases" ? body.chapter.content : "";
   // Brain first for generative actions: when GEMINI_API_KEY is set, the
@@ -64,6 +71,7 @@ export async function POST(request: Request) {
       extraInstruction: existing.trim()
         ? `Expand the existing draft below toward the full target word count with new material. Keep what already works and do not repeat it.\n<EXISTING_DRAFT>\n${existing.slice(0, 12_000)}\n</EXISTING_DRAFT>`
         : undefined,
+      onStage: (stage) => emit(stage),
     }).catch(() => null);
     if (brain) {
       content = brain.content;
@@ -74,12 +82,14 @@ export async function POST(request: Request) {
     }
   }
   if (!brainUsed) {
+    emit("drafting");
     content = writeSampleChapter(body.book, body.chapter, existing);
     if (body.action === "shorten") content = content.split("\n\n").slice(0, Math.max(4, Math.floor(content.split("\n\n").length * 0.65))).join("\n\n");
     if (body.action === "rewrite" || body.action === "regenerate_clean") content = writeSampleChapter(body.book, { ...body.chapter, content: "" });
     if (body.action === "remove_repetition") content = removeFailedBlocks(body.chapter.content, body.chapter, body.book);
   }
 
+  emit("checking");
   let quality = analyzeChapterQuality({ ...body.chapter, content }, body.book.chapters.map((chapter) => chapter.id === body.chapter.id ? { ...chapter, content } : chapter));
   for (let attempt = 0; attempt < 2 && quality.flags.some((flag) => flag === "prompt_leakage" || flag.startsWith("duplicate_") || flag === "repeated_phrase"); attempt += 1) {
     content = removeFailedBlocks(quality.content, body.chapter, body.book);
@@ -92,10 +102,11 @@ export async function POST(request: Request) {
     quality = analyzeChapterQuality({ ...body.chapter, content }, body.book.chapters.map((chapter) => chapter.id === body.chapter.id ? { ...chapter, content } : chapter));
   }
 
+  emit("finishing");
   const actualWordCount = countWords(quality.content);
   const completionRatio = body.chapter.targetWordCount ? actualWordCount / body.chapter.targetWordCount : 0;
   const blockingQualityIssue = quality.flags.some((flag) => flag === "prompt_leakage" || flag.startsWith("duplicate_") || flag === "repeated_phrase");
-  return NextResponse.json({
+  return {
     manuscriptContent: quality.content,
     content: quality.content,
     generationContext,
@@ -109,5 +120,41 @@ export async function POST(request: Request) {
     status: blockingQualityIssue ? "failed_quality_review" : completionRatio < CHAPTER_GENERATION_THRESHOLD ? "underdeveloped" : body.action === "expand" || body.action === "expand_cases" ? "expanded" : "drafted",
     source,
     ...(brainModel ? { model: brainModel, brainRevised } : {}),
+  };
+}
+
+export async function POST(request: Request) {
+  const limited = rateLimited(request, "chapter", isPaidTier(sessionFromRequest(request)?.tier) ? 120 : 30);
+  if (limited) return limited;
+  const parsed = await readJsonCapped<unknown>(request, 2_000_000);
+  if (parsed instanceof NextResponse) return parsed;
+  if (!validChapterRequest(parsed)) return NextResponse.json({ error: "Book and chapter details are required, in the shape the studio sends." }, { status: 400 });
+  const body = parsed;
+  const rewrite = detectCopyrightRewriteRequest([body.book.idea, body.chapter.thesis, body.chapter.summary, ...(body.chapter.outline ?? [])]);
+  if (rewrite.refused) {
+    return NextResponse.json({ error: REWRITE_REFUSAL_MESSAGE, code: "originality_refusal" }, { status: 422 });
+  }
+  if (!body.stream) {
+    return NextResponse.json(await runChapterGeneration(body));
+  }
+  // Streaming mode: one JSON event per line. Stage events arrive as the
+  // run reaches each step, then one result event with the same payload
+  // the plain JSON response returns, or one error event.
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (event: Record<string, unknown>) => {
+        try { controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`)); } catch { /* the reader left; the run still finishes */ }
+      };
+      try {
+        const result = await runChapterGeneration(body, (stage) => send({ type: "stage", stage }));
+        send({ type: "result", result });
+      } catch {
+        send({ type: "error", error: "Chapter generation failed. Your draft is unchanged." });
+      } finally {
+        controller.close();
+      }
+    },
   });
+  return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache, no-transform" } });
 }
