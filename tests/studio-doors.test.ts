@@ -29,9 +29,18 @@ test("the doors open a modal that hosts the one studio, from both book views", (
   assert.match(bookStudio, /studioDoor === "cover"|door=\{studioDoor\}/);
   assert.match(bookStudio, /setStudioDoor\("cover"\)/);
   assert.match(bookStudio, /setStudioDoor\("audiobook"\)/);
+  assert.match(bookStudio, /setStudioDoor\("translation"\)/);
   assert.match(doorModal, /<CoverStudio book=\{book\} onUpdateBook=\{onUpdateBook\} \/>/);
   assert.match(doorModal, /<AudiobookStudio book=\{book\} \/>/);
-  assert.match(doorModal, /aria-label=\{isCover \? "Cover Studio" : "Audiobook Studio"\}/);
+  assert.match(doorModal, /<TranslationStudio book=\{book\} onAddBook=\{onAddBook\} \/>/);
+  assert.match(doorModal, /aria-label=\{label\}/);
+  assert.match(doorModal, /"Translation Studio"/);
+});
+
+test("the Chapter Studio top bar and the Blueprint header name the Translation Studio door too", () => {
+  assert.match(chapterStudio, /onClick=\{onOpenTranslation\}[^>]*>\s*<Languages[^>]*\/> Translation Studio/);
+  assert.match(chapterStudio, /onOpenTranslation: \(\) => void/);
+  assert.match(blueprintView, /onClick=\{onOpenTranslation\}[^>]*>\s*<Languages[^>]*\/> Translation Studio/);
 });
 
 test("the Export Center still hosts both studios, as before", () => {

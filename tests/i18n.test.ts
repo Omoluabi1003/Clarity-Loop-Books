@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BOOK_CONTENT_TRANSLATION_ENABLED, translateBookContent } from "../lib/book-content-translation";
+import { BOOK_CONTENT_TRANSLATION_ENABLED, buildTranslatedBookCopy, countBookWords, TRANSLATION_WORD_LIMIT } from "../lib/book-content-translation";
 import { DEFAULT_LOCALE, isLocale, localeDirection, SUPPORTED_LOCALES } from "../lib/i18n/config";
 import { flatDictionary, translateKey, translateSource } from "../lib/i18n/translate";
 import { renderDocx, renderPdf, safeFilename } from "../lib/export-renderers";
@@ -33,12 +33,23 @@ test("key and source translation use English fallback semantics", () => {
   assert.equal(translateSource("en", "Uncatalogued author prose"), "Uncatalogued author prose");
 });
 
-test("manuscript translation remains a separate explicitly disabled workflow", async () => {
-  assert.equal(BOOK_CONTENT_TRANSLATION_ENABLED, false);
-  await assert.rejects(
-    translateBookContent({ book: sampleBooks[0], sourceLocale: "en", targetLocale: "fr", explicitlyConfirmed: true }),
-    /not enabled/i,
-  );
+test("manuscript translation is a separate, explicit, enabled workflow that never touches the original", () => {
+  assert.equal(BOOK_CONTENT_TRANSLATION_ENABLED, true);
+  assert.equal(TRANSLATION_WORD_LIMIT, 60_000);
+  const original = structuredClone(sampleBooks[0]);
+  const before = JSON.stringify(original);
+  const copy = buildTranslatedBookCopy(original, "fr", {
+    title: "Titre traduit",
+    chapters: { [original.chapters[0].id]: { title: "Chapitre un", summary: "Résumé", content: "Texte traduit." } },
+  }, "book-translation-test");
+  assert.equal(JSON.stringify(original), before, "building the translated copy must not mutate the original");
+  assert.notEqual(copy.id, original.id);
+  assert.equal(copy.language, "fr");
+  assert.equal(copy.title, "Titre traduit (French)");
+  assert.equal(copy.chapters[0].title, "Chapitre un");
+  assert.equal(copy.chapters[0].content, "Texte traduit.");
+  assert.equal(copy.chapters[1].content, original.chapters[1].content, "chapters without a translation keep the author's own words");
+  assert.ok(countBookWords(original) > 0);
 });
 
 function unicodeBook(title: string, content: string): Book {
