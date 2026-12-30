@@ -1040,7 +1040,7 @@ button,input,textarea,select{font-family:inherit}
 .primary-button:hover,.secondary-button:hover{transform:none}
 
 /* App shell: persistent sidebar plus slim top bar (Paycore pattern). */
-.app-layout{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh;background:#f6f4ef;color:#101d35}
+.app-layout{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh;background:#f6f4ef;color:#101d35}
 .app-sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:20px;padding:18px 14px;background:#0b162e;color:#d9e2f1}
 .app-brand{color:#fbf7ef}
 .app-brand small{color:#8290a5}
@@ -1550,4 +1550,324 @@ button,input,textarea,select{font-family:inherit}
 }
 @media(max-width:820px) and (prefers-reduced-motion:no-preference){
   .app-tabbar button{transition:background .15s ease,color .15s ease}
+}
+
+/* UI v4: the frames, built -------------------------------------------------
+   The approved design frames (clarity-loop-design-frames) are the contract.
+   A two-ground system: navy surfaces stand on Loop Rings (Variant A, faint
+   concentric gold and ivory rings radiating from the medallion corner);
+   ivory working surfaces carry the dot grid at whisper weight (Variant B).
+   Contour Lines (Variant C) is not used. Type: Noto Serif for display,
+   covers and manuscript; Noto Sans for UI. Gold appears in five places
+   only: the primary button, the active tab or chapter, kickers, the cover
+   rule, and the medallion ring. Depth is layered soft shadow plus one fine
+   border per card. Where the frames' lightest golds would fail WCAG AA as
+   small text on ivory, the text role uses the deeper gold #8a5f17 (5.3:1);
+   the frame golds themselves carry graphics, rules and navy surfaces,
+   where they pass (gold on navy 9.7:1). Copy, behaviour and claims are
+   unchanged from UI v3; this layer is the look only. */
+
+:root{
+  --v4-navy-900:#07111f;--v4-navy-800:#0b162e;--v4-navy-700:#162844;--v4-navy-600:#1e3358;
+  --v4-ivory:#fbf7ef;--v4-ivory-2:#f6f1e7;--v4-ivory-3:#efe7d7;
+  --v4-gold:#e0b968;--v4-gold-deep:#c9992e;--v4-gold-soft:#f0dca8;--v4-gold-text:#8a5f17;
+  --v4-ink:#14202f;--v4-ink-2:#43536a;--v4-meta:#5b6b80;
+  --v4-line:rgba(20,32,47,.09);--v4-line-light:rgba(251,247,239,.10);
+  --font-serif:"Noto Serif",Georgia,"Times New Roman",serif;
+  --v4-shadow-card:0 1px 2px rgba(7,17,31,.05),0 10px 30px -12px rgba(7,17,31,.18);
+  --v4-shadow-hero:0 2px 4px rgba(7,17,31,.10),0 24px 48px -16px rgba(7,17,31,.45);
+  --v4-rings:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20800%22%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%2226%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%2250%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%2272%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%2292%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22110%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22126%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22140%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22152%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22162%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22170%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22177%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22183%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22188%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22193%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22198%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22203%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22208%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22213%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22218%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22223%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22228%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22233%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22238%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22243%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22248%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22253%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22258%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22263%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22268%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22273%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22278%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22283%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22288%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22293%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22298%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22303%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22308%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22313%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22318%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22323%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22328%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22333%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22338%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22343%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22348%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22353%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22358%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22363%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22368%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22373%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22378%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22383%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22388%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22393%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22398%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22403%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22408%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22413%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22418%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22423%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22428%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22433%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22438%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22443%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22448%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22453%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22458%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22463%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22468%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22473%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22478%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.15%22%20stroke-width%3D%221%22%2F%3E%3Ccircle%20cx%3D%22400%22%20cy%3D%22400%22%20r%3D%22483%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.08%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E");
+  --v4-dots:radial-gradient(rgba(11,22,46,.08) 1px,transparent 1.35px);
+}
+
+/* Primary action: the gold pill. Secondary: the quiet white pill. */
+.primary-button{border:1px solid rgba(120,86,20,.35);border-radius:999px;background-image:linear-gradient(180deg,#ebcb85,var(--v4-gold) 55%,#d3a94f)!important;background-color:var(--v4-gold);color:#23180a;font-weight:700;box-shadow:0 8px 18px -8px rgba(160,116,32,.65),inset 0 1px 0 rgba(255,255,255,.55)}
+.primary-button:hover{filter:brightness(1.05)}
+.secondary-button{border:1px solid var(--v4-line);border-radius:999px;background:#fff;color:var(--v4-ink);box-shadow:var(--v4-shadow-card);font-weight:700}
+.gold-button{border-radius:999px}
+
+/* App shell: ivory ground with the whisper dot grid. */
+.app-layout{background:var(--v4-ivory-2)}
+.app-main{background-color:var(--v4-ivory-2);background-image:var(--v4-dots);background-size:22px 22px}
+.app-topbar{background:var(--v4-ivory);border-bottom:1px solid var(--v4-line);min-height:54px}
+.app-search{border:1px solid var(--v4-line);border-radius:999px;background:#fff}
+.app-topbar .new-book-nav{border-radius:999px;background:var(--v4-navy-800);border-color:var(--v4-navy-800);color:var(--v4-ivory)}
+.app-footer{border-top:1px solid var(--v4-line);color:var(--v4-meta)}
+
+/* Sidebar: navy gradient standing on Loop Rings, medallion brand, the
+   author card at the foot (desktop frame). */
+.app-sidebar{background:linear-gradient(180deg,var(--v4-navy-800),var(--v4-navy-900));padding:30px 20px;overflow:hidden;isolation:isolate}
+.app-sidebar::before{content:"";position:absolute;inset:0;z-index:0;background-image:var(--v4-rings);background-repeat:no-repeat;background-size:620px 620px;background-position:right -190px top -230px;pointer-events:none}
+.app-sidebar>*{position:relative;z-index:1}
+.app-brand{gap:11px;padding:0 6px}
+.app-brand .brand-mark{width:40px;height:40px;flex:0 0 40px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#2a4568,var(--v4-navy-800) 65%,#060d18);border:1px solid rgba(224,185,104,.7);display:grid;place-items:center;overflow:hidden}
+.app-brand .brand-mark img{width:27px;height:27px;object-fit:contain}
+.app-brand strong{font-family:var(--font-serif);font-size:16.5px;font-weight:600;color:var(--v4-ivory);letter-spacing:0}
+.app-brand small{color:rgba(251,247,239,.5);letter-spacing:.08em}
+.app-nav{margin-top:36px;gap:4px}
+.app-nav>button,.app-nav-link{padding:11px 12px;border-radius:10px;font-size:14px;font-weight:600;color:rgba(251,247,239,.66)}
+.app-nav>button:hover,.app-nav-link:hover{background:rgba(251,247,239,.06);color:var(--v4-ivory)}
+.app-nav>button.active{background:rgba(224,185,104,.12);color:var(--v4-ivory);box-shadow:inset 2px 0 0 var(--v4-gold)}
+.app-account{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border-radius:12px;background:rgba(251,247,239,.05);border:1px solid var(--v4-line-light)}
+.app-account .account-chip{color:var(--v4-ivory)}
+.app-account .account-chip small{color:var(--v4-gold-soft)}
+.app-sidebar-meta{color:rgba(251,247,239,.45)}
+
+/* Workspace: serif greeting, hero continue card, cover shelf, quiet stats. */
+.ws{max-width:1180px;padding:34px 52px 48px}
+.ws-eyebrow{margin:0;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--v4-gold-text);font-weight:700}
+.ws-head{align-items:flex-start;margin-bottom:0}
+.ws-head h1{margin:8px 0 0;font-family:var(--font-serif);font-size:38px;font-weight:600;line-height:1.1;color:var(--v4-ink)}
+.ws-sub{margin:7px 0 0;font-size:15px;color:var(--v4-ink-2)}
+.ws-head-actions{display:none}
+.ws-continue{margin-top:24px;max-width:880px;display:grid;grid-template-columns:138px minmax(0,1fr);gap:26px;align-items:center;padding:26px;border:1px solid rgba(224,185,104,.5);border-radius:22px;background:linear-gradient(158deg,#fff,var(--v4-ivory) 72%);box-shadow:var(--v4-shadow-hero)}
+.ws-kicker{margin:0;color:var(--v4-gold-text);font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.ws-continue-body h2{margin:5px 0 0;font-family:var(--font-serif);font-size:25px;font-weight:600;line-height:1.2;color:var(--v4-ink)}
+.ws-continue-chapter{margin:5px 0 0;font-size:14px;color:var(--v4-ink-2)}
+.ws-continue-meta{margin:8px 0 0;font-size:12.5px;color:var(--v4-meta)}
+.ws-continue .progress-label{font-size:11.5px;font-weight:600;color:var(--v4-meta)}
+.ws-continue .progress-label strong{color:var(--v4-ink)}
+.ws-continue .progress-bar{height:5px;border-radius:99px;background:var(--v4-ivory-3)}
+.ws-continue .progress-bar span{background:linear-gradient(90deg,var(--v4-gold-deep),var(--v4-gold))}
+.ws-continue-actions{grid-column:2;flex-direction:row;gap:10px;margin-top:2px}
+.ws-continue-actions .primary-button{padding:12px 24px;font-size:14.5px}
+.ws-continue-actions .secondary-button{padding:12px 20px;font-size:14px}
+.ws-section-head{margin:26px 0 0}
+.ws-section-head h2{font-size:15px;font-weight:700;color:var(--v4-ink)}
+.ws-section-head>span{background:var(--v4-ivory-2);color:var(--v4-gold-text);font-size:12.5px;font-weight:700}
+.books-list{flex-direction:row;flex-wrap:wrap;gap:22px;margin-top:13px}
+.books-list .book-card{width:128px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.books-list .book-card:hover{box-shadow:none}
+.books-list .book-card-open{display:flex;flex-direction:column;width:128px;padding:0;gap:0}
+.books-list .book-cover{width:128px;height:auto}
+.books-list .book-card-copy{display:flex;flex-direction:column;padding:0;margin-top:9px}
+.books-list .book-card-title{order:1;margin:0;font-family:var(--font-serif);font-size:13.5px;font-weight:600;line-height:1.25;color:var(--v4-ink)}
+.books-list .card-kicker{order:2;margin-top:5px}
+.books-list .card-kicker>span:first-child{display:inline-flex}
+.books-list .card-kicker .project-type-pill{display:none}
+.books-list .card-kicker svg{display:none}
+.books-list .status-pill{padding:0;border-radius:0;background:none;color:var(--v4-meta);font-size:11px;font-weight:600;letter-spacing:0;text-transform:none}
+.books-list .book-card-subtitle,.books-list .card-scores,.books-list .manuscript-progress{display:none}
+.books-list .book-card-copy>.updated{order:3;margin-top:2px;font-size:11px;color:var(--v4-meta)}
+.books-list .book-card-copy>.updated~.updated{display:none}
+.books-list .book-card-menu-button{top:6px;right:6px;width:28px;height:28px;box-shadow:var(--v4-shadow-card)}
+.books-list .blank-book{width:128px;min-height:192px;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;border-radius:6px;padding:14px}
+.books-list .blank-book>span{width:40px;height:40px;flex:0 0 40px}
+.books-list .blank-book strong{margin-top:12px;font-family:var(--font-serif);font-size:13.5px;font-weight:600}
+.books-list .blank-book small{margin-top:4px}
+.ws-stats{display:flex;gap:0;max-width:880px;margin:24px 0 30px;padding:16px 8px;background:#fff;border:1px solid var(--v4-line);border-radius:16px;box-shadow:var(--v4-shadow-card)}
+.ws-stat{flex:1;display:block;padding:0 6px;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:center}
+.ws-stat+.ws-stat{border-left:1px solid var(--v4-line)}
+.ws-stat-icon{display:none}
+.ws-stat strong{display:block;font-size:20px;font-weight:800;line-height:1.15;color:var(--v4-ink)}
+.ws-stat small{display:block;margin-top:2px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--v4-meta)}
+.ws .creation-path-section{background-color:var(--v4-navy-800);background-image:var(--v4-rings);background-repeat:no-repeat;background-size:560px 560px;background-position:right -150px top -210px;border-radius:20px;margin:30px 0 0;padding:28px}
+.ws .studio-directory{background-color:var(--v4-navy-800);background-image:var(--v4-rings);background-repeat:no-repeat;background-size:560px 560px;background-position:right -150px top -210px;border-radius:20px;margin:22px 0 0;padding:28px}
+.creation-path-heading h2,.directory-heading h2,.templates-section h2,.section-heading h2{font-family:var(--font-serif);font-weight:600}
+.template-card,.creation-path-card{border:1px solid var(--v4-line);border-radius:14px;box-shadow:var(--v4-shadow-card)}
+.ws-templates .template-card{border-radius:14px}
+
+/* Covers: the frame's physical book. Gradient field, scene glow, spine
+   hairlines, gold kicker, serif title, gold rule, author at the foot. */
+.generated-cover{align-items:flex-start;text-align:left;padding:12% 10% 9% 15%;border-radius:4px 8px 8px 4px;background-color:#101f3a;background-image:radial-gradient(closest-side at 84% 62%,rgba(224,185,104,.32),rgba(224,185,104,.07) 62%,transparent 72%),linear-gradient(155deg,#22385c 0%,#101f3a 52%,#0a1526 100%)!important;box-shadow:inset 3px 0 5px rgba(255,255,255,.14),inset -1px 0 2px rgba(0,0,0,.5),0 14px 28px -12px rgba(7,17,31,.55)}
+.generated-cover::before{left:7px;width:1px;background:rgba(251,247,239,.16)}
+.generated-cover::after{left:9px;width:1px;background:rgba(0,0,0,.35)}
+.generated-cover .cover-genre{color:var(--v4-gold);font-weight:700;letter-spacing:.24em;opacity:1}
+.generated-cover .cover-title{margin:7% 0 0;padding:0;font-family:var(--font-serif);font-weight:600;line-height:1.14;color:var(--v4-ivory)}
+.generated-cover .cover-rule{width:34%;height:2px;margin:9% 0 0;background:linear-gradient(90deg,var(--v4-gold),rgba(224,185,104,0))}
+.generated-cover .cover-author{margin-top:auto;color:rgba(251,247,239,.88);letter-spacing:.2em;opacity:1}
+.generated-cover.gold{background-color:#2a1d12;background-image:radial-gradient(closest-side at 84% 62%,rgba(224,185,104,.32),rgba(224,185,104,.07) 62%,transparent 72%),linear-gradient(155deg,#4a3421 0%,#2a1d12 55%,#180f08 100%)!important}
+.generated-cover.gold .cover-genre{color:#efc979}
+.generated-cover.variant-continue{padding:12% 10% 9% 15%}
+.generated-cover.variant-continue .cover-genre{letter-spacing:.24em}
+.generated-cover.variant-continue .cover-rule{margin:9% 0 0}
+
+/* Studio: slim navy bar on rings, ivory page, reviewable gold card.
+   Desktop keeps the approved three-pane rail; phones get the frame's
+   chips, floating suggestion card and bottom bar. */
+.studio2{background:var(--v4-ivory-2)}
+.studio2-topbar{background-color:var(--v4-navy-800);background-image:var(--v4-rings);background-repeat:no-repeat;background-size:540px 540px;background-position:right -130px top -270px;border-bottom:1px solid rgba(224,185,104,.25)}
+.studio2-book-title strong{font-family:var(--font-serif);font-size:15.5px;font-weight:600}
+.studio2-book-title span{color:rgba(251,247,239,.55);letter-spacing:.14em}
+.studio2-back{border-radius:999px;border-color:var(--v4-line-light)}
+.studio2-lens-switch{border-radius:999px;background:rgba(7,17,31,.55);border-color:var(--v4-line-light)}
+.studio2-lens-switch button{border-radius:999px}
+.studio2-lens-switch button.active{background:linear-gradient(180deg,#ebcb85,var(--v4-gold));color:#23180a}
+.studio2-top-actions button{border-radius:999px;border-color:var(--v4-line-light)}
+.studio2-top-actions .studio2-export{background:linear-gradient(180deg,#ebcb85,var(--v4-gold) 55%,#d3a94f);border-color:rgba(120,86,20,.35);color:#23180a}
+.studio2-top-actions .studio2-export:hover{background:linear-gradient(180deg,#ebcb85,var(--v4-gold) 55%,#d3a94f);color:#23180a;filter:brightness(1.05)}
+.studio2-tree,.studio2-panel{background:#fffdf8;border-color:var(--v4-line)}
+.studio2-center{background-color:var(--v4-ivory-2);background-image:var(--v4-dots);background-size:22px 22px}
+.studio2-tree-row.active{background:rgba(224,185,104,.13);box-shadow:inset 3px 0 0 var(--v4-gold)}
+.studio2-eyebrow{color:var(--v4-gold-text)}
+.studio2-title-block input{font-family:var(--font-serif);font-weight:600}
+.studio2-paper{background:linear-gradient(180deg,#fffdf8,var(--v4-ivory));border:1px solid #e2ddd3;border-radius:16px;box-shadow:0 18px 44px -18px rgba(7,17,31,.25);padding:30px 34px 38px}
+.studio2-editor-column>h1{font-family:var(--font-serif);font-weight:600;color:var(--v4-ink)}
+.studio2-editor-column>textarea{font-family:var(--font-serif);font-size:16.5px;line-height:1.8;color:#26313f}
+.studio2-sheet{font-family:var(--font-serif)}
+.studio2-sheet-rule{background:var(--v4-gold)}
+.studio2-ai-primary{border:1px solid rgba(120,86,20,.35);border-radius:999px;background:linear-gradient(180deg,#ebcb85,var(--v4-gold) 55%,#d3a94f);color:#23180a;box-shadow:0 8px 18px -8px rgba(160,116,32,.65),inset 0 1px 0 rgba(255,255,255,.55)}
+.studio2-ai-buttons button{border-radius:999px}
+.studio2-save{color:var(--v4-meta)}
+.studio2-card{padding:14px 15px 12px;border:1px solid rgba(224,185,104,.55);border-left:3px solid var(--v4-gold);border-radius:14px;background:#fff;box-shadow:0 18px 38px -14px rgba(7,17,31,.35)}
+.studio2-card-preview{font-family:var(--font-serif);font-size:13.5px;line-height:1.55;color:#334154}
+.studio2-insert{padding:9px 18px;border:1px solid rgba(120,86,20,.35);border-radius:9px;background:linear-gradient(180deg,#ebcb85,var(--v4-gold));color:#23180a;font-weight:700}
+.studio2-discard{padding:9px 16px;border:1px solid var(--v4-line);border-radius:9px;background:#fff}
+.studio2-tabs button{border-radius:999px}
+.studio2-tabs button.active{background:rgba(224,185,104,.16);color:var(--v4-navy-800)}
+.studio2-board-card,.studio2-outline-table{border-color:var(--v4-line);border-radius:14px;box-shadow:var(--v4-shadow-card)}
+.studio2-chips{display:none}
+.studio2-mobilebar{display:none}
+.studio2-overlay-card{display:none}
+
+/* Sign-in: the navy door. Rings gather behind the medallion. */
+.auth-dialog{width:min(100%,430px);padding:38px 30px 30px;border:1px solid rgba(224,185,104,.35);border-radius:20px;background-color:var(--v4-navy-800);background-image:var(--v4-rings),radial-gradient(120% 60% at 50% -10%,#1b3050 0%,var(--v4-navy-800) 46%,var(--v4-navy-900) 100%);background-size:720px 720px,cover;background-position:50% -272px,0 0;background-repeat:no-repeat;box-shadow:0 40px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.06)}
+.auth-brand{flex-direction:column;align-items:center;text-align:center;gap:14px;margin-bottom:6px}
+.auth-brand .brand-mark{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#2a4568,var(--v4-navy-800) 62%,#060d18);border:1px solid rgba(224,185,104,.75);box-shadow:0 0 0 6px rgba(224,185,104,.08),0 0 0 7px rgba(224,185,104,.28),0 22px 44px -14px rgba(0,0,0,.75),inset 0 1px 0 rgba(251,247,239,.25);display:grid;place-items:center;overflow:hidden}
+.auth-brand .brand-mark img{width:60px;height:60px;object-fit:contain}
+.auth-brand>span:last-child{align-items:center}
+.auth-brand strong{font-family:var(--font-serif);font-size:24px;font-weight:600;color:var(--v4-ivory);letter-spacing:0}
+.auth-brand small{color:rgba(251,247,239,.5);letter-spacing:.18em}
+.auth-heading{padding-left:0;text-align:center;margin-top:8px}
+.auth-icon{display:none}
+.auth-heading .eyebrow{display:none}
+.auth-heading h2{font-family:var(--font-serif);font-size:19px;font-weight:600;color:var(--v4-ivory)}
+.auth-heading p{color:rgba(251,247,239,.6);font-size:13px}
+.auth-dialog label>span{color:rgba(251,247,239,.55);font-size:11px;font-weight:700;letter-spacing:.16em}
+.auth-input{min-height:52px;border:1px solid rgba(251,247,239,.16);border-radius:13px;background:rgba(251,247,239,.06)}
+.auth-input input{color:var(--v4-ivory);font-size:15.5px}
+.auth-dialog form label:nth-of-type(2) .auth-input input{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:16px;letter-spacing:.14em;text-transform:uppercase}
+.auth-code-help{color:rgba(251,247,239,.5)}
+.auth-submit{min-height:54px;border:1px solid rgba(120,86,20,.35);border-radius:999px;background:linear-gradient(180deg,#ebcb85,var(--v4-gold) 55%,#d3a94f);color:#23180a;font-size:15.5px;font-weight:700;letter-spacing:0;text-transform:none;box-shadow:0 8px 18px -8px rgba(160,116,32,.65),inset 0 1px 0 rgba(255,255,255,.55)}
+.auth-quiet{margin:18px 0 0;text-align:center;font-size:12.5px;line-height:1.55;color:rgba(251,247,239,.5)}
+.auth-quiet strong{color:var(--v4-gold-soft);font-weight:600}
+.auth-code-info p{color:rgba(251,247,239,.55)}
+.auth-buy-link{color:var(--v4-gold-soft)}
+.auth-local-note{justify-content:center;color:rgba(251,247,239,.5)}
+
+/* Publish, export and market: the same system. Navy heads on rings,
+   ivory bodies on dots, frame cards and shadows. */
+.export-modal{border-radius:16px;background:var(--v4-ivory);box-shadow:var(--v4-shadow-hero)}
+.export-header h2{font-family:var(--font-serif);font-weight:600;color:var(--v4-ink)}
+.readiness-card{border-radius:14px;background-color:var(--v4-navy-800);background-image:var(--v4-rings);background-repeat:no-repeat;background-size:520px 520px;background-position:right -150px top -250px;color:var(--v4-ivory)}
+.readiness-ring{border-color:var(--v4-gold)}
+.readiness-ring strong{font-family:var(--font-serif)}
+.export-options button{border:1px solid var(--v4-line);border-radius:14px;box-shadow:var(--v4-shadow-card)}
+.export-options button>span{border-radius:10px;background:var(--v4-ivory-3);color:var(--v4-gold-text)}
+.export-options strong{font-family:var(--font-serif)}
+.publishing-assets{border:1px solid var(--v4-line);border-radius:14px;box-shadow:var(--v4-shadow-card)}
+.success-header{background-color:#081426;background-image:var(--v4-rings);background-repeat:no-repeat;background-size:560px 560px;background-position:right -170px top -270px}
+.success-main{background-color:#f2f0e9;background-image:var(--v4-dots);background-size:22px 22px}
+.success-panel{border:1px solid var(--v4-line);border-radius:14px;box-shadow:var(--v4-shadow-card)}
+.market-intel-hero{background-color:var(--v4-navy-800);background-image:var(--v4-rings);background-repeat:no-repeat;background-size:560px 560px;background-position:right -150px top -230px}
+.standalone-market{background-color:var(--v4-ivory-2);background-image:var(--v4-dots);background-size:22px 22px}
+.blueprint-shell{background-image:var(--v4-dots);background-size:22px 22px}
+.blueprint-hero h1{font-family:var(--font-serif);font-weight:600}
+.synopsis-card,.dna-card{border:1px solid var(--v4-line);border-radius:14px;box-shadow:var(--v4-shadow-card)}
+.card-heading h2,.toc-heading h2{font-family:var(--font-serif);font-weight:600}
+.wizard-modal{border-radius:16px}
+.wizard-aside{background-color:var(--v4-navy-800);background-image:var(--v4-rings);background-repeat:no-repeat;background-size:520px 520px;background-position:right -170px top -210px}
+.wizard-form h2{font-family:var(--font-serif);font-weight:600}
+
+/* Phones: the frames at 390px. The workspace opens on the navy band with
+   the rings behind the greeting; the tab bar is frosted ivory with the
+   raised gold-ringed New button; the studio is a navy room with an ivory
+   page, chapter chips, a floating suggestion and a quiet bottom bar. */
+@media(max-width:820px){
+  .app-topbar{display:none}
+  .app-sidebar{background:var(--v4-navy-900);padding:10px 14px}
+  .app-sidebar::before{display:none}
+  .ws{position:relative;isolation:isolate;padding:16px 20px 32px}
+  .ws::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:296px;z-index:-1;background-color:var(--v4-navy-900);background-image:var(--v4-rings),linear-gradient(180deg,var(--v4-navy-900),var(--v4-navy-800));background-repeat:no-repeat;background-size:660px 660px,100% 100%;background-position:right -170px top -200px,0 0}
+  .ws-eyebrow{color:var(--v4-gold)}
+  .ws-head h1{color:var(--v4-ivory);font-size:31px}
+  .ws-sub{color:rgba(251,247,239,.66);font-size:13.5px}
+  .ws-continue{grid-template-columns:104px minmax(0,1fr);gap:16px;padding:18px;border-radius:20px;margin-top:18px}
+  .ws-continue-body h2{font-size:19px}
+  .ws-continue-chapter{font-size:12.5px}
+  .ws-continue-actions{grid-column:2}
+  .ws-continue-actions .primary-button{padding:10px 18px;font-size:13.5px}
+  .ws-continue-actions .secondary-button{padding:10px 14px;font-size:13px}
+  .books-list{gap:15px}
+  .books-list .book-card,.books-list .book-card-open{width:90px}
+  .books-list .book-cover{width:90px}
+  .books-list .book-card-title{font-size:12px}
+  .books-list .blank-book{width:90px;min-height:135px}
+  .ws-stats{padding:12px 6px;border-radius:14px}
+  .ws-stat strong{font-size:16.5px}
+  .ws .creation-path-section,.ws .studio-directory{margin-left:0;margin-right:0;padding:22px 18px}
+  .app-tabbar{background:rgba(251,247,239,.92);backdrop-filter:blur(14px);border-top:1px solid var(--v4-line);padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+  .app-tabbar button{color:var(--v4-meta);font-size:10.5px;font-weight:600;min-height:46px;position:relative;border-radius:0}
+  .app-tabbar button.active{color:var(--v4-navy-800)}
+  .app-tabbar button.active::after{content:"";position:absolute;bottom:1px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--v4-gold)}
+  .app-tabbar button:active{background:rgba(11,22,46,.05)}
+  .app-tabbar .tabbar-new{color:var(--v4-meta)}
+  .app-tabbar .tabbar-new svg{width:46px;height:46px;padding:11px;margin-top:-26px;border-radius:50%;background:linear-gradient(160deg,var(--v4-navy-700),var(--v4-navy-900));border:1px solid rgba(224,185,104,.55);color:var(--v4-gold);box-shadow:0 10px 22px -8px rgba(7,17,31,.55)}
+  .app-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+
+  .studio2{background:var(--v4-navy-900)}
+  .studio2-topbar{background-color:var(--v4-navy-900);background-image:none;border-bottom:0;padding:8px 14px}
+  .studio2-book-title span{display:flex;align-items:center;gap:5px}
+  .studio2-lens-switch{display:none}
+  .studio2-mobile-panes{display:none}
+  .studio2-chips{display:flex;gap:8px;padding:2px 18px 14px;overflow-x:auto;background:var(--v4-navy-900);scrollbar-width:none}
+  .studio2-chips::-webkit-scrollbar{display:none}
+  .studio2-chips button{flex:none;padding:7px 13px;border:1px solid var(--v4-line-light);border-radius:999px;background:rgba(251,247,239,.04);color:rgba(251,247,239,.62);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+  .studio2-chips button.on{border-color:rgba(120,86,20,.4);background:linear-gradient(180deg,#ebcb85,var(--v4-gold));color:#23180a;font-weight:700}
+  .studio2-center{background:transparent;background-image:none;padding:0 14px 128px}
+  .studio2-editor-head{flex-direction:column;align-items:center;text-align:center;gap:6px}
+  .studio2-eyebrow{text-align:center}
+  .studio2-title-block input{text-align:center;font-size:21px;color:var(--v4-ivory)}
+  .studio2-position{display:none}
+  .studio2-brief{display:none}
+  .studio2-ai-bar{justify-content:center;margin-top:10px}
+  .studio2-ai-note{display:none}
+  .studio2-save{color:rgba(251,247,239,.55)}
+  .studio2-paper{margin-top:12px;padding:26px 22px 30px;border-radius:16px;box-shadow:0 -6px 34px rgba(0,0,0,.4)}
+  .studio2-paper-meta{justify-content:center}
+  .studio2-paper-meta span:last-child{display:none}
+  .studio2-layout[data-mobile-pane="chapters"] .studio2-tree,.studio2-layout[data-mobile-pane="panel"] .studio2-panel{margin:0 14px;border-radius:16px 16px 0 0;min-height:70vh}
+  .studio2-pill{display:none}
+  .studio2-overlay-card{display:block;position:fixed;left:14px;right:14px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:57;padding:14px 15px 12px;border:1px solid rgba(224,185,104,.55);border-left:3px solid var(--v4-gold);border-radius:14px;background:#fff;box-shadow:0 18px 38px -14px rgba(7,17,31,.5)}
+  .studio2-overlay-card>header{display:flex;align-items:center;gap:7px}
+  .studio2-overlay-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:linear-gradient(150deg,var(--v4-navy-700),var(--v4-navy-900));color:var(--v4-gold)}
+  .studio2-overlay-card>header strong{font-size:12px;color:var(--v4-ink)}
+  .studio2-overlay-card .studio2-source{margin-left:auto;padding:0;background:none;color:var(--v4-meta);font-size:10.5px;font-weight:600}
+  .studio2-overlay-preview{margin:8px 0 0;font-family:var(--font-serif);font-size:13.5px;line-height:1.55;color:#334154;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .studio2-overlay-card>footer{display:flex;gap:8px;margin-top:11px;padding:0;background:transparent}
+  .studio2-overlay-insert{flex:1;padding:9px 0;border:1px solid rgba(120,86,20,.35);border-radius:9px;background:linear-gradient(180deg,#ebcb85,var(--v4-gold));color:#23180a;font-size:13px;font-weight:700;cursor:pointer}
+  .studio2-overlay-discard{padding:9px 16px;border:1px solid var(--v4-line);border-radius:9px;background:#fff;color:var(--v4-ink-2);font-size:13px;font-weight:600;cursor:pointer}
+  .studio2-mobilebar{display:flex;align-items:center;gap:12px;position:fixed;left:0;right:0;bottom:0;z-index:58;padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:rgba(7,17,31,.97);border-top:1px solid var(--v4-line-light);color:var(--v4-ivory)}
+  .studio2-mobilebar-words{display:flex;flex-direction:column}
+  .studio2-mobilebar-words b{font-size:14px;line-height:1.15}
+  .studio2-mobilebar-words span{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:rgba(251,247,239,.5)}
+  .studio2-mobilebar-sp{flex:1}
+  .studio2-mobilebar-focus{padding:7px 12px;border:1px solid var(--v4-line-light);border-radius:999px;background:transparent;color:rgba(251,247,239,.75);font-size:12px;font-weight:600;cursor:pointer}
+  .studio2-mobilebar-checks{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+  .studio2-mobilebar-checks.ok{background:rgba(123,196,127,.13);border:1px solid rgba(123,196,127,.35);color:#9cd69f}
+  .studio2-mobilebar-checks.warn{background:rgba(224,185,104,.14);border:1px solid rgba(224,185,104,.35);color:var(--v4-gold-soft)}
+  .auth-dialog{background-position:50% -272px,0 0}
+}
+@media(max-width:820px) and (prefers-reduced-motion:no-preference){
+  .primary-button,.app-tabbar .tabbar-new svg{transition:filter .15s ease}
+}
+
+/* UI v4 frame-check fixes (from the first screenshot round):
+   the logo-mark flex-basis was squashing the sign-in medallion into an
+   ellipse; the workspace sub-line kept the old slate on navy; the studio
+   title input could clip its text in a shrink-wrapped flex column. */
+.auth-brand .brand-mark{flex:0 0 auto}
+.auth-brand .brand-mark img,.app-brand .brand-mark img{position:static;transform:none}
+.ws-head .ws-sub{color:var(--v4-ink-2)}
+.studio2-editor-column>h1::after{content:"";display:block;width:44px;height:2px;margin:13px auto 0;border-radius:2px;background:var(--v4-gold)}
+@media(max-width:820px){
+  .ws-head .ws-sub{color:rgba(251,247,239,.66)}
+  .books-list .blank-book{min-height:135px;padding:10px}
+  .books-list .blank-book small{display:none}
+  .books-list .blank-book strong{font-size:12px;margin-top:8px}
+  .studio2-top-actions .studio2-commands{display:none}
+  .studio2-editor-head{align-items:stretch}
+  .studio2-ai-buttons button{border-color:var(--v4-line-light);background:rgba(251,247,239,.06);color:var(--v4-ivory)}
+  .studio2-ai-buttons button:disabled{opacity:.45}
+  .studio2-save{display:none}
 }

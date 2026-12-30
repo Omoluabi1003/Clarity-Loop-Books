@@ -35,7 +35,7 @@ test("the drawer closes from its backdrop, its close button and Escape", () => {
 });
 
 test("desktop keeps the sidebar exactly as a sidebar", () => {
-  assert.match(css, /\.app-layout\{display:grid;grid-template-columns:232px minmax\(0,1fr\)/);
+  assert.match(css, /\.app-layout\{display:grid;grid-template-columns:264px minmax\(0,1fr\)/);
   assert.match(css, /\.nav-drawer-button\{display:none/);
   assert.match(css, /\.app-nav-backdrop\{display:none\}/);
 });
