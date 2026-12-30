@@ -101,6 +101,8 @@ export interface BookDNA {
   openingStyleOptions?: OpeningStyle[];
   uniqueCreativeInstructions?: string[];
   confirmedCreativeIntent?: ConfirmedCreativeIntent;
+  /** Set on the Upload Manuscript path: the manuscript as read in the browser. */
+  uploadedManuscript?: UploadedManuscript;
 }
 
 export interface ChapterGenerationContext {
@@ -293,6 +295,29 @@ export interface Book {
   wellAttestation?: WellAttestation | null;
 }
 
+/** One chapter of an uploaded manuscript, split on its own headings.
+   Restored: these records were defined for the Upload Manuscript intake
+   (PR #92) and lost from this file when a later merge brought an older
+   copy of it. lib/manuscript-intake.ts and the New Book wizard both
+   import them. */
+export interface UploadedManuscriptChapter {
+  title: string;
+  content: string;
+}
+
+/** A manuscript the author uploaded, read in the browser: the file name,
+   its format, the full text preserved as written, and the chapters split
+   from it, with the plain structure report (notices and skipped scraps). */
+export interface UploadedManuscript {
+  fileName: string;
+  format: "txt" | "md" | "docx";
+  text: string;
+  wordCount: number;
+  chapters: UploadedManuscriptChapter[];
+  notices: string[];
+  skipped: string[];
+}
+
 export interface BookForm {
   projectType?: ProjectType;
   sourceText?: string;
@@ -319,6 +344,8 @@ export interface BookForm {
   aiAssistanceLevel: AIAssistanceLevel;
   coverDirection: string;
   confirmedCreativeIntent?: ConfirmedCreativeIntent;
+  /** Set on the Upload Manuscript path: the manuscript as read in the browser. */
+  uploadedManuscript?: UploadedManuscript;
 }
 
 export interface BookTemplate {

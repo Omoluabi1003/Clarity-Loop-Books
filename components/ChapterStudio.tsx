@@ -1,4 +1,4 @@
-import { AlertTriangle, Archive, ArrowLeft, BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Eraser, Expand, Focus, Lock, MoreVertical, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PenLine, PenOverPage, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "@/lib/icons";
+import { AlertTriangle, Archive, ArrowLeft, Headphones, ImageIcon, Languages, BookOpen, BriefcaseBusiness, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Eraser, Expand, Focus, Lock, MoreVertical, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PenLine, PenOverPage, RefreshCcw, Save, Scissors, Sparkles, Trash2, Unlock, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { countWords } from "@/lib/book-budget";
 import { downloadBookExport } from "@/lib/export-download";
@@ -26,6 +26,9 @@ interface Props {
   onShowBooks?: () => void;
   onNewBook?: () => void;
   onWell?: () => void;
+  onOpenCover: () => void;
+  onOpenAudiobook: () => void;
+  onOpenTranslation: () => void;
 }
 
 type Lens = "tree" | "board" | "outline";
@@ -69,7 +72,7 @@ function GenerationProgressView({ job }: { job: GenerationJob }) {
   </div>;
 }
 
-export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, onChange, onExport, onExported, onAuthorSuccess, onDelete, onShowBooks, onNewBook, onWell }: Props) {
+export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, onChange, onExport, onExported, onAuthorSuccess, onDelete, onShowBooks, onNewBook, onWell, onOpenCover, onOpenAudiobook, onOpenTranslation }: Props) {
   const [activeId, setActiveId] = useState(book.chapters.find((chapter) => !chapter.locked)?.id ?? book.chapters[0]?.id);
   const [aiCards, setAiCards] = useState<AiCard[]>([]);
   const [aiError, setAiError] = useState("");
@@ -260,6 +263,9 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
             <div className="studio2-menu-language"><LanguageSelector inline id="studio-language" /></div>
           </div>}
         </div>
+        <button className="studio2-door" onClick={onOpenCover}><ImageIcon size={15} /> Cover Studio</button>
+        <button className="studio2-door" onClick={onOpenAudiobook}><Headphones size={15} /> Audiobook Studio</button>
+        <button className="studio2-door" onClick={onOpenTranslation}><Languages size={15} /> Translation Studio</button>
         <button className="studio2-export" onClick={onExport}><Download size={15} /> Export Book</button>
       </div>
     </header>

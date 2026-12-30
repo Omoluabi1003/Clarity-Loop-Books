@@ -17,6 +17,7 @@ import { BetaFeedbackPanel } from "./BetaFeedbackPanel";
 import { BlueprintView } from "./BlueprintView";
 import { ChapterStudio } from "./ChapterStudio";
 import { ExportCenter } from "./ExportCenter";
+import { StudioDoorModal, type StudioDoor } from "./StudioDoorModal";
 import { NewBookWizard } from "./NewBookWizard";
 import { DeleteDraftModal } from "./DeleteDraftModal";
 import { AuthDialog } from "./AuthDialog";
@@ -63,6 +64,7 @@ export function BookStudio() {
   const [selectedTemplate, setSelectedTemplate] = useState<BookTemplate | null>(null);
   const [creationPath, setCreationPath] = useState<CreationPathId>("start_from_idea");
   const [exportOpen, setExportOpen] = useState(false);
+  const [studioDoor, setStudioDoor] = useState<StudioDoor | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [bookQuery, setBookQuery] = useState("");
   const [lastSaved, setLastSaved] = useState("Not saved yet");
@@ -250,6 +252,18 @@ export function BookStudio() {
     saveNow(next);
     setWizardOpen(false); setSelectedTemplate(null); openBook(book, "blueprint");
   };
+  /* A finished translation joins the shelf as its own book. It is not
+     held to the free book limit: the translation code is the paid unlock,
+     and refusing the copy here would strand work the author already
+     paid to create. */
+  const addBook = (book: Book) => {
+    const next = [book, ...booksRef.current];
+    booksRef.current = next;
+    setBooks(next);
+    saveNow(next);
+    setToast(`"${book.title}" is on your shelf.`);
+    window.setTimeout(() => setToast(""), 5000);
+  };
   const submitFeedback = (entry: BetaFeedback) => { const next = [entry, ...feedbackRef.current]; feedbackRef.current = next; setFeedback(next); persistState(booksRef.current, next); };
   const recordExport = (format: ExportFormat) => { if (!activeBook) return; updateBook({ ...activeBook, status: "exported", exportHistory: [{ id: `export-${Date.now()}`, bookId: activeBook.id, format, status: "completed", fileUrl: "browser-download", errorMessage: "", createdAt: new Date().toISOString() }, ...(activeBook.exportHistory || [])] }); };
   const goWorkspace = () => { saveNow(); setView("workspace"); setActiveBookId(null); setExportOpen(false); };
@@ -286,8 +300,8 @@ export function BookStudio() {
 
   if (activeBook && view === "author_success") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorSuccessHub book={activeBook} onBack={goWorkspace} onSave={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
   if (activeBook && view === "well") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorsWell book={activeBook} onBack={goWorkspace} onChange={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
-  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} onWell={() => setView("well")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
-  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} onWell={() => setView("well")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} onWell={() => setView("well")} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} onOpenTranslation={() => setStudioDoor("translation")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} onAddBook={addBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} onAddBook={addBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} onWell={() => setView("well")} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} onOpenTranslation={() => setStudioDoor("translation")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} onAddBook={addBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} onAddBook={addBook} />}</div>{signInDialog}</div>;
   const visibleCount = books.filter((book) => !book.deletedAt && !book.archivedAt && book.status !== "deleted").length;
   const scrollToBooks = () => { setMobileMenu(false); document.getElementById("books")?.scrollIntoView({ behavior: "smooth" }); };
   const openHelp = () => { setMobileMenu(false); const launcher = document.querySelector<HTMLButtonElement>(".feedback-launcher"); if (launcher) launcher.click(); else document.querySelector<HTMLElement>(".feedback-panel")?.focus(); };

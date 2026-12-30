@@ -4,9 +4,10 @@ import { getPublishingReadiness } from "@/lib/book-budget";
 import { analyzeBookOriginality } from "@/lib/originality";
 import { AudiobookStudio } from "./AudiobookStudio";
 import { CoverStudio } from "./CoverStudio";
+import { TranslationStudio } from "./TranslationStudio";
 import type { Book, ExportFormat } from "@/lib/types";
 
-export function ExportCenter({ book, onClose, onExported, onUpdateBook }: { book: Book; onClose: () => void; onExported?: (format: ExportFormat) => void; onUpdateBook?: (book: Book) => void }) {
+export function ExportCenter({ book, onClose, onExported, onUpdateBook, onAddBook }: { book: Book; onClose: () => void; onExported?: (format: ExportFormat) => void; onUpdateBook?: (book: Book) => void; onAddBook?: (book: Book) => void }) {
   const [working, setWorking] = useState<string | null>(null); const [error, setError] = useState("");
   const readiness = getPublishingReadiness(book); const blocked = readiness.exportReadinessStatus === "blocked";
   const originality = useMemo(() => analyzeBookOriginality(book), [book]);
@@ -22,6 +23,7 @@ export function ExportCenter({ book, onClose, onExported, onUpdateBook }: { book
     {blocked && <p className="export-error"><AlertTriangle size={16} /> The publishing checks above are not passed yet, so the publish-ready files are paused. You can still export a stamped draft at any time.</p>}{error && <p className="export-error" role="alert"><AlertTriangle size={16} /> {error}</p>}
     <CoverStudio book={book} onUpdateBook={onUpdateBook} />
     <AudiobookStudio book={book} />
+    <TranslationStudio book={book} onAddBook={onAddBook} />
     <div className="export-options"><button disabled={publishBlocked || Boolean(working)} onClick={() => download("pdf")}><span>{working === "pdf" ? <LoaderCircle className="spin" /> : <PdfFile />}</span><strong>Publishing PDF</strong><small>Cover, front matter, contents list (no page numbers yet), parts, chapters, footer page numbers</small><em>{readiness.pdfReady && originality.clean ? "Export PDF" : "Not ready"} <Download size={14} /></em></button><button disabled={publishBlocked || Boolean(working)} onClick={() => download("docx")}><span>{working === "docx" ? <LoaderCircle className="spin" /> : <DocxFile />}</span><strong>Styled DOCX</strong><small>The same book in an editable Word file. No footer page numbers yet.</small><em>{readiness.docxReady && originality.clean ? "Export DOCX" : "Not ready"} <Download size={14} /></em></button></div>
     <div className="export-options draft-options"><button disabled={Boolean(working)} onClick={() => download("pdf", true)}><span>{working === "pdf-draft" ? <LoaderCircle className="spin" /> : <PdfFile />}</span><strong>Draft PDF</strong><small>Always available. The cover page is stamped DRAFT: NOT FOR PUBLICATION.</small><em>Export draft <Download size={14} /></em></button><button disabled={Boolean(working)} onClick={() => download("docx", true)}><span>{working === "docx-draft" ? <LoaderCircle className="spin" /> : <DocxFile />}</span><strong>Draft DOCX</strong><small>Always available. The cover page is stamped DRAFT: NOT FOR PUBLICATION.</small><em>Export draft <Download size={14} /></em></button></div>
     <div className="publishing-assets"><div><Sparkles size={19} /><span><strong>Your cover is included</strong><small>Both files open with your cover: the one you made or uploaded, or the designed cover.</small></span><Check /></div></div>
