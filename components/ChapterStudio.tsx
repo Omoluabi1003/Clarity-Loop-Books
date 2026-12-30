@@ -517,6 +517,7 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
     <div className="studio2-mobilebar">
       <span className="studio2-mobilebar-words"><b>{wordCount.toLocaleString()}</b><span>Words in chapter</span></span>
       <span className="studio2-mobilebar-sp" />
+      <button type="button" className="studio2-mobilebar-export" onClick={onExport}><Download size={13} /> Export</button>
       <button type="button" className="studio2-mobilebar-focus" onClick={() => setFocusMode((value) => !value)}>Focus</button>
       <button type="button" className={`studio2-mobilebar-checks ${checks.flags.length === 0 && originality?.status === "clean" ? "ok" : "warn"}`} onClick={() => openPanel("checks")}>
         {checks.flags.length === 0 && originality?.status === "clean"
