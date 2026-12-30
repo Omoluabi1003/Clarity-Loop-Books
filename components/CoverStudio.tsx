@@ -5,6 +5,8 @@ import { AlertTriangle, Check, LoaderCircle, Sparkles } from "@/lib/icons";
 import { layoutCoverSubtitle, layoutCoverTitle } from "@/lib/cover-layout";
 import { COVER_CANVAS, averageLuminance, chooseCoverTones, coverTextColors, type CoverTextTone, type CoverTitlePlacement } from "@/lib/cover-compose";
 import { COVER_STYLES, type CoverStyle } from "@/lib/cover-styles";
+import { downscaleImageFile, initialCoverArt, isDataUrl, shrinkCoverDataUrl, type CoverArtSource } from "@/lib/cover-image";
+import type { StudioSaveResult } from "@/lib/persistence";
 import type { Book } from "@/lib/types";
 
 /* Cover Studio. The author picks a style from the gallery, reads its
@@ -18,7 +20,11 @@ import type { Book } from "@/lib/types";
    where the words will sit so light art gets dark words and dark art
    gets light words. When generation cannot answer, the studio says so
    plainly, the gallery artwork can still be used as it is, and the
-   upload path works end to end. */
+   upload path works end to end. Uploaded pictures are shrunk to cover
+   size before they are stored (lib/cover-image.ts), and the studio
+   only says a cover is set when the device save reports it landed:
+   a full-size photo stored raw used to exceed the browser's storage
+   limit, fail silently, and leave the cover gone after a refresh. */
 
 function SampleCover({ style, book }: { style: CoverStyle; book: Book }) {
   // The art travels through a CSS variable, the same pattern as the
@@ -35,14 +41,17 @@ function SampleCover({ style, book }: { style: CoverStyle; book: Book }) {
   );
 }
 
-export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?: (book: Book) => void }) {
+export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?: (book: Book) => StudioSaveResult | void }) {
   const [styleId, setStyleId] = useState<string>(COVER_STYLES[0].id);
   const [scene, setScene] = useState("");
   const [generating, setGenerating] = useState(false);
   const [notice, setNotice] = useState("");
   const [candidates, setCandidates] = useState<string[]>([]);
-  const [art, setArt] = useState<string | null>(null);
-  const [artSource, setArtSource] = useState<"generated" | "upload" | "gallery" | null>(null);
+  // A book that already has a cover opens with its artwork back in the
+  // typeset panel, so a saved cover does not look wiped after a refresh
+  // just because the panel started empty.
+  const [art, setArt] = useState<string | null>(() => initialCoverArt(book)?.art ?? null);
+  const [artSource, setArtSource] = useState<CoverArtSource | null>(() => initialCoverArt(book)?.source ?? null);
   const [placement, setPlacement] = useState<CoverTitlePlacement>("top");
   const [toneChoice, setToneChoice] = useState<"auto" | CoverTextTone>("auto");
   const [tones, setTones] = useState<{ title: CoverTextTone; author: CoverTextTone }>({ title: "light", author: "light" });
@@ -160,36 +169,65 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
     }
   };
 
-  const onUpload = (file: File | undefined) => {
+  // An uploaded picture is shrunk to cover size and re-encoded as
+  // JPEG the moment it arrives (see lib/cover-image.ts). A full-size
+  // phone photo stored raw is several megabytes of base64 text, which
+  // is what used to blow the device storage limit and make the cover
+  // vanish on the next refresh.
+  const onUpload = async (file: File | undefined) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setArt(reader.result); setArtSource("upload"); setCandidates([]); setNotice(""); setSaved("");
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await downscaleImageFile(file);
+      setArt(dataUrl); setArtSource("upload"); setCandidates([]); setNotice(""); setSaved("");
+      scrollToTypeset.current = true;
+    } catch {
+      setNotice("That picture could not be read. Try a different picture.");
+    }
   };
 
-  const saveComposedCover = () => {
+  // The one road a cover takes onto the book. The success words are
+  // only spoken when the save result says the cover truly landed on
+  // this device; a failed save (full storage) gets a plain failure
+  // message instead, never "your cover is set".
+  const applyCoverUpdate = (next: Book, successMessage: string): boolean => {
+    if (!onUpdateBook) return false;
+    const result = onUpdateBook(next);
+    if (result && !result.ok) {
+      setSaved("");
+      setNotice(result.reason === "quota"
+        ? "Your cover could not be saved on this device because its storage is full. It is not saved yet. Free up space on this device, then tap Use this cover again."
+        : "Your cover could not be saved on this device. It is not saved yet. Try again in a moment.");
+      return false;
+    }
+    setNotice("");
+    setSaved(successMessage);
+    return true;
+  };
+
+  const saveComposedCover = async () => {
     const canvas = canvasRef.current;
     if (!canvas || !art || !onUpdateBook) return;
     const composed = canvas.toDataURL("image/jpeg", 0.85);
-    onUpdateBook({ ...book, coverImageUrl: composed, coverArtUrl: art, useDesignedCover: false });
-    setSaved("Your cover is set. It now shows on your book everywhere, and every export opens with it.");
+    // Only the shrunk artwork is kept beside the finished cover, never
+    // the raw original; gallery artwork is a served path and costs
+    // almost nothing to store, so it is kept as it is.
+    const storedArt = isDataUrl(art) ? await shrinkCoverDataUrl(art) : art;
+    applyCoverUpdate({ ...book, coverImageUrl: composed, coverArtUrl: storedArt, useDesignedCover: false },
+      "Your cover is set. It now shows on your book everywhere, and every export opens with it.");
   };
 
-  const saveArtworkAsCover = () => {
+  const saveArtworkAsCover = async () => {
     if (!art || !onUpdateBook) return;
-    onUpdateBook({ ...book, coverImageUrl: art, coverArtUrl: undefined, useDesignedCover: false });
-    setSaved("Your picture is the cover now, exactly as you uploaded it. Every export opens with it.");
+    const storedArt = isDataUrl(art) ? await shrinkCoverDataUrl(art) : art;
+    applyCoverUpdate({ ...book, coverImageUrl: storedArt, coverArtUrl: undefined, useDesignedCover: false },
+      "Your picture is the cover now, with no words added. Every export opens with it.");
   };
 
   const removeCover = () => {
     if (!onUpdateBook) return;
-    onUpdateBook({ ...book, coverImageUrl: undefined, coverArtUrl: undefined, useDesignedCover: true });
-    setArt(null); setArtSource(null); setCandidates([]);
-    setSaved("Cover removed. Exports will open with the designed cover again.");
+    const removed = applyCoverUpdate({ ...book, coverImageUrl: undefined, coverArtUrl: undefined, useDesignedCover: true },
+      "Cover removed. Exports will open with the designed cover again.");
+    if (removed) { setArt(null); setArtSource(null); setCandidates([]); }
   };
 
   return (

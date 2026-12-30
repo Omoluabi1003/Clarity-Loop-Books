@@ -7,6 +7,8 @@ import { COVER_CANVAS, averageLuminance, chooseCoverTextTone, chooseCoverTones, 
 import { layoutCoverSubtitle, layoutCoverTitle } from "../lib/cover-layout";
 import { buildCoverArtPrompt, COVER_ART_MODELS, COVER_CANDIDATE_LIMIT } from "../lib/cover-prompt";
 import { COVER_STYLES, getCoverStyle } from "../lib/cover-styles";
+import { COVER_UPLOAD_MAX_HEIGHT, COVER_UPLOAD_MAX_WIDTH, coverUploadTargetSize, estimateDataUrlBytes, initialCoverArt } from "../lib/cover-image";
+import { loadStudioState, saveStudioState, type StudioStorageLike } from "../lib/persistence";
 import { renderDocx, renderPdf } from "../lib/export-renderers";
 import { sampleBooks } from "../lib/templates";
 import type { Book } from "../lib/types";
@@ -337,4 +339,115 @@ test("export: the sample book's composed cover is page one of both files", async
   assert.match(pdf.toString("latin1"), /\/Subtype \/Image/, "the PDF must open with the composed cover image");
   const docx = await renderDocx(sample);
   assert.match(docx.toString("latin1"), /word\/media\//, "the DOCX must open with the composed cover image");
+});
+
+// ---------------------------------------------------------------------------
+// Upload persistence: the cover that wiped off on refresh (Paul,
+// 2026-12-30). The uploaded photo was stored raw at full resolution,
+// blew the localStorage quota, the save failed silently while the
+// studio said "your cover is set", and the refresh loaded the last
+// good save — without the cover. The fix: shrink on intake, keep only
+// the shrunk art beside the composed cover, speak success only when
+// the save landed, and reopen the studio with the saved art in place.
+// ---------------------------------------------------------------------------
+
+test("cover upload sizing: a phone photo is fitted inside the cover bounds, never enlarged", () => {
+  const landscape = coverUploadTargetSize(4032, 3024);
+  assert.ok(landscape.width <= COVER_UPLOAD_MAX_WIDTH && landscape.height <= COVER_UPLOAD_MAX_HEIGHT);
+  assert.ok(Math.abs(landscape.width / landscape.height - 4032 / 3024) < 0.01, "aspect must be preserved");
+  const portrait = coverUploadTargetSize(3024, 4032);
+  assert.ok(portrait.width <= COVER_UPLOAD_MAX_WIDTH && portrait.height <= COVER_UPLOAD_MAX_HEIGHT);
+  assert.ok(Math.abs(portrait.width / portrait.height - 3024 / 4032) < 0.01, "aspect must be preserved");
+  assert.deepEqual(coverUploadTargetSize(600, 900), { width: 600, height: 900 }, "a small picture is never enlarged");
+  assert.deepEqual(coverUploadTargetSize(0, 0), { width: 0, height: 0 });
+});
+
+test("cover upload sizing: data URL byte estimates follow the base64 weight", () => {
+  assert.equal(estimateDataUrlBytes(`data:image/png;base64,${TINY_PNG_BASE64}`), Buffer.from(TINY_PNG_BASE64, "base64").length);
+  assert.equal(estimateDataUrlBytes("/cover-art/the-river-loop.jpg"), 0, "a served path is not a data URL");
+  const rawPhoto = `data:image/jpeg;base64,${"A".repeat(6_000_000)}`;
+  assert.ok(estimateDataUrlBytes(rawPhoto) > 4_000_000, "a full-size phone photo weighs megabytes as base64 text");
+});
+
+function memoryStorage(capBytes = Number.POSITIVE_INFINITY): StudioStorageLike & { map: Map<string, string> } {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      if (value.length > capBytes) {
+        const error = new Error("quota") as Error & { code?: number };
+        error.name = "QuotaExceededError";
+        error.code = 22;
+        throw error;
+      }
+      map.set(key, value);
+    },
+    removeItem: (key) => { map.delete(key); },
+  };
+}
+
+test("cover persistence: an uploaded cover survives a save and reload round trip", () => {
+  const storage = memoryStorage();
+  const book = structuredClone(sampleBooks[0]);
+  book.coverImageUrl = `data:image/jpeg;base64,${TINY_PNG_BASE64}`;
+  book.coverArtUrl = `data:image/jpeg;base64,${TINY_PNG_BASE64}`;
+  const saved = saveStudioState(storage, [book], []);
+  assert.deepEqual(saved, { ok: true });
+  const loaded = loadStudioState(storage);
+  assert.equal(loaded.status, "loaded");
+  if (loaded.status === "loaded") {
+    assert.equal(loaded.books[0].coverImageUrl, book.coverImageUrl, "the cover must still be on the book after a reload");
+    assert.equal(loaded.books[0].coverArtUrl, book.coverArtUrl, "the artwork must still be on the book after a reload");
+  }
+});
+
+test("cover persistence: a raw full-size photo blows a capped store, a shrunk cover fits", () => {
+  // A ~5 MB ceiling stands in for the browser's localStorage cap. The
+  // old shape (raw photo, stored twice over as composed cover plus
+  // original) cannot land; the new shape (shrunk art only) can.
+  const capped = memoryStorage(5_000_000);
+  const rawBook = structuredClone(sampleBooks[0]);
+  rawBook.coverImageUrl = `data:image/jpeg;base64,${"A".repeat(4_000_000)}`;
+  rawBook.coverArtUrl = `data:image/jpeg;base64,${"A".repeat(4_000_000)}`;
+  const rawResult = saveStudioState(capped, [rawBook], []);
+  assert.equal(rawResult.ok, false, "the raw photo save must fail against the cap, as it did on Paul's phone");
+  if (!rawResult.ok) assert.equal(rawResult.reason, "quota");
+
+  const shrunkBook = structuredClone(sampleBooks[0]);
+  shrunkBook.coverImageUrl = `data:image/jpeg;base64,${TINY_PNG_BASE64}`;
+  shrunkBook.coverArtUrl = `data:image/jpeg;base64,${TINY_PNG_BASE64}`;
+  assert.deepEqual(saveStudioState(capped, [shrunkBook], []), { ok: true }, "the shrunk cover must fit the same store");
+});
+
+test("cover persistence: a quota failure is reported, never dressed as success", () => {
+  const full = memoryStorage(10);
+  const result = saveStudioState(full, [structuredClone(sampleBooks[0])], []);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.reason, "quota");
+    assert.match(result.message, /storage is full/i);
+  }
+  const studio = readFileSync(new URL("../components/CoverStudio.tsx", import.meta.url), "utf8");
+  assert.match(studio, /applyCoverUpdate/, "cover saves must go through the result-checking road");
+  assert.match(studio, /could not be saved on this device/, "a failed save must say so plainly in the studio");
+  assert.match(studio, /!result\.ok/, "the success words must be conditional on the save result");
+  const bookStudio = readFileSync(new URL("../components/BookStudio.tsx", import.meta.url), "utf8");
+  assert.match(bookStudio, /const updateBook = \(next: Book\): StudioSaveResult/, "updateBook must hand its save result back to callers");
+});
+
+test("cover reopen: the studio opens with the book's saved artwork in the panel", () => {
+  const uploaded = initialCoverArt({ coverArtUrl: `data:image/jpeg;base64,${TINY_PNG_BASE64}`, coverImageUrl: `data:image/jpeg;base64,${TINY_PNG_BASE64}` });
+  assert.equal(uploaded?.source, "upload");
+  assert.ok(uploaded?.art.startsWith("data:image/jpeg;base64,"));
+  const pictureOnly = initialCoverArt({ coverImageUrl: `data:image/jpeg;base64,${TINY_PNG_BASE64}` });
+  assert.equal(pictureOnly?.source, "upload", "a book saved with the picture itself as cover reopens with that picture");
+  const gallery = initialCoverArt({ coverArtUrl: "/cover-art/atlas.jpg", coverImageUrl: "/cover-art/clarity-loop-cover.jpg" });
+  assert.equal(gallery?.source, "gallery");
+  assert.equal(initialCoverArt({ coverImageUrl: "/cover-art/clarity-loop-cover-v2.jpg" }), null, "a designed sample cover alone does not open the typeset panel");
+  assert.equal(initialCoverArt({}), null);
+  const studio = readFileSync(new URL("../components/CoverStudio.tsx", import.meta.url), "utf8");
+  assert.match(studio, /initialCoverArt\(book\)/, "the studio must hydrate its panel from the book");
+  assert.match(studio, /downscaleImageFile/, "uploads must be shrunk on intake, not stored raw");
+  assert.match(studio, /shrinkCoverDataUrl/, "artwork stored beside the composed cover must be the shrunk copy");
 });

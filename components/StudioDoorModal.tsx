@@ -2,6 +2,7 @@ import { X } from "@/lib/icons";
 import { AudiobookStudio } from "./AudiobookStudio";
 import { TranslationStudio } from "./TranslationStudio";
 import { CoverStudio } from "./CoverStudio";
+import type { StudioSaveResult } from "@/lib/persistence";
 import type { Book } from "@/lib/types";
 
 export type StudioDoor = "cover" | "audiobook" | "translation";
@@ -13,7 +14,7 @@ export type StudioDoor = "cover" | "audiobook" | "translation";
    hosts one studio on its own, opened straight from the open book's
    navigation (the Chapter Studio top bar and the Blueprint header).
    The Export Center keeps its own copies of all three studios. */
-export function StudioDoorModal({ book, door, onClose, onUpdateBook, onAddBook }: { book: Book; door: StudioDoor; onClose: () => void; onUpdateBook?: (book: Book) => void; onAddBook?: (book: Book) => void }) {
+export function StudioDoorModal({ book, door, onClose, onUpdateBook, onAddBook }: { book: Book; door: StudioDoor; onClose: () => void; onUpdateBook?: (book: Book) => StudioSaveResult | void; onAddBook?: (book: Book) => void }) {
   const isCover = door === "cover";
   const isTranslation = door === "translation";
   const label = isCover ? "Cover Studio" : isTranslation ? "Translation Studio" : "Audiobook Studio";
