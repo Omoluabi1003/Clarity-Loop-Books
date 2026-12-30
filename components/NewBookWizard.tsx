@@ -25,7 +25,7 @@ import { BOOK_LANGUAGES } from "@/lib/book-language";
 import { CREATION_PATH_CONFIG, type CreationFieldSection } from "@/lib/creation-paths";
 
 const baseForm: BookForm = {
-  projectType: "idea", sourceText: "", sourceUrl: "", language: "en", title: "", subtitle: "", authorName: "", authorBio: "", authorEmail: "", authorWebsite: "", publisherCredit: "ETL GIS Consulting LLC", idea: "", genre: "Self-Help", targetAudience: "", tone: "Encouraging and clear", writingStyle: "Practical and story-led", chapterCount: 10, targetPageCount: 180, wordsPerPage: 275, chapterSizePreference: "auto", customChapterWords: 2500, aiAssistanceLevel: "guided", coverDirection: "",
+  projectType: "idea", sourceText: "", sourceUrl: "", language: "en", title: "", subtitle: "", authorName: "", authorBio: "", synopsis: "", authorEmail: "", authorWebsite: "", publisherCredit: "ETL GIS Consulting LLC", idea: "", genre: "Self-Help", targetAudience: "", tone: "Encouraging and clear", writingStyle: "Practical and story-led", chapterCount: 10, targetPageCount: 180, wordsPerPage: 275, chapterSizePreference: "auto", customChapterWords: 2500, aiAssistanceLevel: "guided", coverDirection: "",
 };
 
 const pathIcons = {

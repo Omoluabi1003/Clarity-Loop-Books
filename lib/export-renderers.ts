@@ -28,10 +28,33 @@ function decodeFontData(dataUrl: string): Buffer {
 
 type ExportTypography = { fontName: string; fontKind?: keyof typeof EXPORT_FONT_DATA; rtl: boolean; customPdfFont: boolean };
 
+/* The standard PDF fonts speak WinAnsi: plain ASCII plus the Latin-1
+   range and the usual book punctuation (curly quotes, dashes, the
+   copyright sign, accented letters). Text inside that range must use
+   them. The embedded WOFF path below exists for scripts WinAnsi
+   cannot write at all, but a single non-ASCII character used to send
+   a whole English book down it, and the subset WOFF font it embeds
+   renders as empty boxes in common PDF readers: one copyright sign
+   on the copyright page was enough to blank every page of the book.
+   Only text WinAnsi truly cannot encode takes that path now. */
+const WIN_ANSI_EXTRA = new Set([0x20ac, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017d, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x017e, 0x0178]);
+
+export function isWinAnsiEncodable(text: string): boolean {
+  for (const character of text) {
+    const codePoint = character.codePointAt(0) ?? 0;
+    if (codePoint === 0x09 || codePoint === 0x0a || codePoint === 0x0d) continue;
+    if (codePoint >= 0x20 && codePoint <= 0x7e) continue;
+    if (codePoint >= 0xa0 && codePoint <= 0xff) continue;
+    if (WIN_ANSI_EXTRA.has(codePoint)) continue;
+    return false;
+  }
+  return true;
+}
+
 function exportTypography(text: string): ExportTypography {
   if (/\p{Script=Arabic}/u.test(text)) return { fontName: "Noto Sans Arabic", fontKind: "arabic", rtl: true, customPdfFont: true };
   if (/[\u3400-\u9fff\uf900-\ufaff]/u.test(text)) return { fontName: "Noto Sans SC", fontKind: "chinese", rtl: false, customPdfFont: true };
-  if (/[^\x00-\x7f]/u.test(text)) return { fontName: "Noto Sans", fontKind: "extendedLatin", rtl: false, customPdfFont: true };
+  if (/[^\x00-\x7f]/u.test(text) && !isWinAnsiEncodable(text)) return { fontName: "Noto Sans", fontKind: "extendedLatin", rtl: false, customPdfFont: true };
   return { fontName: "Georgia", rtl: false, customPdfFont: false };
 }
 

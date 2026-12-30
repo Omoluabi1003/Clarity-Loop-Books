@@ -27,6 +27,14 @@ function publishingPackage(book: Book, pitch: ReturnType<typeof positionBook>): 
   };
 }
 
+/* The publishing package for one book, on its own. The finished book's
+   Synopsis page draws on this when the author has not written a synopsis:
+   the descriptions here are built only from the book's own details (its
+   pitch, promise, themes and idea), never from another book. */
+export function publishingPackageFor(book: Book): PublishingPackage {
+  return publishingPackage(book, positionBook(book, buildReaderDNA(book)));
+}
+
 export function generateAuthorSuccessPlan(book: Book): AuthorSuccessPlan {
   const marketability = analyzeMarketability(book);
   const readerDNA = buildReaderDNA(book);
