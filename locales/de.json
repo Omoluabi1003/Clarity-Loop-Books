@@ -29,7 +29,7 @@
   },
   "components": {
     "AuthDialog": {
-      "signInWithYourCode": "Melden Sie sich mit Ihrem Code an.",
+      "signInWithYourCode": "Melden Sie sich mit Ihrem Namen und Ihrem Code an.",
       "yourCodeIsYourAccount": "Ihr Code ist Ihr Konto. Geben Sie den Namen ein, auf den Ihr Code ausgestellt wurde, und dann den Code selbst. Es gibt kein Passwort, das Sie sich merken müssten.",
       "yourCode": "Ihr Code",
       "codePlaceholder": "CL-XXXX-XXXX",
@@ -76,7 +76,8 @@
       "newToClarityLoop": "Neu bei Clarity Loop?",
       "signIn": "Melden Sie sich an",
       "createAccount": "Konto erstellen",
-      "betaAccountsAndProjectDataStay": "Ihre Bücher sind auf diesem Gerät in diesem Browser gespeichert. Halten Sie Ihre Daten sicher."
+      "betaAccountsAndProjectDataStay": "Ihre Bücher sind auf diesem Gerät in diesem Browser gespeichert. Halten Sie Ihre Daten sicher.",
+      "noCodeQuestion": "Noch kein Code?"
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "Blaupause für den Erfolg des Autors",
@@ -280,7 +281,12 @@
       "bookDNAINUSE": "Buch-DNA im Einsatz",
       "tone": "Ton",
       "reader": "Leser",
-      "voice": "Stimme"
+      "voice": "Stimme",
+      "checksOriginality": "Originalität",
+      "checksLength": "Länge",
+      "checksRepetition": "Wiederholung",
+      "checksClear": "Unauffällig",
+      "checksNeedsAttention": "Prüfung nötig"
     },
     "CreationPathSelector": {
       "theCREATIONATELIER": "DAS KREATIONATELIER",

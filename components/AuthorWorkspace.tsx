@@ -94,7 +94,6 @@ export function AuthorWorkspace({
     <main className="ws">
       <section className="ws-head">
         <div>
-          <p className="ws-eyebrow">Clarity Loop</p>
           <h1>{greeting}, {authorName}</h1>
           <p className="ws-sub">{current ? "Your book is waiting where you left it." : "Start your first book when you are ready."}</p>
         </div>

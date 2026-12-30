@@ -29,7 +29,7 @@
   },
   "components": {
     "AuthDialog": {
-      "signInWithYourCode": "用您的代码登录。",
+      "signInWithYourCode": "使用您的姓名和代码登录。",
       "yourCodeIsYourAccount": "您的代码就是您的账户。输入代码所签发的名字，然后输入代码本身。没有需要记住的密码。",
       "yourCode": "您的代码",
       "codePlaceholder": "CL-XXXX-XXXX",
@@ -76,7 +76,8 @@
       "newToClarityLoop": "Clarity Loop 新手？",
       "signIn": "登录",
       "createAccount": "创建帐户",
-      "betaAccountsAndProjectDataStay": "您的图书保存在此设备的浏览器中。请妥善保管您的登录信息。"
+      "betaAccountsAndProjectDataStay": "您的图书保存在此设备的浏览器中。请妥善保管您的登录信息。",
+      "noCodeQuestion": "还没有代码？"
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "作者成功蓝图",
@@ -280,7 +281,12 @@
       "bookDNAINUSE": "预订 DNA 的使用",
       "tone": "语气",
       "reader": "读者",
-      "voice": "语音"
+      "voice": "语音",
+      "checksOriginality": "原创性",
+      "checksLength": "长度",
+      "checksRepetition": "重复",
+      "checksClear": "无问题",
+      "checksNeedsAttention": "需要检查"
     },
     "CreationPathSelector": {
       "theCREATIONATELIER": "创作工作室",

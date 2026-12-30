@@ -80,7 +80,7 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
         <div className="auth-heading">
           <span className="auth-icon"><LockKeyhole size={20} /></span>
           <p className="eyebrow">YOUR PRIVATE STUDIO</p>
-          <h2 id="auth-title">Sign in with your code.</h2>
+          <h2 id="auth-title">Sign in with your name and your code.</h2>
           <p>Your name and your code. That is the key.</p>
         </div>
 
@@ -97,9 +97,8 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
         <p className="auth-quiet">No password to remember, nothing to reset.<br />Your code is yours alone. <strong>Keep it private.</strong></p>
 
         <div className="auth-code-info">
-          <p>No code yet? A code unlocks the full studio for 12 months: every book you want, the full writing brain, and every export.</p>
+          <p>No code yet?</p>
           <a className="auth-buy-link" href={CODE_BUY_URL} target="_blank" rel="noreferrer">Get your code</a>
-          <p>Working without a code is fine too. The free studio gives you one book, its blueprint, the writing studio and PDF export.</p>
         </div>
         <p className="auth-local-note"><LockKeyhole size={14} /> Your books are saved on this device, in this browser. Keep your details safe.</p>
       </section>

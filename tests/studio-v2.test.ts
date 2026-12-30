@@ -158,8 +158,8 @@ test("the palette filter matches words and fuzzy typing", () => {
   assert.equal(filterPaletteActions(actions, "").length, actions.length);
 });
 
-test("the studio renders three panes, lenses, panel tabs and the progress pill", () => {
-  for (const marker of ["studio2-tree", "studio2-center", "studio2-panel", "studio2-pill", "studio2-board", "studio2-outline", "studio2-sheet", "studio2-mobile-panes"]) {
+test("the studio renders three panes, lenses, panel tabs and the checks summary", () => {
+  for (const marker of ["studio2-tree", "studio2-center", "studio2-panel", "studio2-checks-card", "studio2-board", "studio2-outline", "studio2-sheet", "studio2-mobile-panes"]) {
     assert.match(studio, new RegExp(marker), marker);
     assert.match(css, new RegExp(`\\.${marker}`), marker);
   }
