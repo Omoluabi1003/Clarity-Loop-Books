@@ -15,7 +15,7 @@ export function BookCard({ book, onOpen, onDelete, onRename, onDuplicate, onArch
       <GeneratedCover book={book} variant="card" />
       <span className="book-card-copy">
         <span className="card-kicker"><span><span className="project-type-pill">{(book.projectType || "nonfiction").replaceAll("_", " ")}</span><span className="status-pill">{book.status.replaceAll("_", " ")}</span></span><ArrowUpRight size={18} /></span>
-        <strong data-book-content className="book-card-title">{book.title}</strong><span data-book-content className="book-card-subtitle">by {book.authorName}</span>
+        <strong data-book-content className="book-card-title">{book.title}</strong>{book.subtitle ? <span data-book-content className="book-card-book-subtitle">{book.subtitle}</span> : null}<span data-book-content className="book-card-subtitle">by {book.authorName}</span>
         <ManuscriptProgress book={book} compact />
         <span className="card-scores"><b>Quality {book.qualityScore}%</b><b>Cover {book.coverQualityScore ?? (book.useDesignedCover ? 82 : 0)}%</b></span><span className="updated">{book.actualWords.toLocaleString()} words · {book.actualEstimatedPages} pages</span>
         <span className="updated"><Clock3 size={14} /> {updated} <Download size={13} /> Resume</span>

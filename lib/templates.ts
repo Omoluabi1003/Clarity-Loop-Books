@@ -36,7 +36,10 @@ export const sampleBooks: Book[] = [
     exportHistory: [],
     updatedAt: "Updated recently",
     color: "atlas",
-    coverPrompt: "Deep navy cover crossed by fine topographic contour lines in soft gold and ivory, like a survey map of quiet hills, with one clear route line drawn through them toward the light. Elegant serif title, by Paul Iyogun.",
+    coverPrompt: "An aerial view of a river bending in a golden horseshoe loop through deep green land at golden hour, seen from directly above, the low light catching the water as it turns. Elegant serif title, by Paul Iyogun.",
+    coverArtUrl: "/cover-art/the-river-loop.jpg",
+    coverImageUrl: "/cover-art/clarity-loop-cover-v2.jpg",
+    useDesignedCover: false,
     versionHistory: [],
     bookDna: {
       promise: "Show readers how a GIS consultant learns to trust the ground over the screen, and how that one discipline brings clarity to data, to technology and to life.",
