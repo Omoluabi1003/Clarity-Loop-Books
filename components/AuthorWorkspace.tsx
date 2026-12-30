@@ -72,6 +72,11 @@ export function AuthorWorkspace({
       )
     : visibleBooks;
 
+  const authorName = current?.authorName || visibleBooks[0]?.authorName || "Author";
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const currentChapter = current ? [...current.chapters].reverse().find((chapter) => chapter.status !== "pending") : undefined;
+
   const chaptersDrafted = visibleBooks.reduce(
     (total, book) => total + book.chapters.filter((chapter) => chapter.status !== "pending").length,
     0,
@@ -89,7 +94,9 @@ export function AuthorWorkspace({
     <main className="ws">
       <section className="ws-head">
         <div>
-          <h1>Overview</h1>
+          <p className="ws-eyebrow">Clarity Loop</p>
+          <h1>{greeting}, {authorName}</h1>
+          <p className="ws-sub">{current ? "Your book is waiting where you left it." : "Start your first book when you are ready."}</p>
         </div>
         <div className="ws-head-actions">
           <button type="button" className="primary-button" onClick={() => onCreate()}>
@@ -104,6 +111,11 @@ export function AuthorWorkspace({
           <div className="ws-continue-body">
             <p className="ws-kicker">Continue writing</p>
             <h2>{current.title}</h2>
+            {currentChapter && (
+              <p className="ws-continue-chapter">
+                Chapter {currentChapter.chapterNumber} · {currentChapter.selectedTitle || currentChapter.title}
+              </p>
+            )}
             <p className="ws-continue-meta">
               by {current.authorName} · {current.actualWords.toLocaleString()} words · {lastEdited}
             </p>

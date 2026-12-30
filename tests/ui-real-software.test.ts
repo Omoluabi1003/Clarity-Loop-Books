@@ -36,7 +36,7 @@ test("the workspace home is a working surface, not a landing page", () => {
 test("the final theme layer flattens decorative chrome", () => {
   assert.match(css, /Real software theme/);
   assert.match(css, /\.app-shell::before,\s*\.app-shell::after\{display:none!important\}/);
-  assert.match(css, /\.app-layout\{display:grid;grid-template-columns:232px minmax\(0,1fr\)/);
+  assert.match(css, /\.app-layout\{display:grid;grid-template-columns:264px minmax\(0,1fr\)/);
   assert.match(css, /\.app-sidebar\{position:sticky;top:0;height:100vh/);
   assert.match(css, /\.modal-backdrop\{backdrop-filter:none/);
 });

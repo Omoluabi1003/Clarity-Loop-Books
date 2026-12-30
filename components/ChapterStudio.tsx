@@ -101,7 +101,10 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
       setAiCards((current) => [card, ...current]);
       setPanelTab("ai");
       setRightOpen(true);
-      setMobilePane("panel");
+      /* On phones the card floats over the page (design frames); the
+         writer stays on the writing pane and reviews it there. On wider
+         screens the panel is already visible beside the page. */
+      setMobilePane(window.matchMedia("(max-width: 820px)").matches ? "write" : "panel");
     } catch (reason) {
       setAiError(reason instanceof Error ? reason.message : "Chapter generation failed. Your draft is unchanged.");
       setPanelTab("ai");
@@ -199,6 +202,14 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
         <button className="studio2-export" onClick={onExport}><Download size={15} /> Export Book</button>
       </div>
     </header>
+
+    <nav className="studio2-chips" aria-label="Chapters">
+      {chapters.map((item) => (
+        <button key={item.id} className={item.id === chapter.id ? "on" : ""} onClick={() => selectChapter(item.id)}>
+          {item.chapterNumber} · {item.selectedTitle || item.title}
+        </button>
+      ))}
+    </nav>
 
     <nav className="studio2-mobile-panes" aria-label="Studio panes">
       <button className={mobilePane === "chapters" ? "active" : ""} onClick={() => setMobilePane("chapters")}>Chapters</button>
@@ -303,6 +314,21 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
                   </div>}
             </div>
           </div>
+
+          {chapterCards[0] && mobilePane === "write" && (
+            <article className="studio2-overlay-card">
+              <header>
+                <span className="studio2-overlay-icon"><Sparkles size={13} /></span>
+                <strong>Suggestion</strong>
+                <span className={`studio2-source source-${chapterCards[0].source}`}>{aiSourceLabel(chapterCards[0], book.language)}</span>
+              </header>
+              <p className="studio2-overlay-preview">{aiCardPreview(chapterCards[0].content)}</p>
+              <footer>
+                <button className="studio2-overlay-insert" onClick={() => insertCard(chapterCards[0])}>Insert</button>
+                <button className="studio2-overlay-discard" onClick={() => discardCard(chapterCards[0])}>Discard</button>
+              </footer>
+            </article>
+          )}
         </>}
       </main>
 
@@ -393,6 +419,17 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
           </div>
         </div>}
       </aside>
+    </div>
+
+    <div className="studio2-mobilebar">
+      <span className="studio2-mobilebar-words"><b>{wordCount.toLocaleString()}</b><span>Words in chapter</span></span>
+      <span className="studio2-mobilebar-sp" />
+      <button type="button" className="studio2-mobilebar-focus" onClick={() => setFocusMode((value) => !value)}>Focus</button>
+      <button type="button" className={`studio2-mobilebar-checks ${checks.flags.length === 0 && originality?.status === "clean" ? "ok" : "warn"}`} onClick={() => openPanel("checks")}>
+        {checks.flags.length === 0 && originality?.status === "clean"
+          ? <><Check size={13} /> Checks clear</>
+          : <><AlertTriangle size={13} /> {checks.flags.length + (originality && originality.status !== "clean" ? 1 : 0)} {(checks.flags.length + (originality && originality.status !== "clean" ? 1 : 0)) === 1 ? "issue" : "issues"}</>}
+      </button>
     </div>
 
     <div className="studio2-pill" role="status" aria-label="Writing progress">
