@@ -1,6 +1,7 @@
-import { AlertTriangle, Check, Download, Headphones, LoaderCircle, Unlock } from "@/lib/icons";
-import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Check, Download, Headphones, LoaderCircle, Trash2, Unlock } from "@/lib/icons";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AUDIOBOOK_VOICES, DEFAULT_AUDIOBOOK_VOICE_ID, audiobookFilename } from "@/lib/audiobook-voices";
+import { deleteSavedChapterAudio, formatAudioSize, listSavedChapterAudio, saveChapterAudio, totalSavedAudioSize } from "@/lib/audiobook-storage";
 import { analyzeBookOriginality } from "@/lib/originality";
 import { countWords } from "@/lib/book-budget";
 import type { Book } from "@/lib/types";
@@ -9,6 +10,8 @@ interface ChapterAudio {
   url: string;
   filename: string;
   voiceLabel: string;
+  size: number;
+  stored: boolean;
 }
 
 interface AudiobookUnlock {
@@ -29,6 +32,7 @@ export function AudiobookStudio({ book }: { book: Book }) {
   const [checkingCode, setCheckingCode] = useState(false);
   const [codeError, setCodeError] = useState("");
   const [unlock, setUnlock] = useState<AudiobookUnlock | null>(null);
+  const urlsRef = useRef<Set<string>>(new Set());
   const originality = useMemo(() => analyzeBookOriginality(book), [book]);
   const flagged = useMemo(() => new Set(originality.flaggedChapterNumbers), [originality]);
   const voice = AUDIOBOOK_VOICES.find((item) => item.id === voiceId) ?? AUDIOBOOK_VOICES[0];
@@ -45,6 +49,38 @@ export function AudiobookStudio({ book }: { book: Book }) {
       .then((data: { unlock: AudiobookUnlock | null }) => { if (live) setUnlock(data.unlock); })
       .catch(() => { /* Locked is the honest default when the check cannot run. */ });
     return () => { live = false; };
+  }, []);
+
+  // Finished chapters are kept in IndexedDB with the book, so leaving
+  // this studio and coming back finds them again. On open, every saved
+  // chapter for THIS book is loaded back into the list. A chapter
+  // narrated during this visit is fresher and is never overwritten by
+  // the copy on disk.
+  useEffect(() => {
+    let live = true;
+    void listSavedChapterAudio(book.id)
+      .then((records) => {
+        if (!live) return;
+        setDone((current) => {
+          const next = { ...current };
+          for (const record of records) {
+            if (next[record.chapterId]) continue;
+            const url = URL.createObjectURL(record.blob);
+            urlsRef.current.add(url);
+            next[record.chapterId] = { url, filename: record.filename, voiceLabel: record.voiceLabel, size: record.size, stored: true };
+          }
+          return next;
+        });
+      })
+      .catch(() => { /* Saved audio could not be read; the studio still works for this visit. */ });
+    return () => { live = false; };
+  }, [book.id]);
+
+  // Object URLs are released when the studio closes. The audio itself
+  // stays saved on the device; only the in-memory links are dropped.
+  useEffect(() => {
+    const urls = urlsRef.current;
+    return () => { urls.forEach((url) => URL.revokeObjectURL(url)); urls.clear(); };
   }, []);
 
   const boundElsewhere = Boolean(unlock && unlock.tier === "standard" && unlock.boundBookId && unlock.boundBookId !== book.id);
@@ -99,11 +135,27 @@ export function AudiobookStudio({ book }: { book: Book }) {
       const blob = await response.blob();
       const disposition = response.headers.get("Content-Disposition") || "";
       const filename = disposition.match(/filename="([^"]+)"/)?.[1] || audiobookFilename(book.title, chapter.chapterNumber, chapter.title);
+      const voiceLabel = response.headers.get("X-Audiobook-Voice") || voice.label;
+      // Keep the finished chapter on the device before showing it, so
+      // closing the studio never loses it. If the save itself fails the
+      // audio still plays for this visit and the row says to download
+      // it now to keep it.
+      const saved = await saveChapterAudio({
+        bookId: book.id,
+        chapterId: chapter.id,
+        chapterNumber: chapter.chapterNumber,
+        chapterTitle: chapter.title,
+        filename,
+        voiceLabel,
+        blob,
+      });
+      const url = URL.createObjectURL(blob);
+      urlsRef.current.add(url);
       const previous = done[chapterId];
-      if (previous) URL.revokeObjectURL(previous.url);
+      if (previous) { URL.revokeObjectURL(previous.url); urlsRef.current.delete(previous.url); }
       setDone((current) => ({
         ...current,
-        [chapterId]: { url: URL.createObjectURL(blob), filename, voiceLabel: response.headers.get("X-Audiobook-Voice") || voice.label },
+        [chapterId]: { url, filename, voiceLabel, size: blob.size, stored: Boolean(saved) },
       }));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Narration failed. Your book remains saved.");
@@ -111,6 +163,20 @@ export function AudiobookStudio({ book }: { book: Book }) {
       setWorkingId(null);
     }
   };
+
+  const removeSaved = async (chapterId: string) => {
+    const entry = done[chapterId];
+    await deleteSavedChapterAudio(book.id, chapterId);
+    if (entry) { URL.revokeObjectURL(entry.url); urlsRef.current.delete(entry.url); }
+    setDone((current) => {
+      const next = { ...current };
+      delete next[chapterId];
+      return next;
+    });
+  };
+
+  const savedEntries = Object.values(done).filter((entry) => entry.stored);
+  const savedTotalSize = totalSavedAudioSize(savedEntries);
 
   return (
     <section className="audiobook-studio" aria-label="Audiobook studio">
@@ -197,12 +263,14 @@ export function AudiobookStudio({ book }: { book: Book }) {
                 {isFlagged && <span className="readiness-warning"><AlertTriangle size={14} /> The originality report flags this chapter, so it cannot be narrated yet. Fix the flagged passages in the chapter first.</span>}
                 {!unlockedForThisBook && !isFlagged && <span className="audiobook-progress">Narration is locked for this book. Buy the audiobook or enter your audiobook code above to unlock it.</span>}
                 {working && <span className="audiobook-progress"><LoaderCircle className="spin" size={14} /> Narrating this chapter with the {voice.label} voice. A long chapter can take a few minutes.</span>}
-                {audio && !working && <span className="audiobook-ready"><Check size={14} /> Ready, narrated by the {audio.voiceLabel} voice.</span>}
+                {audio && !working && audio.stored && <span className="audiobook-ready"><Check size={14} /> Ready, narrated by the {audio.voiceLabel} voice. Saved on this device ({formatAudioSize(audio.size)}).</span>}
+                {audio && !working && !audio.stored && <span className="audiobook-ready"><Check size={14} /> Ready, narrated by the {audio.voiceLabel} voice. It could not be saved on this device, so download it now to keep it.</span>}
               </div>
               {audio && (
                 <div className="audiobook-player">
                   <audio controls src={audio.url} />
                   <a href={audio.url} download={audio.filename}><Download size={14} /> Download this chapter</a>
+                  {audio.stored && <button type="button" className="audiobook-delete" onClick={() => void removeSaved(chapter.id)}><Trash2 size={14} /> Delete saved audio</button>}
                 </div>
               )}
               <button type="button" className="audiobook-generate" disabled={isFlagged || Boolean(workingId) || !unlockedForThisBook} onClick={() => generate(chapter.id)}>
@@ -213,6 +281,17 @@ export function AudiobookStudio({ book }: { book: Book }) {
           );
         })}
       </div>
+
+      {savedEntries.length > 0 && (
+        <p className="audiobook-saved-summary" role="status">
+          <Check size={14} /> {savedEntries.length} {savedEntries.length === 1 ? "chapter" : "chapters"} saved on this device, {formatAudioSize(savedTotalSize)} in all. They will be here when you come back.
+        </p>
+      )}
+
+      <p className="audiobook-note">
+        Finished chapters are saved on this device, like your books, so they are still here when you come back.
+        For now they live only on this device, until the Vault exists.
+      </p>
 
       <p className="audiobook-note">
         You get one WAV audio file for each chapter. The narration is read by an AI voice, so say that wherever the
