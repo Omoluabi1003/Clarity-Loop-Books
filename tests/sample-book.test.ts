@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inflateRawSync } from "node:zlib";
-import { PDFDocument } from "pdf-lib";
+import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { countWords, recalculateBook } from "../lib/book-budget";
 import { renderDocx, renderPdf } from "../lib/export-renderers";
 import { analyzeBookOriginality } from "../lib/originality";
@@ -90,15 +90,30 @@ test("sample book: exports carry the full manuscript, not just the cover", async
   const emptyDocumentXml = docxEntry(await renderDocx(emptied, { draft: true }), "word/document.xml");
   assert.ok(!emptyDocumentXml.includes("Surveyors have a ritual"), "the emptied comparison book must not contain the new prose");
 
-  // The PDF grows in real bytes when the manuscript is in. Page count
-  // is not the measure here: since the PDF font fix, each sample
-  // chapter fits the single page its empty shell also takes, so the
-  // two books tie on pages and the byte growth carries the proof
-  // (the DOCX assertions above already prove the prose itself).
+  // The PDF grows by real text lines and real bytes when the
+  // manuscript is in. Page counts are not the measure: an emptied
+  // chapter still costs a heading page, and with correct font metrics
+  // a written chapter fits about a page, so the two books can tie on
+  // pages while one of them is hollow. Count the drawn text lines in
+  // the decoded content streams instead.
   const pdf = await renderPdf(withProse, { draft: true });
   const emptyPdf = await renderPdf(emptied, { draft: true });
-  const pdfPages = (await PDFDocument.load(pdf)).getPageCount();
-  const emptyPdfPages = (await PDFDocument.load(emptyPdf)).getPageCount();
-  assert.ok(pdfPages >= emptyPdfPages, `the written manuscript must never shrink the PDF (got ${pdfPages} against ${emptyPdfPages})`);
+  const drawnLines = async (bytes: Buffer): Promise<number> => {
+    const doc = await PDFDocument.load(bytes);
+    let lines = 0;
+    for (const page of doc.getPages()) {
+      const collect = (obj: unknown): string => {
+        if (obj instanceof PDFRawStream) return Buffer.from(decodePDFRawStream(obj).decode()).toString("latin1");
+        if (obj instanceof PDFArray) return obj.asArray().map((ref) => collect(doc.context.lookup(ref))).join("\n");
+        return "";
+      };
+      const contents = page.node.Contents();
+      if (contents) lines += (collect(contents).match(/Tj/g) || []).length;
+    }
+    return lines;
+  };
+  const pdfLines = await drawnLines(pdf);
+  const emptyPdfLines = await drawnLines(emptyPdf);
+  assert.ok(pdfLines > emptyPdfLines * 2, `the written manuscript should add its lines to the PDF (got ${pdfLines} against ${emptyPdfLines})`);
   assert.ok(pdf.length > emptyPdf.length + 4000, `the written manuscript should add substance to the PDF (got ${pdf.length} against ${emptyPdf.length})`);
 });
