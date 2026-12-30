@@ -64,7 +64,7 @@ export function averageLuminance(rgba: ArrayLike<number>): number {
  * Pick the word tone for a patch of artwork with the given mean
  * luminance. Light patches (above the threshold) take dark words; dark
  * and mid-tone patches take light words, which stay readable over the
- * widest range of photographic art.
+ * widest range of cover art.
  */
 export function chooseCoverTextTone(zoneLuminance: number): CoverTextTone {
   return zoneLuminance >= 0.45 ? "dark" : "light";

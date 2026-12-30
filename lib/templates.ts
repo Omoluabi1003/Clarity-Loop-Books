@@ -37,6 +37,9 @@ export const sampleBooks: Book[] = [
     updatedAt: "Updated recently",
     color: "atlas",
     coverPrompt: "Deep navy cover crossed by fine topographic contour lines in soft gold and ivory, like a survey map of quiet hills, with one clear route line drawn through them toward the light. Elegant serif title, by Paul Iyogun.",
+    coverArtUrl: "/cover-art/atlas.jpg",
+    coverImageUrl: "/cover-art/clarity-loop-cover.jpg",
+    useDesignedCover: false,
     versionHistory: [],
     bookDna: {
       promise: "Show readers how a GIS consultant learns to trust the ground over the screen, and how that one discipline brings clarity to data, to technology and to life.",

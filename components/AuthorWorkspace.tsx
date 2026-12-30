@@ -111,6 +111,7 @@ export function AuthorWorkspace({
           <div className="ws-continue-body">
             <p className="ws-kicker">Continue writing</p>
             <h2>{current.title}</h2>
+            {current.subtitle ? <p className="ws-continue-subtitle">{current.subtitle}</p> : null}
             {currentChapter && (
               <p className="ws-continue-chapter">
                 Chapter {currentChapter.chapterNumber} · {currentChapter.selectedTitle || currentChapter.title}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LEGACY_SAMPLE_SIGNATURE, isUntouchedLegacySample, refreshStudioSample } from "../lib/sample-refresh";
+import { LEGACY_SAMPLE_SIGNATURE, isUntouchedLegacySample, isUntouchedV2Sample, refreshStudioSample } from "../lib/sample-refresh";
 import { sampleBooks } from "../lib/templates";
 import type { Book } from "../lib/types";
 
@@ -77,6 +77,44 @@ test("a library with no sample book is unchanged", () => {
 
 test("the current seed is not mistaken for the legacy sample", () => {
   assert.equal(isUntouchedLegacySample(structuredClone(sampleBooks[0])), false);
+  const library = [structuredClone(sampleBooks[0])];
+  assert.equal(refreshStudioSample(library), library);
+});
+
+/* The second shipped generation: Paul's book as it shipped before
+   cover art v2, identical writing but no artwork cover yet. */
+function v2SampleBook(): Book {
+  const book = structuredClone(sampleBooks[0]);
+  delete book.coverImageUrl;
+  delete book.coverArtUrl;
+  return book;
+}
+
+test("an untouched v2 sample is recognised", () => {
+  assert.equal(isUntouchedV2Sample(v2SampleBook()), true);
+  assert.equal(isUntouchedLegacySample(v2SampleBook()), false);
+});
+
+test("an untouched v2 sample refreshes to the current seed and gains its cover", () => {
+  const library = [v2SampleBook()];
+  const refreshed = refreshStudioSample(library);
+  assert.notEqual(refreshed, library);
+  assert.deepEqual(refreshed[0], sampleBooks[0]);
+  assert.equal(refreshed[0].coverImageUrl, "/cover-art/clarity-loop-cover.jpg");
+  assert.equal(refreshed[0].subtitle, "Looking Through the Eyes of a GIS Consultant");
+});
+
+test("an edited v2 sample is the author's work and is preserved", () => {
+  const edited = v2SampleBook();
+  edited.chapters[0].content = edited.chapters[0].content.replace("territory", "territory, revised");
+  const library = [edited];
+  assert.equal(refreshStudioSample(library), library);
+  const renamed = v2SampleBook();
+  renamed.subtitle = "A Different Subtitle";
+  assert.equal(refreshStudioSample([renamed])[0], renamed);
+});
+
+test("the current seed refreshes to itself: no churn on load", () => {
   const library = [structuredClone(sampleBooks[0])];
   assert.equal(refreshStudioSample(library), library);
 });

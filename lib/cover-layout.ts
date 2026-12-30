@@ -58,6 +58,53 @@ function bestForLineCount(words: string[], lineCount: number): Arrangement | nul
   return best;
 }
 
+export interface CoverSubtitleLayout {
+  lines: string[];
+  longestLineChars: number;
+  /** Font size in container query width units (percent of cover width). */
+  fontSizeCqw: number;
+}
+
+/**
+ * The subtitle's measured typesetting. Real covers print the subtitle as
+ * a quieter line under the title: smaller type, and long subtitles wrap
+ * into balanced lines instead of being squeezed onto one line or dropped
+ * altogether. Same discipline as the title (balanced lines, no one-word
+ * lines when a fuller arrangement exists), sized to sit clearly below
+ * the title in the hierarchy: for the same words it always comes out
+ * smaller than layoutCoverTitle would set them.
+ */
+export function layoutCoverSubtitle(subtitle: string, maxLines = 3): CoverSubtitleLayout {
+  const words = subtitle.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return { lines: [], longestLineChars: 0, fontSizeCqw: 0 };
+  if (words.length > 24) {
+    const lines: string[] = [];
+    const perLine = Math.ceil(words.length / maxLines);
+    for (let index = 0; index < words.length; index += perLine) lines.push(words.slice(index, index + perLine).join(" "));
+    const longestLineChars = Math.max(...lines.map((line) => line.length));
+    return { lines, longestLineChars, fontSizeCqw: Math.max(3.2, Math.min(7.2, 168 / longestLineChars)) };
+  }
+  let best: Arrangement | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+  const maxTry = Math.min(maxLines, words.length);
+  for (let lineCount = 1; lineCount <= maxTry; lineCount += 1) {
+    const candidate = bestForLineCount(words, lineCount);
+    if (!candidate) continue;
+    const score = scoreArrangement(candidate.lines) + (lineCount - 1) * 2.5;
+    if (score < bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+  const lines = best?.lines ?? [words.join(" ")];
+  const longestLineChars = Math.max(...lines.map((line) => line.length));
+  // Serif italic averages a touch narrower than the title face; size so
+  // the longest line fills at most about 90 percent of the cover width,
+  // and cap the size well under the title's so the hierarchy holds.
+  const fontSizeCqw = Math.max(3.2, Math.min(7.2, 168 / Math.max(1, longestLineChars)));
+  return { lines, longestLineChars, fontSizeCqw };
+}
+
 export function layoutCoverTitle(title: string, maxLines = 4): CoverTitleLayout {
   const words = title.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return { lines: [""], longestLineChars: 0, fontSizeCqw: 16 };

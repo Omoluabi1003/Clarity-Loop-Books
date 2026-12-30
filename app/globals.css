@@ -1481,6 +1481,7 @@ button,input,textarea,select{font-family:inherit}
 .cover-studio-current p{font-size:10px;color:#68717d;margin:6px 0 2px}
 .cover-text-button{background:none;border:none;color:#8a6a25;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;padding:2px}
 .cover-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:16px 0}
+.cover-gallery-credits{margin:-6px 0 14px;font-size:11px;line-height:1.55;color:#68717d;max-width:560px}
 .cover-style{display:flex;flex-direction:column;gap:5px;text-align:left;padding:9px;border:1px solid #d8cfbf;border-radius:9px;background:#fffdf8;cursor:pointer}
 .cover-style.is-selected{border-color:#b3852f;box-shadow:0 0 0 2px rgba(200,154,75,.35)}
 .cover-style>strong{font:700 12.5px Georgia,serif;color:#17243b}
@@ -1492,6 +1493,16 @@ button,input,textarea,select{font-family:inherit}
 .cover-sample strong{font:700 11.5px/1.2 Georgia,serif;text-transform:uppercase}
 .cover-sample small{font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:#e8c877}
 .cover-sample em{font-size:8px;font-style:normal;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+/* Gallery covers carry the style's real photographic artwork now, with
+   the author's title, subtitle and name set over a soft foot scrim so
+   the words stay readable on any photograph. The art travels through
+   the --cover-image variable with !important, the same pattern as the
+   book covers, so no theme layer can paint over it. */
+.cover-sample.has-art{background-image:linear-gradient(180deg,rgba(7,17,31,.16) 26%,rgba(7,17,31,.55) 58%,rgba(7,17,31,.78) 80%,rgba(7,17,31,.9)),var(--cover-image)!important;background-size:cover;background-position:center}
+.cover-sample.has-art strong,.cover-sample.has-art small,.cover-sample.has-art em,.cover-sample.has-art .cover-sample-subtitle{text-shadow:0 1px 8px rgba(7,17,31,.55)}
+.cover-sample .cover-sample-subtitle{font:italic 500 9px/1.3 Georgia,serif;color:#e6dcc4}
+.cover-gallery-use{margin:0 0 10px;font-size:13px;color:#4a5468}
+.cover-gallery-use .cover-text-button{font-weight:700}
 .cover-generate-row{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .cover-scene-label{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8a6a25}
 .cover-generate-row textarea{border:1px solid #cfc5b4;border-radius:8px;padding:10px 12px;font:400 13px/1.5 inherit;background:#fffdf8;color:#26344a;resize:vertical}
@@ -1510,7 +1521,6 @@ button,input,textarea,select{font-family:inherit}
 .cover-typeset-controls label{display:flex;flex-direction:column;gap:5px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a6a25;margin-top:10px}
 .cover-typeset-controls select{padding:8px;border:1px solid #cfc5b4;border-radius:7px;background:#fffdf8;color:#26344a;font-size:12.5px;text-transform:none;letter-spacing:0}
 @media(max-width:760px){.cover-typeset{grid-template-columns:1fr}.cover-canvas-wrap canvas{margin:auto}.cover-studio-head{flex-direction:column}}
-.generated-cover.has-image{background-image:var(--cover-image)!important;background-size:cover;background-position:center}
 
 /* UI v3: an app, not an instruction site -----------------------------------
    Presentation only. The heavy lifting stays behind the scenes: quiet
@@ -1623,6 +1633,7 @@ button,input,textarea,select{font-family:inherit}
 .ws-continue{margin-top:24px;max-width:880px;display:grid;grid-template-columns:138px minmax(0,1fr);gap:26px;align-items:center;padding:26px;border:1px solid rgba(224,185,104,.5);border-radius:22px;background:linear-gradient(158deg,#fff,var(--v4-ivory) 72%);box-shadow:var(--v4-shadow-hero)}
 .ws-kicker{margin:0;color:var(--v4-gold-text);font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
 .ws-continue-body h2{margin:5px 0 0;font-family:var(--font-serif);font-size:25px;font-weight:600;line-height:1.2;color:var(--v4-ink)}
+.ws-continue-subtitle{margin:4px 0 0;font:italic 500 14.5px/1.35 var(--font-serif);color:var(--v4-ink-2)}
 .ws-continue-chapter{margin:5px 0 0;font-size:14px;color:var(--v4-ink-2)}
 .ws-continue-meta{margin:8px 0 0;font-size:12.5px;color:var(--v4-meta)}
 .ws-continue .progress-label{font-size:11.5px;font-weight:600;color:var(--v4-meta)}
@@ -1642,6 +1653,8 @@ button,input,textarea,select{font-family:inherit}
 .books-list .book-cover{width:128px;height:auto}
 .books-list .book-card-copy{display:flex;flex-direction:column;padding:0;margin-top:9px}
 .books-list .book-card-title{order:1;margin:0;font-family:var(--font-serif);font-size:13.5px;font-weight:600;line-height:1.25;color:var(--v4-ink)}
+.book-card-book-subtitle{display:block;margin-top:4px;font:italic 500 13px/1.35 Georgia,serif;color:var(--muted)}
+.books-list .book-card-book-subtitle{order:1;margin-top:3px;font:italic 500 11.5px/1.3 var(--font-serif);color:var(--v4-ink-2)}
 .books-list .card-kicker{order:2;margin-top:5px}
 .books-list .card-kicker>span:first-child{display:inline-flex}
 .books-list .card-kicker .project-type-pill{display:none}
@@ -1650,7 +1663,10 @@ button,input,textarea,select{font-family:inherit}
 .books-list .book-card-subtitle,.books-list .card-scores,.books-list .manuscript-progress{display:none}
 .books-list .book-card-copy>.updated{order:3;margin-top:2px;font-size:11px;color:var(--v4-meta)}
 .books-list .book-card-copy>.updated~.updated{display:none}
-.books-list .book-card-menu-button{top:6px;right:6px;width:28px;height:28px;box-shadow:var(--v4-shadow-card)}
+/* On the shelf the menu button rests at the cover's bottom-right
+   corner, over bare artwork: at the top-right it sat on the cover's
+   typeset title and hid a letter of it. */
+.books-list .book-card-menu-button{top:158px;right:6px;width:28px;height:28px;box-shadow:var(--v4-shadow-card)}
 .books-list .blank-book{width:128px;min-height:192px;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;border-radius:6px;padding:14px}
 .books-list .blank-book>span{width:40px;height:40px;flex:0 0 40px}
 .books-list .blank-book strong{margin-top:12px;font-family:var(--font-serif);font-size:13.5px;font-weight:600}
@@ -1674,6 +1690,8 @@ button,input,textarea,select{font-family:inherit}
 .generated-cover::after{left:9px;width:1px;background:rgba(0,0,0,.35)}
 .generated-cover .cover-genre{color:var(--v4-gold);font-weight:700;letter-spacing:.24em;opacity:1}
 .generated-cover .cover-title{margin:7% 0 0;padding:0;font-family:var(--font-serif);font-weight:600;line-height:1.14;color:var(--v4-ivory)}
+.generated-cover .cover-subtitle{margin:5% 0 0;font-family:var(--font-serif);font-style:italic;font-weight:500;line-height:1.3;color:rgba(251,247,239,.8)}
+.generated-cover .cover-subtitle-line{display:block;white-space:nowrap}
 .generated-cover .cover-rule{width:34%;height:2px;margin:9% 0 0;background:linear-gradient(90deg,var(--v4-gold),rgba(224,185,104,0))}
 .generated-cover .cover-author{margin-top:auto;color:rgba(251,247,239,.88);letter-spacing:.2em;opacity:1}
 .generated-cover.gold{background-color:#2a1d12;background-image:radial-gradient(closest-side at 84% 62%,rgba(224,185,104,.32),rgba(224,185,104,.07) 62%,transparent 72%),linear-gradient(155deg,#4a3421 0%,#2a1d12 55%,#180f08 100%)!important}
@@ -1914,3 +1932,10 @@ button,input,textarea,select{font-family:inherit}
    text below the button's row, so no cover word can ever slide under
    the button. */
 .generated-cover.variant-card{padding-top:38px}
+
+/* A book's own cover image outranks every palette design, wherever the
+   palette rules sit: this rule closes the file on purpose. (The atlas
+   and gold palette backgrounds are set with !important too, and an
+   earlier copy of this rule lost to them in source order, which left a
+   composed photographic cover hidden under the flat design.) */
+.generated-cover.has-image{background-image:var(--cover-image)!important;background-size:cover;background-position:center}
