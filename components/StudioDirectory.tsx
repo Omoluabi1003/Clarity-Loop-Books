@@ -18,53 +18,53 @@ import { STUDIO_MODULES } from "@/lib/studio-catalog";
 
 const moduleDetails = {
   manuscript: {
-    purpose: "Upload or analyze an existing manuscript, then turn editorial findings into a practical revision plan.",
+    purpose: "Analyze a manuscript you already have.",
     icon: FileSearch,
     actions: [
-      ["Upload manuscript", "Open a secure manuscript intake and prepare the file for structural review."],
-      ["Analyze sample", "Start a focused editorial analysis using a representative chapter or excerpt."],
-      ["View report", "Open the report workspace for structure, repetition, and revision findings."],
+      ["Upload manuscript", "Prepare the file for review."],
+      ["Analyze sample", "Review one chapter or excerpt."],
+      ["View report", "Structure, repetition, and fixes."],
     ],
   },
   fiction: {
-    purpose: "Build the connected story system behind character arcs, plot turns, continuity, and scenes.",
+    purpose: "Characters, plot, and continuity in one place.",
     icon: BookOpenText,
     actions: [
-      ["Create story bible", "Define the world, rules, themes, timeline, and core narrative promise."],
-      ["Build characters", "Shape character goals, wounds, relationships, contradictions, and arcs."],
-      ["Start plot board", "Arrange major beats and scene cards into a coherent story architecture."],
+      ["Create story bible", "World, rules, and themes."],
+      ["Build characters", "Goals, wounds, and arcs."],
+      ["Start plot board", "Beats and scenes in order."],
     ],
   },
   adaptation: {
-    purpose: "Convert books or source material into screen-ready story assets without losing the central promise.",
+    purpose: "Turn a book into screen-ready material.",
     icon: Clapperboard,
     actions: [
-      ["Create logline", "Distill protagonist, goal, stakes, and dramatic engine into a pitch-ready line."],
-      ["Build beat sheet", "Translate the source into visual beats with clear escalation and turning points."],
-      ["Generate treatment", "Open a treatment brief for tone, structure, character, and cinematic direction."],
+      ["Create logline", "One pitch-ready line."],
+      ["Build beat sheet", "Visual beats and turning points."],
+      ["Generate treatment", "Tone, structure, and direction."],
     ],
   },
   cover: {
-    purpose: "Create a genre-aware cover strategy, visual brief, and production-ready asset direction.",
+    purpose: "A cover brief that fits your genre.",
     icon: ImageIcon,
     actions: [
-      ["Create cover brief", "Define shelf position, visual metaphor, typography, palette, and audience signal."],
-      ["Preview cover", "Open the cover preview stage and test the concept at full size and thumbnail scale."],
-      ["Upload cover", "Prepare a finished cover file for quality checks and publishing assembly."],
+      ["Create cover brief", "Look, type, and palette."],
+      ["Preview cover", "Full size and thumbnail."],
+      ["Upload cover", "Quality checks, then publishing."],
     ],
   },
   author_success_hub: {
-    purpose: "Turn a finished or drafted book into a focused positioning, publishing, launch, marketing, and monetization plan.",
+    purpose: "Position, launch, and sell your book.",
     icon: TrendingUp,
-    actions: [["Open Author Success Hub", "Generate a project-specific post-book operating plan."], ["Preview marketability", "Review the book’s launch signals and priority recommendations."], ["Build launch assets", "Prepare ethical review, channel, and 90-day launch assets."]],
+    actions: [["Open Author Success Hub", "Your book-to-market plan."], ["Preview marketability", "Launch signals and priorities."], ["Build launch assets", "Reviews, channels, 90 days."]],
   },
   publishing: {
-    purpose: "Prepare clean book files, metadata, back-cover copy, keywords, and launch-ready assets.",
+    purpose: "Files, metadata, and copy, ready to publish.",
     icon: PackageCheck,
     actions: [
-      ["Check readiness", "Run the publishing gate across manuscript quality, cover, metadata, and files."],
-      ["Generate metadata", "Build the title, description, categories, keywords, and contributor record."],
-      ["Export package", "Open the export plan for PDF, DOCX, and the supporting launch asset bundle."],
+      ["Check readiness", "Quality, cover, metadata, files."],
+      ["Generate metadata", "Title, categories, keywords."],
+      ["Export package", "PDF, DOCX, and launch assets."],
     ],
   },
 } as const;
@@ -133,14 +133,14 @@ export function StudioDirectory({ onOpenAuthorSuccess }: { onOpenAuthorSuccess?:
                     <p>{details.actions.find(([label]) => label === selectedAction)?.[1]}</p>
                     <div className="module-placeholder-note locked-feature-card">
                       <ShieldCheck size={17} />
-                      <span><strong>Project-safe placeholder</strong><small>This workspace is connected and ready for the next production release. Your current studio record remains intact.</small></span>
+                      <span><strong>Coming in the next release</strong><small>Your studio record stays intact.</small></span>
                     </div>
                   </>
                 ) : (
                   <>
                     <span className="activity-mark"><details.icon size={22} /></span>
                     <h3 className="studio-readable-card-title">Your {selectedStudio.title} desk</h3>
-                    <p>Select an action to open its focused setup panel. Nothing here is decorative or disconnected.</p>
+                    <p>Pick an action to begin.</p>
                     <ul>{selectedStudio.outputs.map((output) => <li key={output}><CheckCircle2 size={13} /> {output}</li>)}</ul>
                   </>
                 )}
@@ -150,8 +150,8 @@ export function StudioDirectory({ onOpenAuthorSuccess }: { onOpenAuthorSuccess?:
         ) : (
           <>
             <div className="directory-heading">
-              <div><p className="eyebrow">THE PUBLISHING OPERATING SYSTEM</p><h2 className="studio-dark-heading" id="studio-directory-title">Specialized studios, one creative record.</h2></div>
-              <div className="integrity-promise"><ShieldCheck size={22}/><span><strong>Content Integrity Gate</strong><small>Clean words—not padded words—determine readiness.</small></span></div>
+              <div><p className="eyebrow">MORE STUDIOS</p><h2 className="studio-dark-heading" id="studio-directory-title">Specialized studios</h2></div>
+              
             </div>
             <div className="studio-module-grid">
               {STUDIO_MODULES.map((item) => (
@@ -159,7 +159,7 @@ export function StudioDirectory({ onOpenAuthorSuccess }: { onOpenAuthorSuccess?:
                   <p className="eyebrow">{item.eyebrow}</p>
                   <h3 className="studio-readable-card-title">{item.title}</h3>
                   <p className="studio-readable-card-body">{item.description}</p>
-                  <ul>{item.outputs.map((output) => <li key={output}><CheckCircle2 size={13}/>{output}</li>)}</ul>
+                  
                   <button type="button" onClick={() => openModule(item.id)} aria-label={`Explore ${item.title}`}>
                     <span className="studio-text-button-on-dark">Explore module</span> <ArrowUpRight size={14}/>
                   </button>

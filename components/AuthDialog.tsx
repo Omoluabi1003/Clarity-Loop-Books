@@ -81,7 +81,7 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
           <span className="auth-icon"><LockKeyhole size={20} /></span>
           <p className="eyebrow">YOUR PRIVATE STUDIO</p>
           <h2 id="auth-title">Sign in with your code.</h2>
-          <p>Your code is your account. Type the name your code was issued to, then the code itself. There is no password to remember.</p>
+          <p>Your name and your code. That is the key.</p>
         </div>
 
         {notice && <p className="auth-notice">{notice}</p>}
@@ -91,8 +91,10 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
           <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => setCode(formatCodeInput(event.target.value))} placeholder="CL-XXXX-XXXX" /></div></label>
           <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Open my studio"}</button>
+          <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Enter your studio"}</button>
         </form>
+
+        <p className="auth-quiet">No password to remember, nothing to reset.<br />Your code is yours alone. <strong>Keep it private.</strong></p>
 
         <div className="auth-code-info">
           <p>No code yet? A code unlocks the full studio for 12 months: every book you want, the full writing brain, and every export.</p>
