@@ -48,7 +48,25 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
   const [tones, setTones] = useState<{ title: CoverTextTone; author: CoverTextTone }>({ title: "light", author: "light" });
   const [saved, setSaved] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const typesetRef = useRef<HTMLDivElement>(null);
+  const scrollToTypeset = useRef(false);
   const style = COVER_STYLES.find((item) => item.id === styleId) ?? COVER_STYLES[0];
+
+  // Choosing a gallery picture must actually choose it: the artwork is
+  // loaded into the typeset flow at once (title and name set on it
+  // below), and the typeset panel is scrolled into view so the author
+  // sees the choice happen instead of hunting for the next step.
+  const chooseGalleryArtwork = (item: CoverStyle) => {
+    setArt(item.artUrl); setArtSource("gallery"); setCandidates([]); setNotice(""); setSaved("");
+    scrollToTypeset.current = true;
+  };
+
+  useEffect(() => {
+    if (art && scrollToTypeset.current) {
+      scrollToTypeset.current = false;
+      typesetRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, [art]);
 
   const drawCover = useCallback(() => {
     const canvas = canvasRef.current;
@@ -194,7 +212,7 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
 
       <div className="cover-gallery" role="listbox" aria-label="Cover styles">
         {COVER_STYLES.map((item) => (
-          <button type="button" key={item.id} role="option" aria-selected={item.id === styleId} className={`cover-style${item.id === styleId ? " is-selected" : ""}`} onClick={() => setStyleId(item.id)}>
+          <button type="button" key={item.id} role="option" aria-selected={item.id === styleId} className={`cover-style${item.id === styleId ? " is-selected" : ""}`} onClick={() => { setStyleId(item.id); chooseGalleryArtwork(item); }}>
             <SampleCover style={item} book={book} />
             <strong>{item.name}</strong>
             <small className="cover-style-genre">{item.genre}</small>
@@ -207,12 +225,11 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
 
       <div className="cover-generate-row">
         <p className="cover-gallery-use">
-          Like the {style.name} picture itself?{" "}
-          <button type="button" className="cover-text-button" onClick={() => { setArt(style.artUrl); setArtSource("gallery"); setCandidates([]); setNotice(""); setSaved(""); }}>
-            Start from this artwork
-          </button>{" "}
-          and set your title and name on it below. Or describe your own scene and make new artwork.
+          Tapping a gallery picture chooses it: your title and name are set on it below, then one tap on Use this cover makes it your cover. Or describe your own scene and make new artwork.
         </p>
+        <button type="button" className="cover-use-gallery-btn" onClick={() => chooseGalleryArtwork(style)}>
+          Use the {style.name} picture
+        </button>
         <label className="cover-scene-label" htmlFor="cover-scene">Your scene, in one sentence</label>
         <textarea id="cover-scene" value={scene} onChange={(event) => setScene(event.target.value)} rows={2} maxLength={300} placeholder={`Leave blank to use the ${style.name} scene, or describe your own. For example: my grandmother's kitchen table by the window in the morning.`} />
         <div className="cover-actions">
@@ -237,7 +254,7 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
       )}
 
       {art && (
-        <div className="cover-typeset">
+        <div className="cover-typeset" ref={typesetRef}>
           <div className="cover-canvas-wrap">
             <canvas ref={canvasRef} width={COVER_CANVAS.width} height={COVER_CANVAS.height} aria-label={`Cover preview for ${book.title}`} />
           </div>

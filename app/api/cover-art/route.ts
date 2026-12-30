@@ -10,8 +10,10 @@ export const runtime = "nodejs";
 // Cover art generation. The author picks a style from the gallery and
 // describes their scene in one sentence; this route builds the prompt
 // with the studio's cover discipline (one subject, photograph feel, no
-// text in the image) and asks the Gemini image models on the same key
-// the writing brain uses. When the image service cannot answer, the
+// text in the image) and asks the cover art service: the free Cloudflare
+// Workers AI picture pool first when it is set up, then the Gemini image
+// models on the same key the writing brain uses. When no image service
+// can answer, the
 // route says so plainly with a 503 and the studio offers the upload
 // path instead. It never invents artwork.
 export async function POST(request: Request) {
@@ -32,7 +34,7 @@ export async function POST(request: Request) {
   if (!result) {
     return NextResponse.json(
       {
-        error: "Cover art generation is not available yet. Your book is safe: you can upload your own artwork below and the studio will still set your title and name on it.",
+        error: "Cover art generation is not available yet. The free daily picture pool may be used up for today, or picture making is not set up on this studio yet. Your book is safe: you can pick one of the gallery pictures above, or upload your own artwork below, and the studio will still set your title and name on it.",
         code: "cover_art_unavailable",
       },
       { status: 503 },
