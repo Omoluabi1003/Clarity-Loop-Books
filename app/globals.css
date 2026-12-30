@@ -1871,3 +1871,46 @@ button,input,textarea,select{font-family:inherit}
   .studio2-ai-buttons button:disabled{opacity:.45}
   .studio2-save{display:none}
 }
+
+/* Paul's phone fixes (PR #78 review round 2, Dec 29). Five faults from
+   his screenshot of the preview, each closed structurally:
+   1. The mobile brand bar was sticky, so the workspace greeting slid
+      under it and read as cut in half. The bar now scrolls with the
+      page (the bottom tab bar remains the fixed navigation), and the
+      workspace head gets a little more air.
+   2. Hero card: the cover can no longer paint over the text in any
+      engine. The cover is capped to its grid track and the text body
+      paints above it, with a wider gap on phones.
+   3. The cover's beige radial "scene glow" read on a real phone as a
+      blur smudge on flat navy. It is gone. The composed cover now
+      carries the fine Loop Rings as crisp line work in the corner.
+   4. The sample book is Paul's own (see lib/templates.ts), and its
+      cover wears the atlas treatment below: topographic contour
+      lines and a dashed route line, the GIS consultant's lens. The
+      contour language lives on this book's cover only; it stays off
+      the app's background ground.
+   5. The dot grid at 8% navy read as grey speckles on the phone. It
+      now sits at 4% on a wider 26px spacing: a whisper again. */
+:root{--v4-dots:radial-gradient(rgba(11,22,46,.04) 1px,transparent 1.3px)}
+.app-main,.studio2-center,.success-main,.standalone-market,.blueprint-shell{background-size:26px 26px}
+.ws-continue-cover{max-width:100%}
+.ws-continue-body{position:relative;z-index:1;min-width:0}
+.generated-cover{background-image:var(--v4-rings),linear-gradient(155deg,#22385c 0%,#101f3a 52%,#0a1526 100%)!important;background-size:320px 320px,cover;background-position:right -140px top -130px,0 0;background-repeat:no-repeat}
+.generated-cover.gold{background-image:var(--v4-rings),linear-gradient(155deg,#4a3421 0%,#2a1d12 55%,#180f08 100%)!important;background-size:320px 320px,cover;background-position:right -140px top -130px,0 0;background-repeat:no-repeat}
+.generated-cover.atlas{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20600%22%3E%3Cpath%20d%3D%22M%20167%2C315%20C%20167%2C286%20188%2C263%20205%2C263%20C%20224%2C260%20243%2C294%20243%2C315%20C%20241%2C344%20220%2C367%20205%2C367%20C%20186%2C364%20166%2C338%20167%2C315%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.10%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M%20143%2C315%20C%20143%2C269%20177%2C231%20205%2C231%20C%20236%2C227%20267%2C281%20267%2C315%20C%20264%2C361%20230%2C399%20205%2C399%20C%20174%2C395%20142%2C353%20143%2C315%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.10%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M%20117%2C315%20C%20117%2C250%20165%2C197%20205%2C197%20C%20249%2C191%20293%2C268%20293%2C315%20C%20289%2C380%20240%2C433%20205%2C433%20C%20161%2C427%20115%2C368%20117%2C315%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.10%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M%2089%2C315%20C%2089%2C230%20153%2C161%20205%2C161%20C%20263%2C153%20321%2C253%20321%2C315%20C%20315%2C400%20251%2C469%20205%2C469%20C%20147%2C461%2087%2C384%2089%2C315%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.28%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M%2059%2C315%20C%2059%2C209%20139%2C123%20205%2C123%20C%20278%2C113%20351%2C238%20351%2C315%20C%20344%2C421%20263%2C507%20205%2C507%20C%20132%2C497%2056%2C401%2059%2C315%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.10%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M%2027%2C315%20C%2027%2C187%20125%2C83%20205%2C83%20C%20294%2C71%20383%2C222%20383%2C315%20C%20374%2C443%20276%2C547%20205%2C547%20C%20116%2C535%2023%2C419%2027%2C315%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.10%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M%20-7%2C315%20C%20-7%2C164%20110%2C41%20205%2C41%20C%20311%2C27%20417%2C205%20417%2C315%20C%20406%2C466%20290%2C589%20205%2C589%20C%2099%2C575%20-11%2C438%20-7%2C315%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23FBF7EF%22%20stroke-opacity%3D%22.10%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M%20-10%2C560%20C%2090%2C470%20130%2C430%20205%2C352%20C%20265%2C290%20300%2C210%20340%2C96%20C%20360%2C40%20380%2C10%20412%2C-20%22%20fill%3D%22none%22%20stroke%3D%22%23E0B968%22%20stroke-opacity%3D%22.4%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%225%206%22%2F%3E%3Ccircle%20cx%3D%22205%22%20cy%3D%22352%22%20r%3D%223.4%22%20fill%3D%22%23E0B968%22%20fill-opacity%3D%22.65%22%2F%3E%3Ccircle%20cx%3D%2296%22%20cy%3D%22466%22%20r%3D%222.4%22%20fill%3D%22%23FBF7EF%22%20fill-opacity%3D%22.5%22%2F%3E%3C%2Fsvg%3E"),linear-gradient(158deg,#243a5e 0%,#12233f 54%,#0a1526 100%)!important;background-size:cover,cover;background-position:center,0 0;background-repeat:no-repeat}
+@media(max-width:820px){
+  .app-sidebar{position:relative}
+  .ws{padding-top:22px}
+  .ws-continue{grid-template-columns:100px minmax(0,1fr);gap:20px}
+}
+/* The sample book's genre, Technology Memoir, is longer than the old
+   one-word kickers: at cover sizes it must wrap to two lines rather
+   than run off the cover's edge (the same clipping Paul circled). */
+.generated-cover .cover-genre{white-space:normal;line-height:1.7;max-width:100%}
+.generated-cover.variant-card .cover-genre{font-size:7.5px;letter-spacing:.14em}
+/* The book card's menu button floats over the cover's top-right
+   corner. A long genre kicker used to run underneath it and lose its
+   last letters (Technology Memoir did). The card cover now starts its
+   text below the button's row, so no cover word can ever slide under
+   the button. */
+.generated-cover.variant-card{padding-top:38px}

@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { LEGACY_SAMPLE_SIGNATURE, isUntouchedLegacySample, refreshStudioSample } from "../lib/sample-refresh";
+import { sampleBooks } from "../lib/templates";
+import type { Book } from "../lib/types";
+
+/* Build a book whose writing matches the shipped legacy seed exactly
+   (the Jordan Ellis sample), the way a stored library holds it after a
+   seed, save and reload round trip. Derived fields (word counts,
+   timestamps) may differ; the refresh must not care about those. */
+function legacySampleBook(): Book {
+  const book = structuredClone(sampleBooks[0]);
+  book.title = LEGACY_SAMPLE_SIGNATURE.title;
+  book.subtitle = LEGACY_SAMPLE_SIGNATURE.subtitle;
+  book.authorName = LEGACY_SAMPLE_SIGNATURE.authorName;
+  book.chapters = LEGACY_SAMPLE_SIGNATURE.chapters.map((chapter, index) => ({
+    ...book.chapters[index],
+    chapterNumber: chapter.chapterNumber,
+    title: chapter.title,
+    content: chapter.content,
+  }));
+  return book;
+}
+
+test("an untouched legacy sample is recognised", () => {
+  assert.equal(isUntouchedLegacySample(legacySampleBook()), true);
+});
+
+test("an untouched legacy sample refreshes to the current seed", () => {
+  const legacy = legacySampleBook();
+  const other = { ...structuredClone(sampleBooks[0]), id: "my-own-book", title: "My Own Book" };
+  const library = [legacy, other];
+  const refreshed = refreshStudioSample(library);
+  assert.notEqual(refreshed, library);
+  assert.equal(refreshed.length, 2);
+  assert.equal(refreshed[0].title, "Clarity Loop");
+  assert.equal(refreshed[0].authorName, "Paul Iyogun");
+  assert.equal(refreshed[0].subtitle, "Looking Through the Eyes of a GIS Consultant");
+  assert.deepEqual(refreshed[0], sampleBooks[0]);
+  // The author's own book beside it is the same object, untouched.
+  assert.equal(refreshed[1], other);
+});
+
+test("an edited legacy sample is preserved byte for byte", () => {
+  const edited = legacySampleBook();
+  edited.chapters[0].content = edited.chapters[0].content.replace("tiredness", "weariness");
+  const library = [edited];
+  const before = JSON.stringify(library);
+  const result = refreshStudioSample(library);
+  assert.equal(result, library);
+  assert.equal(JSON.stringify(result), before);
+});
+
+test("a renamed legacy sample is the author's work and is preserved", () => {
+  const renamed = legacySampleBook();
+  renamed.title = "The Clear Way Forward, Revised";
+  const library = [renamed];
+  assert.equal(refreshStudioSample(library), library);
+  assert.equal(library[0].authorName, "Jordan Ellis");
+});
+
+test("a legacy sample with a chapter added or removed is preserved", () => {
+  const added = legacySampleBook();
+  added.chapters = [...added.chapters, { ...added.chapters[7], id: "c9", chapterNumber: 9, title: "A New Chapter", content: "" }];
+  assert.equal(refreshStudioSample([added])[0], added);
+  const removed = legacySampleBook();
+  removed.chapters = removed.chapters.slice(0, 7);
+  assert.equal(refreshStudioSample([removed])[0], removed);
+});
+
+test("a library with no sample book is unchanged", () => {
+  const own = { ...structuredClone(sampleBooks[0]), id: "someone-elses-book", title: "Not The Sample" };
+  const library = [own];
+  assert.equal(refreshStudioSample(library), library);
+  assert.deepEqual(refreshStudioSample([]), []);
+});
+
+test("the current seed is not mistaken for the legacy sample", () => {
+  assert.equal(isUntouchedLegacySample(structuredClone(sampleBooks[0])), false);
+  const library = [structuredClone(sampleBooks[0])];
+  assert.equal(refreshStudioSample(library), library);
+});

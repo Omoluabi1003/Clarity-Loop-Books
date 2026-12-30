@@ -45,6 +45,8 @@ export function LanguageSelector({ compact = false, inline = false, id = "global
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
   const textSources = useRef(new WeakMap<Text, string>());
+  const textApplied = useRef(new WeakMap<Text, string>());
+  const attributeApplied = useRef(new WeakMap<Element, Map<string, string>>());
   const applying = useRef(false);
 
   const setLocale = useCallback((nextLocale: Locale) => {
@@ -72,14 +74,37 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   useEffect(() => {
+    /* Stale-source guard (both paths below): React reuses DOM nodes and
+       attributes. A node that first held a UI dictionary string (the
+       brand line "Clarity Loop" is one) can later be repurposed for an
+       author's own words, such as a book title rendered where the seed
+       title stood a moment earlier. The translator therefore remembers
+       the exact value it last applied; when a node's current value is
+       neither a known UI source nor the value the translator itself
+       applied, the app has repurposed the node, the stored source is
+       stale, and it is dropped instead of being written back over the
+       author's words. Locale switches still work: the applied value is
+       the previous locale's rendering, which matches, so the stored
+       source is simply re-translated into the new locale. */
     const translateTextNode = (node: Text) => {
       if (shouldIgnore(node) || !node.nodeValue?.trim()) return;
       const current = node.nodeValue;
-      const existingSource = textSources.current.get(node);
-      const source = hasTranslationSource(current) ? current : existingSource;
+      if (hasTranslationSource(current)) {
+        const next = translateSource(locale, current);
+        textSources.current.set(node, current);
+        textApplied.current.set(node, next);
+        if (next !== current) node.nodeValue = next;
+        return;
+      }
+      const source = textSources.current.get(node);
       if (!source || !translationKeyForSource(source)) return;
-      textSources.current.set(node, source);
+      if (current !== textApplied.current.get(node)) {
+        textSources.current.delete(node);
+        textApplied.current.delete(node);
+        return;
+      }
       const next = translateSource(locale, source);
+      textApplied.current.set(node, next);
       if (next !== current) node.nodeValue = next;
     };
 
@@ -90,10 +115,23 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         if (!current) continue;
         const sourceAttribute = `data-i18n-source-${attribute.replace("aria-", "aria")}`;
         const stored = element.getAttribute(sourceAttribute);
-        const source = hasTranslationSource(current) ? current : stored;
-        if (!source || !translationKeyForSource(source)) continue;
-        if (stored !== source) element.setAttribute(sourceAttribute, source);
-        const translated = translateSource(locale, source);
+        let applied = attributeApplied.current.get(element);
+        if (hasTranslationSource(current)) {
+          const translated = translateSource(locale, current);
+          if (stored !== current) element.setAttribute(sourceAttribute, current);
+          if (!applied) { applied = new Map(); attributeApplied.current.set(element, applied); }
+          applied.set(attribute, translated);
+          if (current !== translated) element.setAttribute(attribute, translated);
+          continue;
+        }
+        if (!stored || !translationKeyForSource(stored)) continue;
+        if (applied?.get(attribute) !== current) {
+          element.removeAttribute(sourceAttribute);
+          applied?.delete(attribute);
+          continue;
+        }
+        const translated = translateSource(locale, stored);
+        applied.set(attribute, translated);
         if (current !== translated) element.setAttribute(attribute, translated);
       }
       for (const child of element.childNodes) {
