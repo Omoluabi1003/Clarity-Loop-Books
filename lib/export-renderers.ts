@@ -1,9 +1,11 @@
 import { AlignmentType, BorderStyle, Document, HeadingLevel, HeightRule, ImageRun, Packer, PageBreak, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType } from "docx";
 import fontkit from "@pdf-lib/fontkit";
-import notoSansArabicDataUrl from "@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff";
-import notoSansScDataUrl from "@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-400-normal.woff";
-import notoSansDataUrl from "@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff";
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
+import { PDFDocument, degrees, rgb, type PDFFont } from "pdf-lib";
+import notoSansArabicDataUrl from "./fonts/NotoSansArabic-Regular";
+import notoSansBoldDataUrl from "./fonts/NotoSans-Bold";
+import notoSansScDataUrl from "./fonts/NotoSansSC-Regular";
+import notoSerifBoldDataUrl from "./fonts/NotoSerif-Bold";
+import notoSerifRegularDataUrl from "./fonts/NotoSerif-Regular";
 import { assembleManuscript } from "./manuscript";
 import type { Book } from "./types";
 
@@ -15,18 +17,12 @@ export function safeFilename(title: string, extension: keyof typeof MIME): strin
   return `${base}.${extension}`;
 }
 
-const EXPORT_FONT_DATA = {
-  arabic: notoSansArabicDataUrl,
-  chinese: notoSansScDataUrl,
-  extendedLatin: notoSansDataUrl,
-} as const;
-
 function decodeFontData(dataUrl: string): Buffer {
   const encoded = dataUrl.slice(dataUrl.indexOf(",") + 1);
   return Buffer.from(encoded, "base64");
 }
 
-type ExportTypography = { fontName: string; fontKind?: keyof typeof EXPORT_FONT_DATA; rtl: boolean; customPdfFont: boolean };
+type ExportTypography = { fontName: string; script: "latin" | "arabic" | "chinese"; rtl: boolean };
 
 /* The standard PDF fonts speak WinAnsi: plain ASCII plus the Latin-1
    range and the usual book punctuation (curly quotes, dashes, the
@@ -52,10 +48,18 @@ export function isWinAnsiEncodable(text: string): boolean {
 }
 
 function exportTypography(text: string): ExportTypography {
-  if (/\p{Script=Arabic}/u.test(text)) return { fontName: "Noto Sans Arabic", fontKind: "arabic", rtl: true, customPdfFont: true };
-  if (/[\u3400-\u9fff\uf900-\ufaff]/u.test(text)) return { fontName: "Noto Sans SC", fontKind: "chinese", rtl: false, customPdfFont: true };
-  if (/[^\x00-\x7f]/u.test(text) && !isWinAnsiEncodable(text)) return { fontName: "Noto Sans", fontKind: "extendedLatin", rtl: false, customPdfFont: true };
-  return { fontName: "Georgia", rtl: false, customPdfFont: false };
+  if (/\p{Script=Arabic}/u.test(text)) return { fontName: "Noto Sans Arabic", script: "arabic", rtl: true };
+  if (/[\u3400-\u9fff\uf900-\ufaff]/u.test(text)) return { fontName: "Noto Sans SC", script: "chinese", rtl: false };
+  // Every Latin book, plain ASCII or full of curly quotes and accented
+  // letters, takes the same road now. The old road switched any book
+  // containing a non ASCII character to the fontsource latin-ext subset
+  // file, and that file holds only Latin Extended additions: it has no
+  // ordinary letters, no digits, and none of the usual punctuation. The
+  // whole book therefore rendered as hollow boxes and extracted as
+  // nothing. PDFs now embed the full font programs vendored in
+  // lib/fonts for every script, so the glyphs a book uses are always
+  // in the file.
+  return { fontName: "Georgia", script: "latin", rtl: false };
 }
 
 function paragraphToDocx(text: string, typography: ExportTypography): Paragraph {
@@ -152,9 +156,51 @@ export async function renderDocx(book: Book, options: { draft?: boolean } = {}):
 }
 
 function wrapText(text: string, font: { widthOfTextAtSize(text: string, size: number): number }, size: number, maxWidth: number): string[] {
-  const words = text.replace(/^#{1,6}\s+/, "").split(/\s+/); const lines: string[] = []; let line = "";
+  const rawWords = text.replace(/^#{1,6}\s+/, "").split(/\s+/);
+  // A single unspaced run wider than the page (a Chinese or Japanese
+  // sentence has no spaces to wrap on) is split at character level, so
+  // its lines stay on the page instead of running off the edge.
+  const words: string[] = [];
+  for (const word of rawWords) {
+    if (font.widthOfTextAtSize(word, size) <= maxWidth) { words.push(word); continue; }
+    let chunk = "";
+    for (const char of word) { const candidate = chunk + char; if (chunk && font.widthOfTextAtSize(candidate, size) > maxWidth) { words.push(chunk); chunk = char; } else chunk = candidate; }
+    if (chunk) words.push(chunk);
+  }
+  const lines: string[] = []; let line = "";
   for (const word of words) { const candidate = line ? `${line} ${word}` : word; if (font.widthOfTextAtSize(candidate, size) <= maxWidth) line = candidate; else { if (line) lines.push(line); line = word; } }
   if (line) lines.push(line); return lines;
+}
+
+// Splits a line into runs of number characters and runs of everything
+// else. Needed for the Chinese font: it is a CFF program, and in this
+// stack a drawText call that mixes Latin letters and digits encodes
+// the digits with codes the text layer cannot map back, so years and
+// chapter numbers render on the page but vanish from extraction.
+// Digits drawn in their own call encode correctly.
+function segmentDigitRuns(text: string): string[] {
+  const chars = [...text];
+  const isDigit = chars.map((char) => /[0-9]/.test(char));
+  const inNumber = chars.map((char, index) => isDigit[index] || (/[.,:/-]/.test(char) && Boolean(isDigit[index - 1]) && Boolean(isDigit[index + 1])));
+  const runs: string[] = [];
+  chars.forEach((char, index) => {
+    const last = runs[runs.length - 1];
+    if (last !== undefined && inNumber[index] === inNumber[index - 1]) runs[runs.length - 1] = last + char;
+    else runs.push(char);
+  });
+  return runs;
+}
+
+interface CoverageFont { hasGlyphForCodePoint(codePoint: number): boolean }
+
+function coverageOf(dataUrl: string): CoverageFont {
+  return (fontkit as unknown as { create(buffer: Buffer): CoverageFont }).create(decodeFontData(dataUrl));
+}
+
+function uncoveredShare(text: string, kit: CoverageFont): number {
+  let total = 0; let missing = 0;
+  for (const char of text) { if (char.trim() === "") continue; total += 1; if (!kit.hasGlyphForCodePoint(char.codePointAt(0)!)) missing += 1; }
+  return total === 0 ? 0 : missing / total;
 }
 
 export async function renderPdf(book: Book, options: { draft?: boolean } = {}): Promise<Buffer> {
@@ -163,16 +209,47 @@ export async function renderPdf(book: Book, options: { draft?: boolean } = {}): 
   const fullText = manuscript.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
   const typography = exportTypography(fullText);
   let bodyFont: PDFFont; let boldFont: PDFFont; let sans: PDFFont;
-  if (typography.customPdfFont) {
-    pdf.registerFontkit(fontkit);
-    const fontBytes = decodeFontData(EXPORT_FONT_DATA[typography.fontKind!]);
-    bodyFont = await pdf.embedFont(fontBytes, { subset: true });
+  pdf.registerFontkit(fontkit);
+  // Every PDF embeds a full font program from lib/fonts, whole. Two
+  // rules came out of the unreadable export failure and must not be
+  // traded away: never subset (in this stack the subset output renders
+  // as scattered wrong glyphs in standard readers even though its text
+  // layer looks right), and never embed a WOFF subset file (the old
+  // latin-ext file held no ordinary letters at all, and whole WOFF
+  // programs come out of the converter invalid). Full TrueType and
+  // OpenType programs are what readers render faithfully, and fontkit
+  // writes a ToUnicode map for them, so the text layer reads back as
+  // the real words.
+  // Arabic books also embed the Latin fonts as a fallback. Noto Sans
+  // Arabic carries no Latin letters and no copyright sign, while the
+  // manuscript adds plain English strings of its own (the copyright
+  // page, the contents heading, the chapter labels). Without a
+  // fallback those strings rendered as boxes. The draw code below
+  // switches runs of text to the fallback font whenever the main font
+  // has no glyph for a character. bodyKit tracks glyph coverage of the
+  // main font; fallbackKit does the same for the fallback.
+  let bodyKit: CoverageFont | null = null;
+  let fallbackFonts: { regular: PDFFont; bold: PDFFont; sans: PDFFont; regularKit: CoverageFont; boldKit: CoverageFont } | null = null;
+  if (typography.script === "arabic") {
+    bodyFont = await pdf.embedFont(decodeFontData(notoSansArabicDataUrl));
+    boldFont = bodyFont;
+    sans = bodyFont;
+    bodyKit = coverageOf(notoSansArabicDataUrl);
+    fallbackFonts = {
+      regular: await pdf.embedFont(decodeFontData(notoSerifRegularDataUrl)),
+      bold: await pdf.embedFont(decodeFontData(notoSerifBoldDataUrl)),
+      sans: await pdf.embedFont(decodeFontData(notoSansBoldDataUrl)),
+      regularKit: coverageOf(notoSerifRegularDataUrl),
+      boldKit: coverageOf(notoSerifBoldDataUrl),
+    };
+  } else if (typography.script === "chinese") {
+    bodyFont = await pdf.embedFont(decodeFontData(notoSansScDataUrl));
     boldFont = bodyFont;
     sans = bodyFont;
   } else {
-    bodyFont = await pdf.embedFont(StandardFonts.TimesRoman);
-    boldFont = await pdf.embedFont(StandardFonts.TimesRomanBold);
-    sans = await pdf.embedFont(StandardFonts.HelveticaBold);
+    bodyFont = await pdf.embedFont(decodeFontData(notoSerifRegularDataUrl));
+    boldFont = await pdf.embedFont(decodeFontData(notoSerifBoldDataUrl));
+    sans = await pdf.embedFont(decodeFontData(notoSansBoldDataUrl));
   }
   const coverImage = await loadCoverImage(book);
   let coverPdfImage: Awaited<ReturnType<typeof pdf.embedPng>> | null = null;
@@ -187,7 +264,60 @@ export async function renderPdf(book: Book, options: { draft?: boolean } = {}): 
   let page = pdf.addPage([width, height]); let y = height - margin; let pageNumber = 0; let numberPages = false;
   const footer = () => { if (numberPages) page.drawText(String(pageNumber), { x: width / 2 - 3, y: 32, size: 9, font: bodyFont, color: rgb(.35, .39, .45) }); };
   const addPage = () => { footer(); page = pdf.addPage([width, height]); y = height - margin; if (numberPages) pageNumber += 1; };
-  const draw = (text: string, size = 11, bold = false, gap = 16, centered = false, color = rgb(.12, .18, .27)) => { const font = bold ? boldFont : bodyFont; for (const line of wrapText(text, font, size, maxWidth)) { if (y < margin + 24) addPage(); const x = centered ? (width - font.widthOfTextAtSize(line, size)) / 2 : typography.rtl ? width - margin - font.widthOfTextAtSize(line, size) : margin; page.drawText(line, { x, y, size, font, color }); y -= gap; } y -= gap * .5; };
+  const digitSensitive = typography.script === "chinese";
+  const drawString = (text: string, options: { x: number; y: number; size: number; font: PDFFont; color: ReturnType<typeof rgb>; opacity?: number; rotate?: ReturnType<typeof degrees> }) => {
+    if (!digitSensitive || !/[0-9]/.test(text) || !/[A-Za-z]/.test(text)) { page.drawText(text, options); return; }
+    let cursor = options.x;
+    for (const run of segmentDigitRuns(text)) {
+      page.drawText(run, { ...options, x: cursor });
+      cursor += options.font.widthOfTextAtSize(run, options.size);
+    }
+  };
+  const lineFont = (text: string, main: PDFFont, mainKit: CoverageFont | null, fallback: PDFFont | null): PDFFont => {
+    if (!fallback || !mainKit || uncoveredShare(text, mainKit) === 0) return main;
+    return fallback;
+  };
+  const drawRuns = (line: string, size: number, bold: boolean, centered: boolean, color: ReturnType<typeof rgb>) => {
+    // Only reached for Arabic books, where fallbackFonts is set.
+    const fb = fallbackFonts!;
+    let mainPdf = bold ? boldFont : bodyFont;
+    let mainKit = bodyKit!;
+    let altPdf = bold ? fb.bold : fb.regular;
+    let altKit = bold ? fb.boldKit : fb.regularKit;
+    // A line the main font mostly cannot draw (an English template
+    // string in an Arabic book) is laid out in the fallback font, with
+    // the main font as its fallback instead.
+    if (uncoveredShare(line, mainKit) > .5) { [mainPdf, altPdf] = [altPdf, mainPdf]; [mainKit, altKit] = [altKit, mainKit]; }
+    const runs: { text: string; font: PDFFont }[] = [];
+    for (const char of line) {
+      const useAlt = !mainKit.hasGlyphForCodePoint(char.codePointAt(0)!);
+      const font = useAlt ? altPdf : mainPdf;
+      const last = runs[runs.length - 1];
+      if (last && last.font === font) last.text += char; else runs.push({ text: char, font });
+    }
+    const widths = runs.map((run) => run.font.widthOfTextAtSize(run.text, size));
+    const total = widths.reduce((sum, value) => sum + value, 0);
+    if (typography.rtl) {
+      let cursor = centered ? (width + total) / 2 : width - margin;
+      runs.forEach((run, index) => { cursor -= widths[index]; page.drawText(run.text, { x: cursor, y, size, font: run.font, color }); });
+    } else {
+      let cursor = centered ? (width - total) / 2 : margin;
+      runs.forEach((run, index) => { page.drawText(run.text, { x: cursor, y, size, font: run.font, color }); cursor += widths[index]; });
+    }
+  };
+  const draw = (text: string, size = 11, bold = false, gap = 16, centered = false, color = rgb(.12, .18, .27)) => {
+    const font = bold ? boldFont : bodyFont;
+    // When most of the text is outside the main font, wrap on the
+    // fallback font so line breaks match the glyphs actually drawn.
+    const wrapFont = fallbackFonts && bodyKit && uncoveredShare(text, bodyKit) > .5 ? (bold ? fallbackFonts.bold : fallbackFonts.regular) : font;
+    for (const line of wrapText(text, wrapFont, size, maxWidth)) {
+      if (y < margin + 24) addPage();
+      if (fallbackFonts && bodyKit && uncoveredShare(line, bodyKit) > 0) { drawRuns(line, size, bold, centered, color); y -= gap; continue; }
+      const x = centered ? (width - font.widthOfTextAtSize(line, size)) / 2 : typography.rtl ? width - margin - font.widthOfTextAtSize(line, size) : margin;
+      drawString(line, { x, y, size, font, color }); y -= gap;
+    }
+    y -= gap * .5;
+  };
   manuscript.sections.forEach((section, index) => {
     if (index > 0 && section.pageBreakBefore) { if (section.kind === "chapter" && !numberPages) { numberPages = true; pageNumber = 0; } addPage(); }
     if (section.kind === "cover") {
@@ -195,7 +325,21 @@ export async function renderPdf(book: Book, options: { draft?: boolean } = {}): 
         const scale = Math.max(width / coverPdfImage.width, height / coverPdfImage.height);
         const drawnWidth = coverPdfImage.width * scale, drawnHeight = coverPdfImage.height * scale;
         page.drawImage(coverPdfImage, { x: (width - drawnWidth) / 2, y: (height - drawnHeight) / 2, width: drawnWidth, height: drawnHeight });
-        if (options.draft) { const stamp = "DRAFT: NOT FOR PUBLICATION"; page.drawText(stamp, { x: (width - sans.widthOfTextAtSize(stamp, 13)) / 2, y: 724, size: 13, font: sans, color: rgb(.78, .60, .29) }); }
+        if (options.draft) {
+          // Diagonal stamp across the middle of the cover art. The old
+          // stamp sat in a straight line at the top of the page, exactly
+          // where a typeset cover puts its title, and struck through
+          // it. The middle band of a cover carries picture, not words:
+          // titles sit at the top and author names at the bottom, so a
+          // diagonal across the centre stays clear of both.
+          const stamp = "DRAFT: NOT FOR PUBLICATION";
+          const stampSize = 30;
+          const stampFont = lineFont(stamp, sans, bodyKit, fallbackFonts?.sans ?? null);
+          const stampWidth = stampFont.widthOfTextAtSize(stamp, stampSize);
+          const angle = Math.PI / 6;
+          const runX = stampWidth * Math.cos(angle), runY = stampWidth * Math.sin(angle);
+          drawString(stamp, { x: (width - runX) / 2, y: (height - runY) / 2, size: stampSize, font: stampFont, color: rgb(.78, .60, .29), opacity: .92, rotate: degrees(30) });
+        }
         return;
       }
       page.drawRectangle({ x: 0, y: 0, width, height, color: rgb(.063, .114, .208) });
@@ -203,11 +347,16 @@ export async function renderPdf(book: Book, options: { draft?: boolean } = {}): 
       page.drawCircle({ x: 222, y: 595, size: 39, borderColor: rgb(.78, .60, .29), borderWidth: 3 });
       page.drawLine({ start: { x: 257, y: 595 }, end: { x: 475, y: 595 }, thickness: 4, color: rgb(.78, .60, .29) });
       [335, 405, 475].forEach((x, i) => page.drawCircle({ x, y: 595 - i * 24, size: 7, color: rgb(.78, .60, .29) }));
-      y = 470; const titleSize = book.title.length > 28 ? 34 : 43; for (const line of wrapText(book.title.toUpperCase(), boldFont, titleSize, maxWidth)) { page.drawText(line, { x: (width - boldFont.widthOfTextAtSize(line, titleSize)) / 2, y, size: titleSize, font: boldFont, color: rgb(.97, .94, .88) }); y -= titleSize * 1.12; }
+      y = 470; const titleSize = book.title.length > 28 ? 34 : 43; for (const line of wrapText(book.title.toUpperCase(), boldFont, titleSize, maxWidth)) { const titleFont = lineFont(line, boldFont, bodyKit, fallbackFonts?.bold ?? null); drawString(line, { x: (width - titleFont.widthOfTextAtSize(line, titleSize)) / 2, y, size: titleSize, font: titleFont, color: rgb(.97, .94, .88) }); y -= titleSize * 1.12; }
       y -= 22; if (book.subtitle) draw(book.subtitle, 16, false, 22, true, rgb(.85, .80, .70));
-      page.drawText(book.authorName.toUpperCase(), { x: (width - sans.widthOfTextAtSize(book.authorName.toUpperCase(), 14)) / 2, y: 92, size: 14, font: sans, color: rgb(.78, .60, .29) });
-      if (options.draft) { const stamp = "DRAFT: NOT FOR PUBLICATION"; page.drawText(stamp, { x: (width - sans.widthOfTextAtSize(stamp, 13)) / 2, y: 724, size: 13, font: sans, color: rgb(.78, .60, .29) }); }
-      if (book.publisherCredit) page.drawText(book.publisherCredit, { x: (width - bodyFont.widthOfTextAtSize(book.publisherCredit, 9)) / 2, y: 57, size: 9, font: bodyFont, color: rgb(.72, .70, .66) });
+      const authorLine = book.authorName.toUpperCase(); const authorFont = lineFont(authorLine, sans, bodyKit, fallbackFonts?.sans ?? null);
+      drawString(authorLine, { x: (width - authorFont.widthOfTextAtSize(authorLine, 14)) / 2, y: 92, size: 14, font: authorFont, color: rgb(.78, .60, .29) });
+      // The designed cover keeps its stamp as a plain line in the empty
+      // band above the author name, the same place the DOCX cover puts
+      // it. The title and subtitle sit far above this line, so nothing
+      // overlaps.
+      if (options.draft) { const stamp = "DRAFT: NOT FOR PUBLICATION"; const stampFont = lineFont(stamp, sans, bodyKit, fallbackFonts?.sans ?? null); drawString(stamp, { x: (width - stampFont.widthOfTextAtSize(stamp, 13)) / 2, y: 140, size: 13, font: stampFont, color: rgb(.78, .60, .29) }); }
+      if (book.publisherCredit) { const creditFont = lineFont(book.publisherCredit, bodyFont, bodyKit, fallbackFonts?.regular ?? null); drawString(book.publisherCredit, { x: (width - creditFont.widthOfTextAtSize(book.publisherCredit, 9)) / 2, y: 57, size: 9, font: creditFont, color: rgb(.72, .70, .66) }); }
       return;
     }
     const centered = section.kind === "title_page" || section.kind === "part_divider";

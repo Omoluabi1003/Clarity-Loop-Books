@@ -69,7 +69,12 @@ export const SCAFFOLD_MANUSCRIPT_PATTERNS: RegExp[] = [
 export const FORBIDDEN_MANUSCRIPT_PATTERNS = [...FATAL_MANUSCRIPT_PATTERNS, ...SCAFFOLD_MANUSCRIPT_PATTERNS];
 
 export function normalizeForComparison(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  // Letters and numbers of every script survive normalization. The old
+  // pattern kept only a-z and 0-9, so a paragraph written in Arabic or
+  // Chinese normalized to an empty key, and the manuscript cleaner
+  // dropped it as a suspected duplicate: those books exported with
+  // empty chapters in both PDF and DOCX.
+  return value.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 }
 
 function isHeading(block: string): boolean {
