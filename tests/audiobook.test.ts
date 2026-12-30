@@ -14,6 +14,7 @@ import {
   wavToPcm,
 } from "../lib/audiobook";
 import { AUDIOBOOK_VOICES, audiobookFilename, getAudiobookVoice } from "../lib/audiobook-voices";
+import { generateAudiobookCodeRecord } from "../lib/audiobook-code-auth";
 import type { Book, Chapter } from "../lib/types";
 
 // ---------------------------------------------------------------------------
@@ -199,10 +200,13 @@ function bookFixture(chapters: Chapter[]): Book {
 const CLEAN_ONE = "Mara kept the lighthouse log in a steady hand, noting each ship that passed the point and the weather that followed it home.";
 const CLEAN_TWO = "In the village below, Tomas repaired nets and argued cheerfully with the harbour master about the price of rope and twine.";
 
-function audiobookRequest(book: Book, chapter: Chapter): Request {
+const DEV_ISSUE = generateAudiobookCodeRecord({ holder: "Test Author", tier: "developer" });
+process.env.CLARITY_AUDIOBOOK_CODES_JSON = JSON.stringify([DEV_ISSUE.record]);
+
+function audiobookRequest(book: Book, chapter: Chapter, code: string | null = DEV_ISSUE.code): Request {
   return new Request("http://localhost/api/audiobook", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(code ? { "x-audiobook-code": code } : {}) },
     body: JSON.stringify({ book, chapter, voice: "calm-male" }),
   });
 }
