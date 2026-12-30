@@ -18,7 +18,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
      full successful showing). Skips, timeouts and failures never set it,
      so a failed first attempt never suppresses a later showing;
    - the film is a real file served from /splash, decoded by the browser
-     at build time. Nothing is decoded from a text payload at runtime. */
+     at build time. Nothing is decoded from a text payload at runtime;
+   - the film fills the viewport (cover fit on a dynamic-viewport-sized
+     overlay). The film is chosen by orientation alone and re-chosen
+     live on rotation. On extreme aspects where cover would crop the
+     lockup's edges (very tall phones, ultrawide screens), the film is
+     contained whole over a blurred fill of its own poster frame, so
+     the medallion and the ETL credit are never cut. */
 
 const SEEN_KEY = "clarity-loop-splash-seen-v1";
 const HARD_TIMEOUT_MS = 11_000;
@@ -84,7 +90,7 @@ export function Splash() {
         setPhase("hidden");
         return;
       }
-      const query = window.matchMedia("(min-width: 768px) and (orientation: landscape)");
+      const query = window.matchMedia("(orientation: landscape)");
       setLandscape(query.matches);
       /* Timeout first, before any play attempt. */
       armTimer();
@@ -114,6 +120,21 @@ export function Splash() {
       });
     }
   }, [landscape, phase, armed]);
+
+  /* Orientation is live: rotating the device mid-showing swaps to the
+     film made for the new orientation (the play cascade replays it from
+     the top) and re-arms the timeout so the swapped film gets a full
+     window. No reload, no stuck portrait film on a landscape screen. */
+  useEffect(() => {
+    if (!armed || phase !== "showing") return;
+    const query = window.matchMedia("(orientation: landscape)");
+    const onChange = (event: MediaQueryListEvent) => {
+      setLandscape(event.matches);
+      armTimer();
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [armed, phase, armTimer]);
 
   useEffect(() => {
     if (phase !== "leaving") return;
@@ -152,6 +173,11 @@ export function Splash() {
     <div className={`splash-overlay${phase === "leaving" ? " splash-leaving" : ""}`} role="button"
       aria-label={videoFailed ? "Enter Clarity Loop" : soundOn ? "Skip intro" : "Play intro with sound"}
       onClick={handleTap}>
+      {/* Ambient fill, visible only at extreme aspects (see globals.css):
+          the film's own poster, blurred and cover-fit, behind a fully
+          contained film, so extremes fill the screen with the film's own
+          colours instead of bars or a cropped lockup. */}
+      <div className="splash-fill" aria-hidden="true" style={{ backgroundImage: `url(${poster})` }} />
       {videoFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="splash-video" src={poster} alt="Clarity Loop AI Book Studio" />

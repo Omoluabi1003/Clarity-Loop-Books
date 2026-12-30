@@ -191,8 +191,19 @@ test("the splash plays the approved films as real files and only marks seen afte
   assert.match(splash, /onEnded=\{\(\) => dismiss\(true\)\}/);
   assert.match(splash, /localStorage\.setItem\(SEEN_KEY/);
   assert.match(splash, /className="splash-video"/);
-  assert.match(css, /\.splash-video\{[^}]*object-fit:contain/);
+  /* The film fills the viewport: cover fit on a dynamic-viewport overlay,
+     orientation chosen by orientation alone and re-chosen on rotation. */
+  assert.match(splash, /matchMedia\("\(orientation: landscape\)"\)/);
+  assert.doesNotMatch(splash, /min-width: 768px\) and \(orientation/);
+  assert.match(splash, /addEventListener\("change", onChange\)/);
+  assert.match(splash, /className="splash-fill"/);
+  assert.match(css, /\.splash-video\{[^}]*object-fit:cover/);
+  assert.match(css, /\.splash-overlay\{[^}]*height:100vh;height:100svh;height:100dvh/);
   assert.match(css, /\.splash-overlay\{[^}]*background:#0b162e/);
+  /* Extreme aspects keep the whole lockup: contained film over the
+     blurred poster fill, never a cropped title or credit. */
+  assert.match(css, /@media\(orientation:portrait\) and \(max-aspect-ratio:51\/100\)\{\.splash-fill\{display:block\}\.splash-video\{object-fit:contain\}\}/);
+  assert.match(css, /@media\(orientation:landscape\) and \(min-aspect-ratio:7\/3\)\{\.splash-fill\{display:block\}\.splash-video\{object-fit:contain\}\}/);
   assert.doesNotMatch(splash, /atob|base64|TextDecoder/);
 });
 
