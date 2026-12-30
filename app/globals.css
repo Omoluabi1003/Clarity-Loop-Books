@@ -245,17 +245,6 @@ html,body{overflow-x:hidden}
 .studio-field-grid .field-half textarea{min-height:118px}
 .path-field-grid label>small,.studio-field>small{margin-top:8px;font-size:10px;line-height:1.55}
 .studio-file-drop{min-height:148px}
-.studio-file-drop .studio-file-error{color:#a33b32;font-size:10px;line-height:1.5;max-width:92%}
-.studio-manuscript-report{margin-top:18px;border:1px solid #d8cfba;border-radius:6px;background:rgba(255,253,249,.85);padding:16px 18px;text-align:left}
-.studio-manuscript-report header{display:flex;gap:10px;align-items:flex-start;color:#354256}
-.studio-manuscript-report header svg{color:var(--studio-accent);flex:none;margin-top:2px}
-.studio-manuscript-report h2{font-size:14px;margin:0}
-.studio-manuscript-report header p{font-size:11px;color:#788392;margin:2px 0 0}
-.studio-manuscript-report ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
-.studio-manuscript-report ol li{display:flex;gap:10px;align-items:baseline;font-size:12px;color:#354256}
-.studio-manuscript-report ol li span{color:#788392;font-size:10px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
-.studio-manuscript-report .manuscript-note{font-size:11px;line-height:1.55;color:#5b6572;margin:10px 0 0}
-.studio-manuscript-report .manuscript-skipped{color:#8a6d3b}
 .studio-field+.studio-field{margin-top:28px}
 .intelligence-card{margin-top:32px}
 .studio-assistance-grid{gap:14px;margin-top:4px}
@@ -2048,12 +2037,50 @@ button,input,textarea,select{font-family:inherit}
 .audiobook-unlock-button:disabled{opacity:.45;cursor:not-allowed}
 .audiobook-code .export-error{margin:11px 0 0}
 
-/* Studio doors: Cover Studio and Audiobook Studio open straight from
-   the open book's navigation, not only from inside Export. */
-.studio-door-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d6d1c6;border-radius:8px;background:white;padding:13px 18px;font-size:13px;font-weight:700;cursor:pointer;color:var(--midnight)}
-.studio-door-button:hover{border-color:var(--gold)}
-.audiobook-saved-summary{display:flex;align-items:flex-start;gap:7px;margin:16px 0 0;padding:12px 14px;border:1px solid #bcd4be;border-radius:9px;background:#eef6ee;color:#2e6b34;font-size:11px;line-height:1.55}
-.audiobook-saved-summary svg{flex:0 0 auto;margin-top:1px}
-.audiobook-delete{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:white;color:#a33d3d;font-size:11px;font-weight:700;cursor:pointer}
-.audiobook-delete:hover{border-color:#a33d3d}
-@media(max-width:760px){.studio-header{height:auto;min-height:72px;flex-wrap:wrap;row-gap:8px;padding-top:8px;padding-bottom:8px}.studio-actions{flex-wrap:wrap;justify-content:flex-end}.studio-door-button{padding:10px 12px;font-size:12px}}
+/* The Author's Well: one book's gathering place for the author's own
+   material. Phone first; every control is a full width tap target. */
+.well-shell{width:min(880px,calc(100% - 32px));margin:auto;padding:22px 0 90px}
+.well-hero{margin-top:14px}
+.well-hero h1{margin:6px 0 10px;font:500 34px Georgia,serif;color:var(--midnight)}
+.well-hero p{color:var(--slate);font-size:14px;line-height:1.65;max-width:640px}
+.well-storage-note{font-weight:700;color:var(--navy)}
+.well-attested{display:flex;align-items:center;gap:7px;color:var(--green);font-weight:700}
+.well-notice{margin:16px 0 0;padding:12px 15px;border:1px solid var(--green);border-radius:9px;background:#eef5f1;color:var(--navy);font-size:13px;font-weight:700}
+.well-error{margin:16px 0 0;padding:12px 15px;border:1px solid #c0392b;border-radius:9px;background:#fdf0ee;color:#7e1f16;font-size:13px;font-weight:700}
+.well-card{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:12px;background:white;box-shadow:0 10px 30px rgba(16,29,53,.05)}
+.well-card h2{display:flex;align-items:center;gap:8px;margin:0 0 14px;font:500 20px Georgia,serif;color:var(--midnight)}
+.well-card p{color:var(--slate);font-size:13px;line-height:1.6}
+.well-check{display:flex;gap:10px;align-items:flex-start;margin:14px 0 16px;font-size:14px;font-weight:700;color:var(--navy);line-height:1.5}
+.well-check input{width:20px;height:20px;margin-top:1px;accent-color:var(--midnight);flex:none}
+.well-field{display:grid;gap:6px;margin-bottom:13px}
+.well-field span,.well-append label span{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.well-field input,.well-field textarea,.well-rename input,.well-append select{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:white;color:#303947;font-size:14px;font-family:inherit}
+.well-field textarea{line-height:1.55;resize:vertical}
+.well-hidden-input{display:none}
+.well-add-row{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.well-add-row>div{border-top:2px solid var(--gold-light);padding-top:12px}
+.well-add-row strong{color:var(--navy);font-size:14px}
+.well-list-section{margin-top:26px}
+.well-list-section>h2{font:500 22px Georgia,serif;color:var(--midnight)}
+.well-list{display:grid;gap:0}
+.well-item header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.well-item-type{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
+.well-item-meta{font-size:12px;color:var(--muted)}
+.well-item h3{margin:9px 0 4px;font-size:17px;color:var(--midnight)}
+.well-item-file,.well-item-note{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.well-item-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.well-delete-confirm{display:inline-flex;align-items:center;gap:6px;padding:13px 18px;border:1px solid #c0392b;border-radius:8px;background:#c0392b;color:white;font-size:13px;font-weight:700;cursor:pointer}
+.well-item-body{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.well-item-body pre{white-space:pre-wrap;word-break:break-word;font:13px/1.65 Georgia,serif;color:var(--slate);margin:0;max-height:340px;overflow:auto}
+.well-item-body img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.well-item-body audio{width:100%}
+.well-append{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.well-append label{display:grid;gap:6px;flex:1 1 220px}
+.well-rename{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.well-rename input{flex:1 1 180px}
+.well-empty p{margin:0}
+@media (max-width:700px){
+  .well-add-row{grid-template-columns:1fr}
+  .well-append .primary-button{width:100%}
+  .well-item-actions .secondary-button{flex:1 1 auto}
+}
