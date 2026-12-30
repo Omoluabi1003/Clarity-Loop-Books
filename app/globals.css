@@ -2036,6 +2036,22 @@ button,input,textarea,select{font-family:inherit}
 .audiobook-unlock-button{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border:1px solid var(--midnight);border-radius:7px;background:var(--midnight);color:white;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
 .audiobook-unlock-button:disabled{opacity:.45;cursor:not-allowed}
 .audiobook-code .export-error{margin:11px 0 0}
+.vault-panel-wrap{width:100%;max-width:1240px;margin:0 auto;padding:20px 28px 0}
+.vault-panel{border:1px solid #e4dfd4;border-radius:14px;background:#fffdf8;padding:18px 20px;color:#303947}
+.vault-panel-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+.vault-panel-icon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--midnight);color:var(--gold);flex:none}
+.vault-panel h2{margin:0;font-size:17px;color:#0b162e}
+.vault-panel-sub{margin:2px 0 0;color:#737b86;font-size:12.5px}
+.vault-panel p{margin:6px 0;line-height:1.55;font-size:14px}
+.vault-panel-state{font-weight:700;color:#0b162e}
+.vault-panel-failed{color:#9c2b2b}
+.vault-panel-actions{margin-top:10px}
+.vault-restore-banner{width:100%;margin:0 0 14px;padding:16px 20px;border:1px solid rgba(224,185,104,.65);border-radius:14px;background:#fff8e8;color:#303947;display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.vault-restore-banner p{margin:6px 0 0;line-height:1.55;font-size:14px}
+.vault-restore-actions{display:flex;gap:10px;flex:none;flex-wrap:wrap}
+@media (max-width:760px){
+  .vault-panel-wrap{padding:16px 14px 0}
+  .vault-restore-banner{flex-direction:column;margin-top:14px}
 
 /* The Author's Well: one book's gathering place for the author's own
    material. Phone first; every control is a full width tap target. */
