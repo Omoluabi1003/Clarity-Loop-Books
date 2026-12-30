@@ -13,7 +13,7 @@ interface Props {
 }
 
 const offers = [
-  { icon: Headphones, name: "Audiobook studio", detail: "Narration-ready script + production", price: "From $149" },
+  { icon: Headphones, name: "Audiobook studio", detail: "Narration-ready script + production", price: "$299 per book" },
   { icon: Languages, name: "Book translation", detail: "Localized edition with tone review", price: "From $99" },
   { icon: MonitorSmartphone, name: "Author website", detail: "Profile, book page, and email capture", price: "From $129" },
   { icon: Megaphone, name: "Marketing kit", detail: "Launch emails, social assets, and pitches", price: "From $79" },
