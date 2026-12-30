@@ -194,6 +194,11 @@ export interface ExportJob {
   fileUrl: string;
   errorMessage: string;
   createdAt: string;
+  /** True when the downloaded file was a stamped draft. Draft
+      downloads are real exports and count in the workspace totals
+      (audit item L6); the flag keeps the record honest about which
+      kind of file it was. */
+  draft?: boolean;
 }
 
 export interface BetaFeedback {
@@ -320,9 +325,11 @@ export interface UploadedManuscript {
 export interface BookForm {
   projectType?: ProjectType;
   sourceText?: string;
-  sourceUrl?: string;
-  /** Set when the author starts from an uploaded manuscript. */
+  /** Set only on the Upload Manuscript path, after the file was read in the
+   * browser. Never sent to the blueprint endpoint; BookStudio builds the
+   * book's chapters from it locally. */
   uploadedManuscript?: UploadedManuscript;
+  sourceUrl?: string;
   /** Language the book is written in: one of the codes in lib/book-language.ts. Defaults to English. */
   language?: string;
   title: string;

@@ -11,7 +11,7 @@ import {
   Upload,
 } from "@/lib/icons";
 import type { Book, BookTemplate, CreationPathId } from "@/lib/types";
-import { visibleBooks as getVisibleBooks } from "@/lib/persistence";
+import { countExports, visibleBooks as getVisibleBooks } from "@/lib/persistence";
 import { BookCard } from "./BookCard";
 import { ManuscriptProgress } from "./ManuscriptProgress";
 import { TemplateSelector } from "./TemplateSelector";
@@ -37,6 +37,7 @@ interface Props {
   books: Book[];
   searchQuery?: string;
   onOpen: (book: Book, view: "blueprint" | "chapters") => void;
+  onOpenExport?: (book: Book) => void;
   onCreate: (template?: BookTemplate) => void;
   onDelete: (book: Book) => void;
   onCreatePath: (path: CreationPathId) => void;
@@ -51,6 +52,7 @@ export function AuthorWorkspace({
   books,
   searchQuery = "",
   onOpen,
+  onOpenExport,
   onCreate,
   onDelete,
   onCreatePath,
@@ -82,7 +84,7 @@ export function AuthorWorkspace({
     0,
   );
   const totalWords = visibleBooks.reduce((total, book) => total + book.actualWords, 0);
-  const totalExports = visibleBooks.reduce((total, book) => total + (book.exportHistory?.length ?? 0), 0);
+  const totalExports = countExports(visibleBooks);
   const stats = [
     { label: "Books", value: visibleBooks.length, icon: BookMarked },
     { label: "Chapters drafted", value: chaptersDrafted, icon: Layers },
@@ -223,7 +225,12 @@ export function AuthorWorkspace({
       </section>
 
       <CreationPathSelector onSelect={onCreatePath} />
-      <StudioDirectory onOpenAuthorSuccess={() => onAuthorSuccess(current)} />
+      <StudioDirectory
+        onOpenAuthorSuccess={() => onAuthorSuccess(current)}
+        onOpenChapters={() => (current ? onOpen(current, "chapters") : onCreate())}
+        onOpenExport={onOpenExport ? () => (current ? onOpenExport(current) : onCreate()) : undefined}
+        onCreatePath={onCreatePath}
+      />
       <div className="ws-templates">
         <TemplateSelector onSelect={onCreate} />
       </div>

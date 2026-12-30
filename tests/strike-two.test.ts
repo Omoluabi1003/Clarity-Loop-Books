@@ -12,6 +12,7 @@ import type { Book, BookForm, Chapter } from "../lib/types";
 import { POST as exportPOST } from "../app/api/export/route";
 import { POST as feedbackPOST } from "../app/api/feedback/route";
 import { layoutCoverTitle } from "../lib/cover-layout";
+import { getFeedbackLog } from "../lib/feedback-log";
 
 function chapterWith(book: Book, number: number, content: string, targetWordCount = 100): Chapter {
   const base = structuredClone(book.chapters[0]);
@@ -117,13 +118,15 @@ test("market intelligence: XLSX uploads are refused honestly instead of accepted
   await assert.rejects(processSalesUpload(file), /CSV/);
 });
 
-test("feedback route: without a configured webhook it reports not delivered", async () => {
+test("feedback route: feedback is stored in the team log even without a webhook", async () => {
   delete process.env.FEEDBACK_WEBHOOK_URL;
   const request = new Request("http://localhost/api/feedback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "bug", severity: "low", message: "The export button did nothing on my phone.", bookTitle: "Test Book" }) });
   const response = await feedbackPOST(request);
   assert.equal(response.status, 200);
-  const body = await response.json() as { delivered: boolean };
-  assert.equal(body.delivered, false);
+  const body = await response.json() as { delivered: boolean; channel?: string };
+  assert.equal(body.delivered, true);
+  assert.equal(body.channel, "team_log");
+  assert.ok(getFeedbackLog().some((entry) => entry.message.includes("export button did nothing")));
 });
 
 test("cover layout: the sample title is never crushed into one word per line", () => {
