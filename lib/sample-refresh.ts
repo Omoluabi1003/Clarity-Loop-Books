@@ -23,6 +23,15 @@ import type { Book } from "./types";
  * author's own upload, their own composed cover - is the author's work
  * and is never touched.
  *
+ * The fourth generation is the seed as it shipped with the owner's
+ * chosen cover art in place (V4_SAMPLE_COVER) and chapters 2 to 8 still
+ * empty shells. Its writing is again the second generation's, so the
+ * cover is what marks it. It refreshes to the current seed so the book
+ * gains its written-out manuscript: every chapter carries real sample
+ * prose, the way a book in progress actually reads. A library already
+ * holding the current seed's writing is current by definition and is
+ * never churned.
+ *
  * "Untouched" is decided by the writing itself: the book's title,
  * subtitle and author name, and every chapter's number, title and text
  * must match a shipped seed exactly (LEGACY_SAMPLE_SIGNATURE or
@@ -176,6 +185,37 @@ export const V3_SAMPLE_COVER = {
   coverImageUrl: "/cover-art/clarity-loop-cover.jpg",
 } as const;
 
+/* The fourth shipped generation: the seed with the owner's chosen
+   cover art (the river loop) in place and chapters 2 to 8 still empty.
+   Its writing is the second generation's writing; this cover pair is
+   the exact state that generation shipped. */
+export const V4_SAMPLE_COVER = {
+  coverArtUrl: "/cover-art/the-river-loop.jpg",
+  coverImageUrl: "/cover-art/clarity-loop-cover-v2.jpg",
+} as const;
+
+/* The current seed's own writing, drawn from the seed itself: a stored
+   book whose words already match it IS the current sample (or the
+   author's own development of it) and is never refreshed. */
+function currentSeedSignature(): SampleSignature {
+  const seed = sampleBooks[0];
+  return {
+    id: seed.id,
+    title: seed.title,
+    subtitle: seed.subtitle,
+    authorName: seed.authorName,
+    chapters: seed.chapters.map((chapter) => ({
+      chapterNumber: chapter.chapterNumber,
+      title: chapter.title,
+      content: chapter.content,
+    })),
+  };
+}
+
+export function isCurrentSeedSample(book: Book): boolean {
+  return matchesSampleSignature(book, currentSeedSignature());
+}
+
 export function isUntouchedLegacySample(book: Book): boolean {
   return matchesSampleSignature(book, LEGACY_SAMPLE_SIGNATURE);
 }
@@ -193,6 +233,15 @@ export function isUntouchedV3Sample(book: Book): boolean {
     && book.coverImageUrl === V3_SAMPLE_COVER.coverImageUrl;
 }
 
+/* A book from the fourth shipped generation, untouched: the second
+   generation's writing (chapters 2 to 8 still empty), still wearing
+   the owner's chosen cover art exactly as that generation shipped. */
+export function isUntouchedV4Sample(book: Book): boolean {
+  return isUntouchedV2Sample(book)
+    && book.coverArtUrl === V4_SAMPLE_COVER.coverArtUrl
+    && book.coverImageUrl === V4_SAMPLE_COVER.coverImageUrl;
+}
+
 /* Return the library with an untouched earlier sample (any shipped
    generation) replaced by the current seed. When there is nothing safe to refresh, the SAME array
    is returned, so callers can rely on reference equality for "no
@@ -208,18 +257,18 @@ export function refreshStudioSample(books: Book[]): Book[] {
     next[index] = structuredClone(sampleBooks[0]);
     return next;
   }
+  // A book already carrying the current seed's writing IS the current
+  // sample: nothing to refresh, and the same array goes back so no
+  // save is triggered.
+  if (isCurrentSeedSample(stored)) return books;
   if (!isUntouchedV2Sample(stored)) return books;
-  const current = sampleBooks[0];
-  // A book that already carries the current cover IS the current seed:
-  // nothing to refresh, and the same array goes back so no save is
-  // triggered.
-  if (stored.coverImageUrl === current.coverImageUrl && stored.coverArtUrl === current.coverArtUrl) return books;
   // Refresh only from a known shipped cover state: no cover at all
-  // (the second generation) or the third generation's shipped cover.
-  // Any other cover is the author's own work on the book - an upload,
-  // a composed cover of their own - and is never touched.
+  // (the second generation), the third generation's shipped cover, or
+  // the fourth generation's shipped cover. Any other cover is the
+  // author's own work on the book - an upload, a composed cover of
+  // their own - and is never touched.
   const noCover = stored.coverImageUrl == null && stored.coverArtUrl == null;
-  if (!noCover && !isUntouchedV3Sample(stored)) return books;
+  if (!noCover && !isUntouchedV3Sample(stored) && !isUntouchedV4Sample(stored)) return books;
   const next = books.slice();
   next[index] = structuredClone(sampleBooks[0]);
   return next;
