@@ -4,6 +4,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { AlertTriangle, BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserRound, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calculateBookBudget, recalculateBook } from "@/lib/book-budget";
+import { buildUploadedChapters } from "@/lib/manuscript-intake";
 import { deleteBookFromState, loadStudioState, restoreBackupState, saveStudioState, type StudioSaveResult } from "@/lib/persistence";
 import { generateCoverPrompt } from "@/lib/ai";
 import { fetchCodeSession, isPaidTierSession, signOutOfCodeSession, type CodeSession } from "@/lib/code-session";
@@ -189,7 +190,7 @@ export function BookStudio() {
   // React commit state and side effects at different times, which is what
   // made the tree and editor status labels lag the true status after an
   // AI insert (audit section 7).
-  const updateBook = (next: Book): StudioSaveResult | undefined => {
+  const updateBook = (next: Book) => {
     const recalculated = recalculateBook({ ...next, updatedAt: new Date().toISOString() });
     const updated = booksRef.current.map((book) => book.id === next.id ? recalculated : book);
     booksRef.current = updated;
@@ -197,12 +198,7 @@ export function BookStudio() {
     if (storageReady.current) {
       const result = persistState(updated, feedbackRef.current);
       if (result.ok) setLastSaved("Saved just now");
-      // The save result travels back to the caller so a screen that
-      // promises something ("your cover is set") can check the promise
-      // actually landed instead of saying so unconditionally.
-      return result;
     }
-    return undefined;
   };
   const renameBook = (book: Book, title: string) => { updateBook({ ...book, title }); setToast("Book renamed."); window.setTimeout(() => setToast(""), 2500); };
   const duplicateBook = (book: Book) => guardNewBook(() => {
@@ -232,20 +228,32 @@ export function BookStudio() {
   };
   const createBook = async (form: BookForm) => {
     if (atFreeBookLimit) { setWizardOpen(false); openSignIn("The free studio holds one book. Sign in with your code to start another book. Your books stay right here either way."); return; }
-    const response = await fetch("/api/blueprint", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+    // An uploaded manuscript was read in the wizard. Its full text is never
+    // sent to the blueprint endpoint, which caps request bodies well below
+    // a real manuscript; the blueprint still supplies the book DNA and the
+    // identity report, and the book's chapters are built locally from the
+    // author's own words below.
+    const uploaded = form.uploadedManuscript;
+    const blueprintForm: BookForm = uploaded
+      ? { ...form, uploadedManuscript: undefined, sourceText: `Uploaded manuscript: ${uploaded.fileName} (${uploaded.wordCount.toLocaleString()} words in ${uploaded.chapters.length} chapter${uploaded.chapters.length === 1 ? "" : "s"})` }
+      : form;
+    const response = await fetch("/api/blueprint", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(blueprintForm) });
     if (!response.ok) throw new Error("Blueprint failed");
     const data = await response.json();
     const budget = calculateBookBudget(form);
     const id = `book-${Date.now()}`;
     const now = new Date().toISOString();
+    const chapters = uploaded
+      ? buildUploadedChapters(uploaded, id, budget.wordsPerPage)
+      : data.chapters.map((chapter: Book["chapters"][number]) => ({ ...chapter, bookId: id }));
     const base: Book = {
       id, projectType: form.projectType || "idea", originalManuscript: form.sourceText || undefined, language: form.language || "en", title: form.title, subtitle: form.subtitle || "", authorName: form.authorName, authorBio: form.authorBio, synopsis: form.synopsis || "",
       authorEmail: form.authorEmail, authorWebsite: form.authorWebsite, publisherCredit: form.publisherCredit,
       idea: form.idea, genre: form.genre, targetAudience: form.targetAudience, tone: form.tone, writingStyle: form.writingStyle,
-      chapterCount: budget.chapterCount, targetPageCount: budget.targetPages, wordsPerPage: budget.wordsPerPage,
-      targetWords: budget.targetWords, averageWordsPerChapter: budget.averageWordsPerChapter, actualWords: 0, actualEstimatedPages: 0, qualityScore: 100, exportHistory: [],
+      chapterCount: uploaded ? uploaded.chapters.length : budget.chapterCount, targetPageCount: budget.targetPages, wordsPerPage: budget.wordsPerPage,
+      targetWords: budget.targetWords, averageWordsPerChapter: budget.averageWordsPerChapter, actualWords: uploaded ? uploaded.wordCount : 0, actualEstimatedPages: uploaded ? Math.max(1, Math.ceil(uploaded.wordCount / budget.wordsPerPage)) : 0, qualityScore: 100, exportHistory: [],
       chapterSizePreference: form.chapterSizePreference, aiAssistanceLevel: form.aiAssistanceLevel, status: "blueprint", progress: 0,
-      updatedAt: now, createdAt: now, color: "gold", coverDirection: form.coverDirection, coverPrompt: "", useDesignedCover: true, exportCoverWithBook: true, chapters: data.chapters.map((chapter: Book["chapters"][number]) => ({ ...chapter, bookId: id })),
+      updatedAt: now, createdAt: now, color: "gold", coverDirection: form.coverDirection, coverPrompt: "", useDesignedCover: true, exportCoverWithBook: true, chapters,
       bookDna: data.bookDna, confirmedCreativeIntent: form.confirmedCreativeIntent, creativeIntentReport: data.creativeIntentReport, genreAlignmentScore: data.genreAlignmentScore, genreWarnings: data.genreWarnings || [],
       versionHistory: [now],
     };
