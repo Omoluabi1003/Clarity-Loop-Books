@@ -101,8 +101,6 @@ export interface BookDNA {
   openingStyleOptions?: OpeningStyle[];
   uniqueCreativeInstructions?: string[];
   confirmedCreativeIntent?: ConfirmedCreativeIntent;
-  /** Set on the Upload Manuscript path: the manuscript as read in the browser. */
-  uploadedManuscript?: UploadedManuscript;
 }
 
 export interface ChapterGenerationContext {
@@ -245,6 +243,10 @@ export interface Book {
   subtitle: string;
   authorName: string;
   authorBio: string;
+  /** The author's own synopsis for the finished book. Absent or empty
+      means the finished book fills the Synopsis page from the book's own
+      publishing details instead (see resolveBookSynopsis). */
+  synopsis?: string;
   authorEmail?: string;
   authorWebsite?: string;
   publisherCredit?: string;
@@ -295,19 +297,16 @@ export interface Book {
   wellAttestation?: WellAttestation | null;
 }
 
-/** One chapter of an uploaded manuscript, split on its own headings.
-   Restored: these records were defined for the Upload Manuscript intake
-   (PR #92) and lost from this file when a later merge brought an older
-   copy of it. lib/manuscript-intake.ts and the New Book wizard both
-   import them. */
+/** One chapter split out of an uploaded manuscript by lib/manuscript-intake. */
 export interface UploadedManuscriptChapter {
   title: string;
   content: string;
 }
 
-/** A manuscript the author uploaded, read in the browser: the file name,
-   its format, the full text preserved as written, and the chapters split
-   from it, with the plain structure report (notices and skipped scraps). */
+/** A manuscript file the author uploaded, read by lib/manuscript-intake:
+    the preserved text, the chapters split from it, and the plain report of
+    what was found. These definitions are the ones the intake code and the
+    New Book wizard already import; they were missing from this file. */
 export interface UploadedManuscript {
   fileName: string;
   format: "txt" | "md" | "docx";
@@ -322,12 +321,16 @@ export interface BookForm {
   projectType?: ProjectType;
   sourceText?: string;
   sourceUrl?: string;
+  /** Set when the author starts from an uploaded manuscript. */
+  uploadedManuscript?: UploadedManuscript;
   /** Language the book is written in: one of the codes in lib/book-language.ts. Defaults to English. */
   language?: string;
   title: string;
   subtitle: string;
   authorName: string;
   authorBio: string;
+  /** Optional, like the Book field: the author's own synopsis. */
+  synopsis?: string;
   authorEmail: string;
   authorWebsite: string;
   publisherCredit: string;
@@ -344,8 +347,6 @@ export interface BookForm {
   aiAssistanceLevel: AIAssistanceLevel;
   coverDirection: string;
   confirmedCreativeIntent?: ConfirmedCreativeIntent;
-  /** Set on the Upload Manuscript path: the manuscript as read in the browser. */
-  uploadedManuscript?: UploadedManuscript;
 }
 
 export interface BookTemplate {
