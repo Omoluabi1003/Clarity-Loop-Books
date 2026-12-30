@@ -125,6 +125,15 @@ export function aiCardPreview(content: string, maxLength = 300): string {
   return text.length > maxLength ? `${text.slice(0, maxLength).trimEnd()}...` : text;
 }
 
+/** The full text of a generated draft, paragraph by paragraph, with no
+    truncation. Suggestion cards render this so the author can read the
+    whole draft before pressing Insert or Discard. */
+export function aiCardParagraphs(content: string): string[] {
+  return contentParagraphs(content)
+    .map((paragraph) => paragraph.replace(/^#{1,6}\s+/, "").replace(/\s*\n\s*/g, " ").trim())
+    .filter(Boolean);
+}
+
 /* ------------------------------------------------------------------ */
 /* Plain-language quality explanations (Checks tab and AI cards).      */
 /* ------------------------------------------------------------------ */

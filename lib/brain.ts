@@ -221,18 +221,22 @@ function chapterTokenBudget(chapter: Chapter): number {
   return Math.min(16_384, Math.max(2048, Math.ceil(chapter.targetWordCount * 2)));
 }
 
+export type BrainChapterStage = "drafting" | "checking" | "revising";
+
 export async function generateBrainChapter(
   book: Book,
   chapter: Chapter,
-  options: { generate?: BrainGenerateFn; extraInstruction?: string } = {},
+  options: { generate?: BrainGenerateFn; extraInstruction?: string; onStage?: (stage: BrainChapterStage) => void } = {},
 ): Promise<BrainChapterResult | null> {
   const generate = options.generate ?? generateText;
   const basePrompt = buildChapterPrompt(book, chapter);
   const prompt = options.extraInstruction ? `${basePrompt}\n\nADDITIONAL INSTRUCTION\n${options.extraInstruction}` : basePrompt;
+  options.onStage?.("drafting");
   const first = await generate(prompt, { maxOutputTokens: chapterTokenBudget(chapter) });
   if (!first) return null;
 
   const withContent = (content: string) => book.chapters.map((item) => (item.id === chapter.id ? { ...item, content } : item));
+  options.onStage?.("checking");
   let analysis = analyzeChapterQuality({ ...chapter, content: first.text }, withContent(first.text));
   const underdeveloped = analysis.flags.includes("underdeveloped") || (chapter.targetWordCount > 0 && countWords(analysis.content) < chapter.targetWordCount * CHAPTER_GENERATION_THRESHOLD);
   if (!hasBlockingQualityFlag(analysis.flags) && !underdeveloped) {
@@ -252,8 +256,10 @@ Failed draft, for reference only, do not copy its repeated or flagged passages:
 <FAILED_DRAFT>
 ${analysis.content.slice(0, 12_000)}
 </FAILED_DRAFT>`;
+  options.onStage?.("revising");
   const second = await generate(revisionPrompt, { maxOutputTokens: chapterTokenBudget(chapter) });
   if (!second) return { content: analysis.content, model: first.model, revised: false, qualityFlags: analysis.flags };
+  options.onStage?.("checking");
   analysis = analyzeChapterQuality({ ...chapter, content: second.text }, withContent(second.text));
   return { content: analysis.content, model: second.model, revised: true, qualityFlags: analysis.flags };
 }
