@@ -22,6 +22,7 @@ import { DeleteDraftModal } from "./DeleteDraftModal";
 import { AuthDialog } from "./AuthDialog";
 import { AuthorSuccessHub } from "./AuthorSuccessHub";
 import { AuthorsWell } from "./AuthorsWell";
+import { StudioDoorModal, type StudioDoor } from "./StudioDoorModal";
 import { LanguageSelector } from "./i18n/I18nProvider";
 
 type View = "workspace" | "blueprint" | "chapters" | "author_success" | "well";
@@ -64,6 +65,7 @@ export function BookStudio() {
   const [selectedTemplate, setSelectedTemplate] = useState<BookTemplate | null>(null);
   const [creationPath, setCreationPath] = useState<CreationPathId>("start_from_idea");
   const [exportOpen, setExportOpen] = useState(false);
+  const [studioDoor, setStudioDoor] = useState<StudioDoor | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [bookQuery, setBookQuery] = useState("");
   const [lastSaved, setLastSaved] = useState("Not saved yet");
@@ -271,6 +273,18 @@ export function BookStudio() {
     setToast("You have signed out. Your books stay on this device.");
     window.setTimeout(() => setToast(""), 3500);
   };
+  /* A finished translation joins the shelf as its own book. It is not
+     held to the free book limit: the translation code is the paid unlock,
+     and refusing the copy here would strand work the author already
+     paid to create. */
+  const addBook = (book: Book) => {
+    const next = [book, ...booksRef.current];
+    booksRef.current = next;
+    setBooks(next);
+    saveNow(next);
+    setToast(`"${book.title}" is on your shelf.`);
+    window.setTimeout(() => setToast(""), 5000);
+  };
   const loadFailureNotice = loadFailure && <div className="modal-backdrop"><section className="delete-draft-modal storage-notice-modal" role="alertdialog" aria-modal="true" aria-labelledby="load-failure-title">
     <span className="delete-warning-icon"><AlertTriangle size={22} /></span>
     <p className="eyebrow">YOUR SAVED BOOKS</p>
@@ -287,8 +301,8 @@ export function BookStudio() {
 
   if (activeBook && view === "author_success") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorSuccessHub book={activeBook} onBack={goWorkspace} onSave={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
   if (activeBook && view === "well") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorsWell book={activeBook} onBack={goWorkspace} onChange={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
-  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} onWell={() => setView("well")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
-  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} onWell={() => setView("well")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} onWell={() => setView("well")} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} onOpenTranslation={() => setStudioDoor("translation")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} onAddBook={addBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} onAddBook={addBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} onWell={() => setView("well")} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} onOpenTranslation={() => setStudioDoor("translation")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} onAddBook={addBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} onAddBook={addBook} />}</div>{signInDialog}</div>;
   const visibleCount = books.filter((book) => !book.deletedAt && !book.archivedAt && book.status !== "deleted").length;
   const scrollToBooks = () => { setMobileMenu(false); document.getElementById("books")?.scrollIntoView({ behavior: "smooth" }); };
   const openHelp = () => { setMobileMenu(false); const launcher = document.querySelector<HTMLButtonElement>(".feedback-launcher"); if (launcher) launcher.click(); else document.querySelector<HTMLElement>(".feedback-panel")?.focus(); };

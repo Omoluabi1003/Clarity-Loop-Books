@@ -6,10 +6,11 @@ import { resolveBookSynopsis } from "@/lib/manuscript";
 import { analyzeBookOriginality } from "@/lib/originality";
 import { AudiobookStudio } from "./AudiobookStudio";
 import { CoverStudio } from "./CoverStudio";
+import { TranslationStudio } from "./TranslationStudio";
 import { FinishedBookPreview } from "./FinishedBookPreview";
 import type { Book, ExportFormat } from "@/lib/types";
 
-export function ExportCenter({ book, onClose, onExported, onUpdateBook }: { book: Book; onClose: () => void; onExported?: (format: ExportFormat) => void; onUpdateBook?: (book: Book) => void }) {
+export function ExportCenter({ book, onClose, onExported, onUpdateBook, onAddBook }: { book: Book; onClose: () => void; onExported?: (format: ExportFormat) => void; onUpdateBook?: (book: Book) => void; onAddBook?: (book: Book) => void }) {
   const [working, setWorking] = useState<string | null>(null); const [error, setError] = useState("");
   const readiness = getPublishingReadiness(book); const blocked = readiness.exportReadinessStatus === "blocked";
   const originality = useMemo(() => analyzeBookOriginality(book), [book]);
@@ -46,6 +47,7 @@ export function ExportCenter({ book, onClose, onExported, onUpdateBook }: { book
     {blocked && <p className="export-error"><AlertTriangle size={16} /> The publishing checks above are not passed yet, so the publish-ready files are paused. You can still export a stamped draft at any time.</p>}{error && <p className="export-error" role="alert"><AlertTriangle size={16} /> {error}</p>}
     <CoverStudio book={book} onUpdateBook={onUpdateBook} />
     <AudiobookStudio book={book} />
+    <TranslationStudio book={book} onAddBook={onAddBook} />
     <h3 className="export-group-title">The finished book</h3>
     {missingFrontMatter.length > 0 && <div className="finished-download-warning"><p><AlertTriangle size={15} /> {missingFrontMatter.map((piece) => piece.id === "synopsis" ? "This book has no synopsis yet, so the finished book will download without a Synopsis page." : "This book has no About the Author page yet, so the finished book will download without it.").join(" ")}</p>{onUpdateBook && <div>{missingFrontMatter.map((piece) => <button key={piece.id} type="button" className="finished-fix-button" onClick={() => { openEditor(piece.id as "synopsis" | "author_bio"); document.querySelector(".finished-check-card")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><Pencil size={12} /> Add the {piece.id === "synopsis" ? "synopsis" : "About the Author"} first</button>)}</div>}<p className="finished-download-note">You can still download now if you choose. The file will carry what the book has today.</p></div>}
     <div className="export-options"><button disabled={publishBlocked || Boolean(working)} onClick={() => download("pdf")}><span>{working === "pdf" ? <LoaderCircle className="spin" /> : <PdfFile />}</span><strong>Download the finished book (PDF)</strong><small>The proper book, ready to share or print: your cover first, then title page, copyright, synopsis, about the author, contents, parts and chapters, with page numbers from the first chapter.</small><em>{readiness.pdfReady && originality.clean ? "Download the PDF" : "Not ready"} <Download size={14} /></em></button><button disabled={publishBlocked || Boolean(working)} onClick={() => download("docx")}><span>{working === "docx" ? <LoaderCircle className="spin" /> : <DocxFile />}</span><strong>Download the finished book (DOCX)</strong><small>The same finished book as an editable Word file: cover, front matter, contents, parts and chapters. No footer page numbers yet.</small><em>{readiness.docxReady && originality.clean ? "Download the DOCX" : "Not ready"} <Download size={14} /></em></button></div>
