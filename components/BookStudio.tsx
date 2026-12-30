@@ -8,6 +8,7 @@ import { deleteBookFromState, loadStudioState, restoreBackupState, saveStudioSta
 import { generateCoverPrompt } from "@/lib/ai";
 import { fetchCodeSession, isPaidTierSession, signOutOfCodeSession, type CodeSession } from "@/lib/code-session";
 import { sampleBooks } from "@/lib/templates";
+import { refreshStudioSample } from "@/lib/sample-refresh";
 import { getGenreProfile } from "@/lib/genre-intelligence";
 import type { BetaFeedback, Book, BookForm, BookTemplate, CreationPathId, ExportFormat } from "@/lib/types";
 import { AuthorWorkspace } from "./AuthorWorkspace";
@@ -97,7 +98,14 @@ export function BookStudio() {
     const timer = window.setTimeout(() => {
       const loaded = loadStudioState(localStorage);
       if (loaded.status === "loaded") {
-        setBooks(loaded.books.map(hydrateBook));
+        // Safe sample refresh: a stored library still holding the old
+        // sample book in its untouched seeded state receives the current
+        // sample; anything an author has edited is never touched (see
+        // lib/sample-refresh.ts). The refresh runs BEFORE hydration so
+        // the replacement seed is hydrated like any other book, and the
+        // refreshed library is written back by the normal autosave, so
+        // the swap happens exactly once.
+        setBooks(refreshStudioSample(loaded.books).map(hydrateBook));
         setFeedback(loaded.feedback);
         storageReady.current = true;
       } else if (loaded.status === "failed") {
@@ -133,7 +141,7 @@ export function BookStudio() {
   const restoreFromBackup = () => {
     const restored = restoreBackupState(localStorage);
     if (restored) {
-      const hydrated = restored.books.map(hydrateBook);
+      const hydrated = refreshStudioSample(restored.books).map(hydrateBook);
       booksRef.current = hydrated;
       feedbackRef.current = restored.feedback;
       setBooks(hydrated);
