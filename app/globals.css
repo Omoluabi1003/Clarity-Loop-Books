@@ -1513,7 +1513,7 @@ button,input,textarea,select{font-family:inherit}
 .cover-sample.has-art strong,.cover-sample.has-art small,.cover-sample.has-art em,.cover-sample.has-art .cover-sample-subtitle{text-shadow:0 1px 8px rgba(7,17,31,.55)}
 .cover-sample .cover-sample-subtitle{font:italic 500 9px/1.3 Georgia,serif;color:#e6dcc4}
 .cover-gallery-use{margin:0 0 10px;font-size:13px;color:#4a5468}
-.cover-gallery-use .cover-text-button{font-weight:700}
+.cover-use-gallery-btn{display:block;width:100%;min-height:48px;margin:0 0 12px;padding:12px 14px;border:1.5px solid #b3852f;border-radius:8px;background:#fffdf8;color:#26344a;font-size:13.5px;font-weight:700;cursor:pointer}
 .cover-generate-row{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .cover-scene-label{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8a6a25}
 .cover-generate-row textarea{border:1px solid #cfc5b4;border-radius:8px;padding:10px 12px;font:400 13px/1.5 inherit;background:#fffdf8;color:#26344a;resize:vertical}

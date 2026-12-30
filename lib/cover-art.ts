@@ -1,18 +1,31 @@
 // Server-only cover art generation. Imported only by app/api/cover-art,
-// never by client components. Reads GEMINI_API_KEY from the server
-// environment, the same key the writing brain uses, and calls the Gemini
-// image models. Returns null on any total failure (no key, quota, network,
-// error status, no image in the reply) so the route can answer honestly
-// that cover art is not available yet instead of inventing artwork.
+// never by client components.
+//
+// First choice is the free route: Cloudflare Workers AI running the
+// FLUX.1 schnell image model, which every Cloudflare account, free plan
+// included, can call against a daily free pool of Neurons that resets at
+// 00:00 UTC. It reads CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN
+// from the server environment. When Cloudflare is not configured, or
+// its free pool is used up for the day, the Gemini image models are
+// tried next on GEMINI_API_KEY, the same key the writing brain uses
+// (note: Gemini image generation has no free tier, so that path only
+// answers on a paid Gemini plan). Returns null on any total failure
+// (nothing configured, quota, network, error status, no image in the
+// reply) so the route can answer honestly that cover art is not
+// available yet instead of inventing artwork.
 
 import { COVER_ART_MODELS, COVER_CANDIDATE_LIMIT } from "./cover-prompt";
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4/accounts";
+export const CLOUDFLARE_COVER_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const DEFAULT_TIMEOUT_MS = 90_000;
 
 export interface CoverArtOptions {
   fetchFn?: typeof fetch;
   apiKey?: string;
+  cloudflareAccountId?: string;
+  cloudflareApiToken?: string;
   timeoutMs?: number;
   candidates?: number;
 }
@@ -24,7 +37,56 @@ export interface CoverArtResult {
 }
 
 export function coverArtConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY?.trim());
+  return Boolean(
+    (process.env.CLOUDFLARE_ACCOUNT_ID?.trim() && process.env.CLOUDFLARE_API_TOKEN?.trim()) ||
+    process.env.GEMINI_API_KEY?.trim(),
+  );
+}
+
+function cloudflareCredentials(options: CoverArtOptions): { accountId: string; apiToken: string } | null {
+  const accountId = (options.cloudflareAccountId ?? process.env.CLOUDFLARE_ACCOUNT_ID)?.trim();
+  const apiToken = (options.cloudflareApiToken ?? process.env.CLOUDFLARE_API_TOKEN)?.trim();
+  return accountId && apiToken ? { accountId, apiToken } : null;
+}
+
+// One FLUX.1 schnell call returns one square JPEG as base64 in
+// result.image. The model takes only a prompt, a step count and a seed:
+// sending width or height is an error on this model, and the square art
+// is fine because the studio typesets by centre cropping to the cover
+// shape, the same way it treats uploaded square artwork. A fresh seed
+// per call is what makes each candidate a different picture.
+async function callCloudflare(prompt: string, credentials: { accountId: string; apiToken: string }, options: CoverArtOptions, seed: number): Promise<string[]> {
+  const fetchFn = options.fetchFn ?? fetch;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  try {
+    const response = await fetchFn(`${CLOUDFLARE_API_BASE}/${credentials.accountId}/ai/run/${CLOUDFLARE_COVER_MODEL}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${credentials.apiToken}` },
+      body: JSON.stringify({ prompt, steps: 4, seed }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      let detail = "";
+      try {
+        detail = typeof response.text === "function" ? (await response.text()).slice(0, 500) : "";
+      } catch { /* body unreadable: the status alone is still worth logging */ }
+      console.error(`cover-art: cloudflare ${CLOUDFLARE_COVER_MODEL} answered HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
+      return [];
+    }
+    const payload = (await response.json()) as { success?: unknown; result?: { image?: unknown }; errors?: unknown } | null;
+    const image = payload?.result?.image;
+    if (payload?.success === true && typeof image === "string" && image) {
+      return [`data:image/jpeg;base64,${image}`];
+    }
+    console.error(`cover-art: cloudflare ${CLOUDFLARE_COVER_MODEL} answered without an image: ${JSON.stringify(payload?.errors ?? []).slice(0, 300)}`);
+    return [];
+  } catch (error) {
+    console.error(`cover-art: cloudflare ${CLOUDFLARE_COVER_MODEL} request failed: ${error instanceof Error ? error.message : String(error)}`);
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function extractImageDataUrls(payload: unknown): string[] {
@@ -59,23 +121,47 @@ async function callImageModel(model: string, prompt: string, apiKey: string, opt
       }),
       signal: controller.signal,
     });
-    if (!response.ok) return [];
+    if (!response.ok) {
+      // Log the real reason (status plus a short body snippet, never the
+      // API key) so a failure in production can be diagnosed from the
+      // server logs instead of vanishing into the honest fallback message.
+      let detail = "";
+      try {
+        detail = typeof response.text === "function" ? (await response.text()).slice(0, 500) : "";
+      } catch { /* body unreadable: the status alone is still worth logging */ }
+      console.error(`cover-art: ${model} answered HTTP ${response.status}${detail ? `: ${detail}` : ""}`);
+      return [];
+    }
     return extractImageDataUrls(await response.json());
-  } catch {
+  } catch (error) {
+    console.error(`cover-art: ${model} request failed: ${error instanceof Error ? error.message : String(error)}`);
     return [];
   } finally {
     clearTimeout(timeout);
   }
 }
 
-// One generation request: walk the model chain until one answers, then
-// ask it for up to COVER_CANDIDATE_LIMIT candidates in total. Any model
-// that answers with an image ends the walk; a model that fails is not
-// retried within the same request.
+// One generation request. The free Cloudflare route goes first when it
+// is configured: one call per candidate, each with its own seed, up to
+// COVER_CANDIDATE_LIMIT candidates in total. If Cloudflare is not
+// configured or answers nothing (free pool used up, outage), the Gemini
+// model chain is walked until one model answers, then that model is
+// asked for the remaining candidates. A provider that fails is not
+// retried within the same request beyond this plan.
 export async function generateCoverArt(prompt: string, options: CoverArtOptions = {}): Promise<CoverArtResult | null> {
+  const wanted = Math.max(1, Math.min(COVER_CANDIDATE_LIMIT, options.candidates ?? COVER_CANDIDATE_LIMIT));
+  const cloudflare = cloudflareCredentials(options);
+  if (cloudflare) {
+    const images: string[] = [];
+    while (images.length < wanted) {
+      const more = await callCloudflare(prompt, cloudflare, options, Math.floor(Math.random() * 2_147_483_647));
+      if (!more.length) break;
+      images.push(...more);
+    }
+    if (images.length) return { images: images.slice(0, wanted), model: CLOUDFLARE_COVER_MODEL };
+  }
   const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
-  const wanted = Math.max(1, Math.min(COVER_CANDIDATE_LIMIT, options.candidates ?? COVER_CANDIDATE_LIMIT));
   for (const model of COVER_ART_MODELS) {
     const first = await callImageModel(model, prompt, apiKey, options);
     if (!first.length) continue;

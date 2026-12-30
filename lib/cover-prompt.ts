@@ -7,7 +7,11 @@
 
 import type { CoverStyle } from "./cover-styles";
 
-export const COVER_ART_MODELS = ["gemini-2.5-flash-image", "gemini-3.1-flash-image", "gemini-3-pro-image"] as const;
+// Cheapest first. Google deprecated gemini-2.5-flash-image (shut down
+// 15 March 2027) and names gemini-3.1-flash-lite-image as its replacement,
+// so the chain starts there: it is also the lowest price per image on the
+// paid tier. The stronger models stay behind it as fallbacks.
+export const COVER_ART_MODELS = ["gemini-3.1-flash-lite-image", "gemini-3.1-flash-image", "gemini-3-pro-image"] as const;
 
 /** How many candidate covers one generation request may return. */
 export const COVER_CANDIDATE_LIMIT = 3;

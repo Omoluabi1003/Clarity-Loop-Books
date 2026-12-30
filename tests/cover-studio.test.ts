@@ -5,7 +5,7 @@ import { POST as coverArtPOST } from "../app/api/cover-art/route";
 import { generateCoverArt } from "../lib/cover-art";
 import { COVER_CANVAS, averageLuminance, chooseCoverTextTone, chooseCoverTones, relativeLuminance } from "../lib/cover-compose";
 import { layoutCoverSubtitle, layoutCoverTitle } from "../lib/cover-layout";
-import { buildCoverArtPrompt, COVER_CANDIDATE_LIMIT } from "../lib/cover-prompt";
+import { buildCoverArtPrompt, COVER_ART_MODELS, COVER_CANDIDATE_LIMIT } from "../lib/cover-prompt";
 import { COVER_STYLES, getCoverStyle } from "../lib/cover-styles";
 import { renderDocx, renderPdf } from "../lib/export-renderers";
 import { sampleBooks } from "../lib/templates";
@@ -102,16 +102,58 @@ test("cover art: a model answer becomes candidate data URLs, capped at the limit
 });
 
 test("cover art: a failed first model falls through to the next one", async () => {
-  const fetchFn = fakeFetch((url) => (url.includes("gemini-2.5-flash-image") ? { ok: false } : { ok: true, payload: IMAGE_PAYLOAD }));
+  const fetchFn = fakeFetch((url) => (url.includes("gemini-3.1-flash-lite-image") ? { ok: false } : { ok: true, payload: IMAGE_PAYLOAD }));
   const result = await generateCoverArt("prompt", { fetchFn, apiKey: "test-key", candidates: 1 });
   assert.ok(result);
   assert.equal(result.model, "gemini-3.1-flash-image");
 });
 
+test("cover art: the model chain starts with the current lite image model, not the deprecated one", () => {
+  assert.equal(COVER_ART_MODELS[0], "gemini-3.1-flash-lite-image");
+  assert.ok(!COVER_ART_MODELS.includes("gemini-2.5-flash-image" as never), "gemini-2.5-flash-image is deprecated and shuts down on 15 March 2027");
+});
+
 test("cover art: total failure returns null instead of invented artwork", async () => {
   const fetchFn = fakeFetch(() => ({ ok: false }));
-  assert.equal(await generateCoverArt("prompt", { fetchFn, apiKey: "test-key" }), null);
-  assert.equal(await generateCoverArt("prompt", { fetchFn, apiKey: "" }), null);
+  assert.equal(await generateCoverArt("prompt", { fetchFn, apiKey: "test-key", cloudflareAccountId: "", cloudflareApiToken: "" }), null);
+  assert.equal(await generateCoverArt("prompt", { fetchFn, apiKey: "", cloudflareAccountId: "", cloudflareApiToken: "" }), null);
+});
+
+// ---------------------------------------------------------------------------
+// Free route: Cloudflare Workers AI (FLUX.1 schnell) goes first when it
+// is configured, one call per candidate with the account id in the path
+// and the token as a Bearer header, and a Cloudflare failure falls back
+// to the Gemini chain instead of giving up.
+// ---------------------------------------------------------------------------
+
+test("cover art: the free Cloudflare route answers first when configured", async () => {
+  const seen: { url: string; authorization?: string }[] = [];
+  const fetchFn = (async (url: string, init?: { headers?: Record<string, string> }) => {
+    seen.push({ url: String(url), authorization: init?.headers?.Authorization });
+    return { ok: true, json: async () => ({ success: true, errors: [], result: { image: TINY_PNG_BASE64 } }) } as Response;
+  }) as unknown as typeof fetch;
+  const result = await generateCoverArt("prompt", { fetchFn, apiKey: "", cloudflareAccountId: "acct-123", cloudflareApiToken: "tok-xyz", candidates: 2 });
+  assert.ok(result);
+  assert.equal(result.model, "@cf/black-forest-labs/flux-1-schnell");
+  assert.equal(result.images.length, 2);
+  assert.ok(result.images.every((image) => image.startsWith("data:image/jpeg;base64,")));
+  assert.equal(seen.length, 2);
+  assert.ok(seen.every((call) => call.url === "https://api.cloudflare.com/client/v4/accounts/acct-123/ai/run/@cf/black-forest-labs/flux-1-schnell"));
+  assert.ok(seen.every((call) => call.authorization === "Bearer tok-xyz"));
+});
+
+test("cover art: a Cloudflare failure falls back to the Gemini chain", async () => {
+  const fetchFn = fakeFetch((url) => (url.includes("api.cloudflare.com") ? { ok: false } : { ok: true, payload: IMAGE_PAYLOAD }));
+  const result = await generateCoverArt("prompt", { fetchFn, apiKey: "test-key", cloudflareAccountId: "acct-123", cloudflareApiToken: "tok-xyz", candidates: 1 });
+  assert.ok(result);
+  assert.equal(result.model, "gemini-3.1-flash-lite-image");
+});
+
+test("cover choice: tapping a gallery picture loads its artwork, and a real button offers the same choice", () => {
+  const studio = readFileSync(new URL("../components/CoverStudio.tsx", import.meta.url), "utf8");
+  assert.match(studio, /chooseGalleryArtwork\(item\)/, "a gallery tap must load the artwork, not only highlight the card");
+  assert.match(studio, /cover-use-gallery-btn/, "the choose action must be a full size button, not a small text link");
+  assert.match(studio, /Use the \{style\.name\} picture/, "the button must name the picture it will use");
 });
 
 // ---------------------------------------------------------------------------
