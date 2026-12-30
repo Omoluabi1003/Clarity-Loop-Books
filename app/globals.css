@@ -1938,6 +1938,14 @@ button,input,textarea,select{font-family:inherit}
   .books-list .blank-book small{display:none}
   .books-list .blank-book strong{font-size:12px;margin-top:8px}
   .studio2-top-actions .studio2-commands{display:none}
+  /* The top action row is wider than a phone (More, three studio doors,
+     Export). Unwrapped it ran off the right edge and the page clips
+     sideways overflow, so the last button, Export Book, sat off-screen
+     where no one could tap it. On phones the row wraps inside the bar
+     and Export comes first, so it is always on screen. */
+  .studio2-top-actions{flex-wrap:wrap;max-width:100%}
+  .studio2-top-actions .studio2-export{order:-1}
+  .studio2-mobilebar-export{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid rgba(120,86,20,.35);border-radius:999px;background:linear-gradient(180deg,#ebcb85,var(--v4-gold) 55%,#d3a94f);color:#23180a;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
   .studio2-editor-head{align-items:stretch}
   .studio2-ai-buttons button{border-color:var(--v4-line-light);background:rgba(251,247,239,.06);color:var(--v4-ivory)}
   .studio2-ai-buttons button:disabled{opacity:.45}
