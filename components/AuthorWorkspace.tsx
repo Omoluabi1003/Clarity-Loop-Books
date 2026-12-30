@@ -11,7 +11,7 @@ import {
   Upload,
 } from "@/lib/icons";
 import type { Book, BookTemplate, CreationPathId } from "@/lib/types";
-import { visibleBooks as getVisibleBooks } from "@/lib/persistence";
+import { isSampleBook, mostRecentOwnBook, ownVisibleBooks, visibleBooks as getVisibleBooks } from "@/lib/persistence";
 import { BookCard } from "./BookCard";
 import { ManuscriptProgress } from "./ManuscriptProgress";
 import { TemplateSelector } from "./TemplateSelector";
@@ -61,8 +61,14 @@ export function AuthorWorkspace({
   onRestore,
 }: Props) {
   const visibleBooks = getVisibleBooks(books);
-  const byUpdated = [...visibleBooks].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const current = byUpdated[0];
+  // The workspace speaks for the author's own work only. The shipped
+  // sample stays on the shelf, labelled as a sample, but it never
+  // leads Continue Writing, never lends its author name to the
+  // greeting, and its chapters and words are never counted as the
+  // visitor's own.
+  const ownBooks = ownVisibleBooks(books);
+  const sampleBooksOnShelf = visibleBooks.filter(isSampleBook);
+  const current = mostRecentOwnBook(books);
   const lastEdited = current ? editedLabel(current.updatedAt) : "";
   const inactiveBooks = books.filter((book) => book.deletedAt || book.archivedAt);
   const query = searchQuery.trim().toLowerCase();
@@ -72,19 +78,19 @@ export function AuthorWorkspace({
       )
     : visibleBooks;
 
-  const authorName = current?.authorName || visibleBooks[0]?.authorName || "Author";
+  const authorName = current?.authorName || ownBooks[0]?.authorName || "";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const currentChapter = current ? [...current.chapters].reverse().find((chapter) => chapter.status !== "pending") : undefined;
 
-  const chaptersDrafted = visibleBooks.reduce(
+  const chaptersDrafted = ownBooks.reduce(
     (total, book) => total + book.chapters.filter((chapter) => chapter.status !== "pending").length,
     0,
   );
-  const totalWords = visibleBooks.reduce((total, book) => total + book.actualWords, 0);
-  const totalExports = visibleBooks.reduce((total, book) => total + (book.exportHistory?.length ?? 0), 0);
+  const totalWords = ownBooks.reduce((total, book) => total + book.actualWords, 0);
+  const totalExports = ownBooks.reduce((total, book) => total + (book.exportHistory?.length ?? 0), 0);
   const stats = [
-    { label: "Books", value: visibleBooks.length, icon: BookMarked },
+    { label: "Books", value: ownBooks.length, icon: BookMarked },
     { label: "Chapters drafted", value: chaptersDrafted, icon: Layers },
     { label: "Words written", value: totalWords, icon: PenLine },
     { label: "Exports", value: totalExports, icon: Upload },
@@ -95,7 +101,7 @@ export function AuthorWorkspace({
       <section className="ws-head">
         <div>
           <p className="ws-eyebrow">Clarity Loop</p>
-          <h1>{greeting}, {authorName}</h1>
+          <h1>{authorName ? `${greeting}, ${authorName}` : greeting}</h1>
           <p className="ws-sub">{current ? "Your book is waiting where you left it." : "Start your first book when you are ready."}</p>
         </div>
         <div className="ws-head-actions">
@@ -137,7 +143,9 @@ export function AuthorWorkspace({
         <div className="ws-section-head">
           <h2>My Books</h2>
           <span>
-            {filteredBooks.length} of {visibleBooks.length} books
+            {query
+              ? `${filteredBooks.length} of ${visibleBooks.length} books`
+              : `${ownBooks.length} ${ownBooks.length === 1 ? "book" : "books"} of your own${sampleBooksOnShelf.length ? ` · ${sampleBooksOnShelf.length} sample` : ""}`}
           </span>
         </div>
         {visibleBooks.length === 0 ? (
@@ -221,6 +229,14 @@ export function AuthorWorkspace({
           );
         })}
       </section>
+
+      {sampleBooksOnShelf.length > 0 && (
+        <p className="ws-sample-note">
+          The numbers above count your own books only. The sample book on your shelf,{" "}
+          {sampleBooksOnShelf.map((book) => `${book.title} by ${book.authorName}`).join(", ")}, is there as an
+          example to read, not as your work.
+        </p>
+      )}
 
       <CreationPathSelector onSelect={onCreatePath} />
       <StudioDirectory onOpenAuthorSuccess={() => onAuthorSuccess(current)} />
