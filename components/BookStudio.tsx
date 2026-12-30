@@ -4,7 +4,6 @@ import { BrandMark } from "@/components/BrandMark";
 import { AlertTriangle, BookOpenText, ChartLine, CircleHelp, LogIn, LogOut, Menu, PenLine, Plus, Rocket, Search, UserRound, X } from "@/lib/icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calculateBookBudget, recalculateBook } from "@/lib/book-budget";
-import { buildUploadedChapters } from "@/lib/manuscript-intake";
 import { deleteBookFromState, loadStudioState, restoreBackupState, saveStudioState, type StudioSaveResult } from "@/lib/persistence";
 import { generateCoverPrompt } from "@/lib/ai";
 import { fetchCodeSession, isPaidTierSession, signOutOfCodeSession, type CodeSession } from "@/lib/code-session";
@@ -18,14 +17,14 @@ import { BetaFeedbackPanel } from "./BetaFeedbackPanel";
 import { BlueprintView } from "./BlueprintView";
 import { ChapterStudio } from "./ChapterStudio";
 import { ExportCenter } from "./ExportCenter";
-import { StudioDoorModal, type StudioDoor } from "./StudioDoorModal";
 import { NewBookWizard } from "./NewBookWizard";
 import { DeleteDraftModal } from "./DeleteDraftModal";
 import { AuthDialog } from "./AuthDialog";
 import { AuthorSuccessHub } from "./AuthorSuccessHub";
+import { AuthorsWell } from "./AuthorsWell";
 import { LanguageSelector } from "./i18n/I18nProvider";
 
-type View = "workspace" | "blueprint" | "chapters" | "author_success";
+type View = "workspace" | "blueprint" | "chapters" | "author_success" | "well";
 
 function hydrateBook(raw: Book): Book {
   const wordsPerPage = raw.wordsPerPage || 275;
@@ -64,7 +63,6 @@ export function BookStudio() {
   const [selectedTemplate, setSelectedTemplate] = useState<BookTemplate | null>(null);
   const [creationPath, setCreationPath] = useState<CreationPathId>("start_from_idea");
   const [exportOpen, setExportOpen] = useState(false);
-  const [studioDoor, setStudioDoor] = useState<StudioDoor | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [bookQuery, setBookQuery] = useState("");
   const [lastSaved, setLastSaved] = useState("Not saved yet");
@@ -228,32 +226,20 @@ export function BookStudio() {
   };
   const createBook = async (form: BookForm) => {
     if (atFreeBookLimit) { setWizardOpen(false); openSignIn("The free studio holds one book. Sign in with your code to start another book. Your books stay right here either way."); return; }
-    // An uploaded manuscript was read in the wizard. Its full text is never
-    // sent to the blueprint endpoint, which caps request bodies well below
-    // a real manuscript; the blueprint still supplies the book DNA and the
-    // identity report, and the book's chapters are built locally from the
-    // author's own words below.
-    const uploaded = form.uploadedManuscript;
-    const blueprintForm: BookForm = uploaded
-      ? { ...form, uploadedManuscript: undefined, sourceText: `Uploaded manuscript: ${uploaded.fileName} (${uploaded.wordCount.toLocaleString()} words in ${uploaded.chapters.length} chapter${uploaded.chapters.length === 1 ? "" : "s"})` }
-      : form;
-    const response = await fetch("/api/blueprint", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(blueprintForm) });
+    const response = await fetch("/api/blueprint", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
     if (!response.ok) throw new Error("Blueprint failed");
     const data = await response.json();
     const budget = calculateBookBudget(form);
     const id = `book-${Date.now()}`;
     const now = new Date().toISOString();
-    const chapters = uploaded
-      ? buildUploadedChapters(uploaded, id, budget.wordsPerPage)
-      : data.chapters.map((chapter: Book["chapters"][number]) => ({ ...chapter, bookId: id }));
     const base: Book = {
       id, projectType: form.projectType || "idea", originalManuscript: form.sourceText || undefined, language: form.language || "en", title: form.title, subtitle: form.subtitle || "", authorName: form.authorName, authorBio: form.authorBio,
       authorEmail: form.authorEmail, authorWebsite: form.authorWebsite, publisherCredit: form.publisherCredit,
       idea: form.idea, genre: form.genre, targetAudience: form.targetAudience, tone: form.tone, writingStyle: form.writingStyle,
-      chapterCount: uploaded ? uploaded.chapters.length : budget.chapterCount, targetPageCount: budget.targetPages, wordsPerPage: budget.wordsPerPage,
-      targetWords: budget.targetWords, averageWordsPerChapter: budget.averageWordsPerChapter, actualWords: uploaded ? uploaded.wordCount : 0, actualEstimatedPages: uploaded ? Math.max(1, Math.ceil(uploaded.wordCount / budget.wordsPerPage)) : 0, qualityScore: 100, exportHistory: [],
+      chapterCount: budget.chapterCount, targetPageCount: budget.targetPages, wordsPerPage: budget.wordsPerPage,
+      targetWords: budget.targetWords, averageWordsPerChapter: budget.averageWordsPerChapter, actualWords: 0, actualEstimatedPages: 0, qualityScore: 100, exportHistory: [],
       chapterSizePreference: form.chapterSizePreference, aiAssistanceLevel: form.aiAssistanceLevel, status: "blueprint", progress: 0,
-      updatedAt: now, createdAt: now, color: "gold", coverDirection: form.coverDirection, coverPrompt: "", useDesignedCover: true, exportCoverWithBook: true, chapters,
+      updatedAt: now, createdAt: now, color: "gold", coverDirection: form.coverDirection, coverPrompt: "", useDesignedCover: true, exportCoverWithBook: true, chapters: data.chapters.map((chapter: Book["chapters"][number]) => ({ ...chapter, bookId: id })),
       bookDna: data.bookDna, confirmedCreativeIntent: form.confirmedCreativeIntent, creativeIntentReport: data.creativeIntentReport, genreAlignmentScore: data.genreAlignmentScore, genreWarnings: data.genreWarnings || [],
       versionHistory: [now],
     };
@@ -299,8 +285,9 @@ export function BookStudio() {
   const signInDialog = signInOpen && <AuthDialog notice={signInNotice || undefined} onClose={() => { setSignInOpen(false); setSignInNotice(""); }} onSignedIn={finishSignIn} />;
 
   if (activeBook && view === "author_success") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorSuccessHub book={activeBook} onBack={goWorkspace} onSave={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
-  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
-  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "well") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorsWell book={activeBook} onBack={goWorkspace} onChange={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
+  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} onWell={() => setView("well")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} onWell={() => setView("well")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
   const visibleCount = books.filter((book) => !book.deletedAt && !book.archivedAt && book.status !== "deleted").length;
   const scrollToBooks = () => { setMobileMenu(false); document.getElementById("books")?.scrollIntoView({ behavior: "smooth" }); };
   const openHelp = () => { setMobileMenu(false); const launcher = document.querySelector<HTMLButtonElement>(".feedback-launcher"); if (launcher) launcher.click(); else document.querySelector<HTMLElement>(".feedback-panel")?.focus(); };

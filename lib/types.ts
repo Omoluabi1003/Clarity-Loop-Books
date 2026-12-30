@@ -157,6 +157,35 @@ export interface Chapter {
   updatedAt?: string;
 }
 
+export type WellItemType = "note" | "upload" | "voice" | "page_photo";
+
+/** One piece of the author's own material in the Author's Well.
+    Text items (notes and text-bearing uploads) carry their words in
+    `text` and travel with the book. Voice notes and page photos keep
+    their sound or image in the device media store (lib/well-media.ts)
+    under the item id; only this small record travels with the book. */
+export interface WellItem {
+  id: string;
+  type: WellItemType;
+  title: string;
+  createdAt: string;
+  /** The words themselves, for notes and uploads. Absent for media. */
+  text?: string;
+  /** Original file name, for uploads and page photos. */
+  fileName?: string;
+  /** Media type of the stored blob, for voice notes and page photos. */
+  mediaType?: string;
+  /** Characters for text items, bytes for media items. */
+  size: number;
+}
+
+/** The author's own-words promise about their material, kept with the
+    book: when they said it. The words themselves live in
+    lib/authors-well.ts (WELL_ATTESTATION_TEXT). */
+export interface WellAttestation {
+  agreedAt: string;
+}
+
 export interface ExportJob {
   id: string;
   bookId: string;
@@ -258,35 +287,15 @@ export interface Book {
   chapters: Chapter[];
   versionHistory?: string[];
   exportHistory?: ExportJob[];
-}
-
-export interface UploadedManuscriptChapter {
-  title: string;
-  content: string;
-}
-
-/** A manuscript file the author uploaded, read in the browser at intake.
- * `text` is the full extracted text, preserved as the book's
- * originalManuscript; `chapters` is that same text split on the chapter
- * headings found in it. `notices` and `skipped` are the plain words of the
- * structure report the author saw at upload time. */
-export interface UploadedManuscript {
-  fileName: string;
-  format: "txt" | "md" | "docx";
-  text: string;
-  wordCount: number;
-  chapters: UploadedManuscriptChapter[];
-  notices: string[];
-  skipped: string[];
+  /** Author's Well: the author's own gathered material for this book. */
+  wellItems?: WellItem[];
+  /** Author's Well ownership attestation, once the author has agreed. */
+  wellAttestation?: WellAttestation | null;
 }
 
 export interface BookForm {
   projectType?: ProjectType;
   sourceText?: string;
-  /** Set only on the Upload Manuscript path, after the file was read in the
-   * browser. Never sent to the blueprint endpoint; BookStudio builds the
-   * book's chapters from it locally. */
-  uploadedManuscript?: UploadedManuscript;
   sourceUrl?: string;
   /** Language the book is written in: one of the codes in lib/book-language.ts. Defaults to English. */
   language?: string;
