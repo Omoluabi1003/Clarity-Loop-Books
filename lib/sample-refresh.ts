@@ -32,6 +32,16 @@ import type { Book } from "./types";
  * holding the current seed's writing is current by definition and is
  * never churned.
  *
+ * The current seed also carries an explicit sample marker (isSample)
+ * and a real saved timestamp, where the seed once shipped with the
+ * words "Updated recently" in place of a date. A stored library
+ * holding the current seed's writing untouched but saved before the
+ * marker existed gets the marker and, when its timestamp is not a
+ * real date, the seed's real timestamp stamped onto its sample. That
+ * is all that changes: the words are the seed's own, so nothing the
+ * author wrote is touched, and once stamped the library is returned
+ * unchanged on every later load.
+ *
  * "Untouched" is decided by the writing itself: the book's title,
  * subtitle and author name, and every chapter's number, title and text
  * must match a shipped seed exactly (LEGACY_SAMPLE_SIGNATURE or
@@ -259,8 +269,21 @@ export function refreshStudioSample(books: Book[]): Book[] {
   }
   // A book already carrying the current seed's writing IS the current
   // sample: nothing to refresh, and the same array goes back so no
-  // save is triggered.
-  if (isCurrentSeedSample(stored)) return books;
+  // save is triggered. The one repair allowed here is the sample
+  // marker itself: a library saved before the marker shipped gets it
+  // stamped, along with a real timestamp when the stored one is not
+  // a date, and is then left alone for good.
+  if (isCurrentSeedSample(stored)) {
+    const timestampIsReal = !Number.isNaN(Date.parse(stored.updatedAt));
+    if (stored.isSample === true && timestampIsReal) return books;
+    const next = books.slice();
+    next[index] = {
+      ...stored,
+      isSample: true,
+      updatedAt: timestampIsReal ? stored.updatedAt : sampleBooks[0].updatedAt,
+    };
+    return next;
+  }
   if (!isUntouchedV2Sample(stored)) return books;
   // Refresh only from a known shipped cover state: no cover at all
   // (the second generation), the third generation's shipped cover, or

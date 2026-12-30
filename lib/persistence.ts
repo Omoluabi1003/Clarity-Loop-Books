@@ -113,3 +113,31 @@ export function deleteBookFromState(books: Book[], bookId: string, permanent = f
 export function visibleBooks(books: Book[]): Book[] {
   return books.filter((book) => !book.deletedAt && !book.archivedAt && book.status !== "deleted");
 }
+
+/** The studio's shipped sample book, marked as an example. A sample
+    sits on the shelf to be read; it is never the author's own work. */
+export function isSampleBook(book: Book): boolean {
+  return book.isSample === true;
+}
+
+/** The author's own books among the visible ones: samples excluded. */
+export function ownVisibleBooks(books: Book[]): Book[] {
+  return visibleBooks(books).filter((book) => !isSampleBook(book));
+}
+
+/** The book Continue Writing should offer: the author's own most
+    recently edited book. The sample never leads, however its saved
+    timestamp compares, and a visitor with no book of their own gets
+    no Continue Writing card at all. */
+export function mostRecentOwnBook(books: Book[]): Book | undefined {
+  return ownVisibleBooks(books).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+}
+
+/** The free studio holds one of the author's OWN books. The shipped
+    sample is an example and never uses up that book, so a brand new
+    visitor can always start one real book; only a second book of
+    their own reaches the limit. */
+export function freeBookLimitReached(books: Book[], paidStudio: boolean): boolean {
+  if (paidStudio) return false;
+  return books.some((book) => !book.deletedAt && !isSampleBook(book));
+}
