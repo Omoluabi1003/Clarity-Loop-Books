@@ -34,6 +34,86 @@ export function bookOverTranslationLimit(book: Pick<Book, "chapters">): boolean 
   return countBookWords(book) > TRANSLATION_WORD_LIMIT;
 }
 
+/**
+ * The book as a chapter translation request may carry it. The chapter
+ * route needs the book's id, title, language and chapters (for the
+ * word count and to translate the chapter as it sits in the book);
+ * it never needs the cover artwork. An uploaded cover is a data URL
+ * that can run past a megabyte and a half, and the route caps request
+ * bodies at 2 MB, so a heavy cover used to bust every chapter request
+ * while the small meta request still went through. The artwork fields
+ * stay on the author's own copy of the book; only the wire payload
+ * shrinks, and the translated shelf copy is built from the full book,
+ * cover included.
+ */
+export function bookForTranslationRequest(book: Book): Book {
+  if (!book.coverImageUrl && !book.coverArtUrl) return book;
+  const copy = { ...book };
+  delete copy.coverImageUrl;
+  delete copy.coverArtUrl;
+  return copy;
+}
+
+/**
+ * A short fingerprint of the exact chapter words a translation was
+ * made from: title, summary and body, the three fields the brain
+ * translates. FNV-1a over the joined text; it only has to notice a
+ * change, not to prove identity, so a collision would have to survive
+ * an edit that leaves every character count identical in effect.
+ */
+export function translationSourceHash(chapter: Pick<Chapter, "title" | "summary" | "content">): string {
+  const text = `${chapter.title ?? ""}\n${chapter.summary ?? ""}\n${chapter.content ?? ""}`;
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+/** One chapter translation kept on the device for resume, with the
+    fingerprint of the source words it was translated from. */
+export interface StoredChapterTranslation {
+  title: string;
+  summary: string;
+  content: string;
+  sourceHash?: string;
+}
+
+/**
+ * A kept translation is current only when it was made from the
+ * chapter exactly as it stands now. A chapter edited after it was
+ * translated, and a kept translation from before fingerprints were
+ * recorded, are both stale: the old words must never quietly ship
+ * beside the author's new ones.
+ */
+export function storedTranslationIsCurrent(
+  entry: StoredChapterTranslation | undefined,
+  chapter: Pick<Chapter, "title" | "summary" | "content">,
+): boolean {
+  return Boolean(entry) && entry?.sourceHash === translationSourceHash(chapter);
+}
+
+/**
+ * Split the translations kept for a book into the ones still current
+ * and the chapters whose kept translation went stale, so the studio
+ * can retranslate the stale ones on resume and tell the author.
+ */
+export function splitStoredTranslations(
+  book: Pick<Book, "chapters">,
+  stored: Record<string, StoredChapterTranslation>,
+): { current: Record<string, StoredChapterTranslation>; stale: Chapter[] } {
+  const current: Record<string, StoredChapterTranslation> = {};
+  const stale: Chapter[] = [];
+  for (const chapter of book.chapters) {
+    const entry = stored[chapter.id];
+    if (!entry) continue;
+    if (storedTranslationIsCurrent(entry, chapter)) current[chapter.id] = entry;
+    else stale.push(chapter);
+  }
+  return { current, stale };
+}
+
 /** The pieces of a book the brain translated, keyed back to the original. */
 export interface TranslatedBookParts {
   /** Translated book title, before the language suffix is added. */
