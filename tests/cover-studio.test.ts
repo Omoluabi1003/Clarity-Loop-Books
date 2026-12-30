@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { POST as coverArtPOST } from "../app/api/cover-art/route";
 import { generateCoverArt } from "../lib/cover-art";
 import { COVER_CANVAS, averageLuminance, chooseCoverTextTone, chooseCoverTones, relativeLuminance } from "../lib/cover-compose";
+import { layoutCoverSubtitle, layoutCoverTitle } from "../lib/cover-layout";
 import { buildCoverArtPrompt, COVER_CANDIDATE_LIMIT } from "../lib/cover-prompt";
 import { COVER_STYLES, getCoverStyle } from "../lib/cover-styles";
 import { renderDocx, renderPdf } from "../lib/export-renderers";
@@ -171,4 +172,108 @@ test("cover display: a book with a cover image paints it, not the designed gradi
 test("export: the DOCX opens with the author's cover image", async () => {
   const docx = await renderDocx(bookWithCover());
   assert.match(docx.toString("latin1"), /word\/media\//, "DOCX should carry the cover in its media parts");
+});
+
+// ---------------------------------------------------------------------------
+// Subtitle: the book's full name belongs on its face. The subtitle is
+// typeset under the title on every cover path (drawn fallback, composed
+// canvas, gallery sample), wrapped and shrunk by measured layout, and
+// the sample book's whole name stands on its composed cover, which the
+// exports place as page one.
+// ---------------------------------------------------------------------------
+
+test("subtitle layout: a long subtitle wraps into balanced lines and stays quieter than the title", () => {
+  const subtitle = "Looking Through the Eyes of a GIS Consultant";
+  const layout = layoutCoverSubtitle(subtitle);
+  assert.ok(layout.lines.length >= 2, "the sample subtitle must wrap, not squeeze onto one line");
+  assert.equal(layout.lines.join(" "), subtitle, "wrapping must not lose or add a word");
+  for (const line of layout.lines) {
+    assert.ok(line.trim().split(/\s+/).length >= 2 || layout.lines.length === 1, "no one-word lines when fuller lines exist");
+  }
+  const titleLayout = layoutCoverTitle(subtitle);
+  assert.ok(layout.fontSizeCqw < titleLayout.fontSizeCqw, "the subtitle must set smaller than the title would");
+  const longer = layoutCoverSubtitle("How twenty years of maps, machines and data taught one consultant to trust the ground over the screen");
+  assert.ok(longer.fontSizeCqw < layout.fontSizeCqw, "a longer subtitle sets smaller still");
+  assert.ok(longer.lines.length >= 2 && longer.lines.length <= 3);
+  assert.deepEqual(layoutCoverSubtitle("   ").lines, []);
+  assert.deepEqual(layoutCoverSubtitle("").lines, []);
+});
+
+test("subtitle display: the drawn cover and the composed canvas both typeset the subtitle", () => {
+  const drawn = readFileSync(new URL("../components/GeneratedCover.tsx", import.meta.url), "utf8");
+  assert.match(drawn, /layoutCoverSubtitle/);
+  assert.match(drawn, /cover-subtitle/);
+  assert.match(drawn, /book\.subtitle/);
+  const studio = readFileSync(new URL("../components/CoverStudio.tsx", import.meta.url), "utf8");
+  assert.match(studio, /layoutCoverSubtitle/, "the canvas must lay the subtitle out, not squeeze it");
+  assert.doesNotMatch(studio, /italic 46px/, "the old fixed one-line subtitle size must be gone");
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.generated-cover \.cover-subtitle\{/);
+});
+
+test("cover image cascade: a book's own cover outranks the palette designs", () => {
+  // The palette backgrounds (.atlas, .gold) are painted with !important;
+  // the has-image rule must come after them in the file or a composed
+  // artwork cover stays hidden under the flat design.
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const imageRule = css.lastIndexOf(".generated-cover.has-image{");
+  assert.ok(imageRule > css.indexOf(".generated-cover.atlas{"), "has-image must follow the atlas palette rule");
+  assert.ok(imageRule > css.lastIndexOf(".generated-cover.gold{"), "has-image must follow the gold palette rules");
+});
+
+/** The artwork ships as base64 text under cover-art-src/ and is served
+ *  by the /cover-art route; decode a stored file back to its picture. */
+function storedArtwork(url: string): Buffer {
+  const file = new URL(`../cover-art-src/${url.split("/").pop()}.b64`, import.meta.url);
+  assert.ok(existsSync(file), `stored artwork is missing for ${url}`);
+  return Buffer.from(readFileSync(file, "utf8").replace(/\s/g, ""), "base64");
+}
+
+test("gallery art: every style carries a real generated artwork file", () => {
+  for (const style of COVER_STYLES) {
+    assert.match(style.artUrl, /^\/cover-art\/[\w.-]+$/, `${style.id} artUrl must stay on the first-party cover art route`);
+    const data = storedArtwork(style.artUrl);
+    assert.ok(data.length > 20_000, `${style.id} artwork looks like a placeholder (too small)`);
+    assert.equal(data[0], 0xff, `${style.id} artwork is not a JPEG`);
+    assert.equal(data[1], 0xd8, `${style.id} artwork is not a JPEG`);
+  }
+});
+
+test("cover credits: every shipped artwork file is accounted for in CREDITS.md", () => {
+  const credits = readFileSync(new URL("../public/covers/CREDITS.md", import.meta.url), "utf8");
+  assert.match(credits, /not photographs/i, "credits must say plainly that the artwork is not photographs");
+  assert.match(credits, /generated/i, "credits must say the artwork was generated");
+  const shipped = readdirSync(new URL("../cover-art-src/", import.meta.url))
+    .filter((name) => name.endsWith(".jpg.b64"))
+    .map((name) => name.replace(/\.b64$/, ""));
+  assert.ok(shipped.length >= 12, `expected at least 12 shipped artwork files, got ${shipped.length}`);
+  for (const file of shipped) {
+    assert.ok(credits.includes(file), `CREDITS.md does not account for ${file}`);
+  }
+  const studio = readFileSync(new URL("../components/CoverStudio.tsx", import.meta.url), "utf8");
+  assert.match(studio, /made for Clarity Loop with an AI image tool/, "the studio must tell the author the gallery art is generated");
+  assert.match(studio, /They are not photographs/, "the studio must not let the gallery art pass as photographs");
+});
+
+test("sample book: the full name stands on its composed cover", () => {
+  const sample = sampleBooks[0];
+  assert.equal(sample.title, "Clarity Loop");
+  assert.equal(sample.subtitle, "Looking Through the Eyes of a GIS Consultant");
+  assert.equal(sample.authorName, "Paul Iyogun");
+  assert.equal(sample.coverArtUrl, "/cover-art/the-river-loop.jpg");
+  assert.equal(sample.coverImageUrl, "/cover-art/clarity-loop-cover-v2.jpg");
+  for (const url of [sample.coverArtUrl!, sample.coverImageUrl!]) {
+    const data = storedArtwork(url);
+    assert.ok(data.length > 20_000, `sample cover asset at ${url} looks like a placeholder`);
+    assert.equal(data[0], 0xff, `sample cover asset at ${url} is not a JPEG`);
+    assert.equal(data[1], 0xd8, `sample cover asset at ${url} is not a JPEG`);
+  }
+});
+
+test("export: the sample book's composed cover is page one of both files", async () => {
+  const sample = structuredClone(sampleBooks[0]);
+  const pdf = await renderPdf(sample);
+  assert.match(pdf.toString("latin1"), /\/Subtype \/Image/, "the PDF must open with the composed cover image");
+  const docx = await renderDocx(sample);
+  assert.match(docx.toString("latin1"), /word\/media\//, "the DOCX must open with the composed cover image");
 });

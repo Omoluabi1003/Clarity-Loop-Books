@@ -57,6 +57,16 @@ async function loadCoverImage(book: Book): Promise<CoverImageData | null> {
       if (!match) return null;
       return { data: Buffer.from(match[2], "base64"), type: match[1].toLowerCase().includes("png") ? "png" : "jpg" };
     }
+    // First-party artwork the app itself serves (the Cover Studio
+    // gallery art and the studio sample's composed cover). The pattern
+    // is strict, and the bytes come through the one cover-art reader,
+    // so a crafted book can never point this code anywhere else.
+    const artMatch = /^\/cover-art\/([\w.-]+)$/.exec(url);
+    if (artMatch) {
+      const { readCoverArtFile } = await import("./cover-art-files");
+      const data = await readCoverArtFile(artMatch[1]);
+      return data ? { data, type: "jpg" } : null;
+    }
     if (/^https?:\/\//i.test(url)) {
       const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
       if (!response.ok) return null;

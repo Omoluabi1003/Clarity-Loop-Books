@@ -17,6 +17,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   typedRoutes: false,
+  // The cover artwork lives in the repository as base64 text and is
+  // read from disk at request time (see lib/cover-art-files.ts); make
+  // sure both functions that read it carry the files when deployed.
+  outputFileTracingIncludes: {
+    "/cover-art/[file]": ["./cover-art-src/**"],
+    "/api/export": ["./cover-art-src/**"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -45,8 +45,9 @@ export function decodeBookPreview(value: string): PublicBookPreview | null {
     if (!parsed || typeof parsed.title !== "string" || typeof parsed.authorName !== "string") return null;
     // The preview payload travels in a shareable link, so anyone can craft
     // one. The cover URL is the only field that reaches a CSS url() sink:
-    // keep it to web images and inline image data, nothing else.
-    if (parsed.coverImageUrl && !/^(https:\/\/|http:\/\/|data:image\/)/i.test(parsed.coverImageUrl)) {
+    // keep it to web images, inline image data, and the app's own
+    // first-party cover art folder (plain file names only), nothing else.
+    if (parsed.coverImageUrl && !/^(https:\/\/|http:\/\/|data:image\/)/i.test(parsed.coverImageUrl) && !/^\/cover-art\/[\w.-]+$/.test(parsed.coverImageUrl)) {
       parsed.coverImageUrl = undefined;
     }
     return parsed;
