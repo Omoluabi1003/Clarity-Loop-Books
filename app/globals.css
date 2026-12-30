@@ -1982,3 +1982,14 @@ button,input,textarea,select{font-family:inherit}
 .audiobook-buy-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:16px;padding:13px 15px;border:1px solid var(--line);border-radius:9px;background:#faf7f0}
 .audiobook-buy-row strong{font:500 13px Georgia,serif}
 .audiobook-buy{display:inline-flex;padding:9px 14px;border:1px solid var(--midnight);border-radius:7px;background:var(--midnight);color:white;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}
+.audiobook-unlock{display:flex;align-items:flex-start;gap:7px;margin:16px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:#faf7f0;color:#626b77;font-size:11px;line-height:1.55}
+.audiobook-unlock.active{border-color:#bcd4be;background:#eef6ee;color:#2e6b34}
+.audiobook-unlock svg{flex:0 0 auto;margin-top:1px}
+.audiobook-code{margin-top:14px;padding:15px;border:1px solid var(--line);border-radius:9px;background:white}
+.audiobook-code label{color:#878d94;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
+.audiobook-code p{margin:6px 0 0;color:#626b77;font-size:11px;line-height:1.55}
+.audiobook-code-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:11px}
+.audiobook-code-row input{flex:1 1 180px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:white;color:#303947;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.audiobook-unlock-button{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border:1px solid var(--midnight);border-radius:7px;background:var(--midnight);color:white;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.audiobook-unlock-button:disabled{opacity:.45;cursor:not-allowed}
+.audiobook-code .export-error{margin:11px 0 0}
