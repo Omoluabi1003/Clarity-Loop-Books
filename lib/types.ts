@@ -260,9 +260,33 @@ export interface Book {
   exportHistory?: ExportJob[];
 }
 
+export interface UploadedManuscriptChapter {
+  title: string;
+  content: string;
+}
+
+/** A manuscript file the author uploaded, read in the browser at intake.
+ * `text` is the full extracted text, preserved as the book's
+ * originalManuscript; `chapters` is that same text split on the chapter
+ * headings found in it. `notices` and `skipped` are the plain words of the
+ * structure report the author saw at upload time. */
+export interface UploadedManuscript {
+  fileName: string;
+  format: "txt" | "md" | "docx";
+  text: string;
+  wordCount: number;
+  chapters: UploadedManuscriptChapter[];
+  notices: string[];
+  skipped: string[];
+}
+
 export interface BookForm {
   projectType?: ProjectType;
   sourceText?: string;
+  /** Set only on the Upload Manuscript path, after the file was read in the
+   * browser. Never sent to the blueprint endpoint; BookStudio builds the
+   * book's chapters from it locally. */
+  uploadedManuscript?: UploadedManuscript;
   sourceUrl?: string;
   /** Language the book is written in: one of the codes in lib/book-language.ts. Defaults to English. */
   language?: string;

@@ -95,19 +95,19 @@ export const CREATION_PATH_CONFIG: Record<CreationPathId, CreationPathConfig> = 
   },
   upload_manuscript: {
     id: "upload_manuscript", projectType: "upload", label: "Upload Manuscript", shortLabel: "Editorial Review", accent: "sage", icon: "upload", motif: "manuscript",
-    description: "Sharpen a draft you already have.", positioning: "For manuscripts, PDFs, DOCX drafts, EPUBs, and book project links.", bestFor: "Authors with a working draft", sampleOutput: "Editorial report + revision plan",
+    description: "Sharpen a draft you already have.", positioning: "For manuscripts and drafts you already have, as DOCX, TXT, or Markdown files, or a book project link.", bestFor: "Authors with a working draft", sampleOutput: "Your manuscript as a book + revision plan",
     headline: "Bring your draft. We will help sharpen it.", support: "Your draft stays the source of truth.",
     steps: ["Upload Source", "Detected Audience", "Review Goals", "Improvement Plan"],
-    stepOne: { title: "What existing work should we analyze?", subtitle: "Upload a file or provide a link. Clarity Loop will preserve the original and create an improvement report.", fields: [
+    stepOne: { title: "What existing work should we analyze?", subtitle: "Upload a DOCX, TXT, or Markdown file, or provide a link. The file is read here in your browser: the original text is preserved word for word, split into chapters on the headings found in it, and you see the structure report before anything is built.", fields: [
       { name: "projectTitle", label: "Project title", placeholder: "Name this manuscript project", type: "text", required: true, span: "half", section: "identity" },
       { name: "authorName", label: "Author name", placeholder: "Original author or project owner", type: "text", required: true, span: "half", section: "identity" },
-      { name: "uploadFile", label: "Upload manuscript", placeholder: "PDF, DOCX, TXT, Markdown, or EPUB", type: "file", hint: "Accepted for intake: PDF, DOCX, TXT, MD, and EPUB.", section: "origin" },
+      { name: "uploadFile", label: "Upload manuscript", placeholder: "DOCX, TXT, or Markdown", type: "file", hint: "Read in your browser: DOCX, TXT, and Markdown, up to 10 MB and 600,000 characters of text (about 100,000 words). PDF and EPUB files cannot be read yet.", section: "origin" },
       { name: "sourceLink", label: "Source link", placeholder: "Paste a website, cloud document, or project link", type: "url", section: "origin" },
       { name: "analysisGoal", label: "What should Clarity Loop focus on?", placeholder: "Repetition, structure, clarity, tone, market fit, screenplay potential, publishing readiness...", type: "textarea", required: true, section: "creative_direction" },
     ] },
     audience: { title: "Confirm who the manuscript is serving.", subtitle: "Give the editorial review a market and reader lens—not only a grammar lens.", label: "Known or intended audience", placeholder: "Who is this draft for, and what should it deliver for them?", genreLabel: "Manuscript category", genreHint: "The category helps calibrate structure, pace, and reader expectations." },
     voice: { title: "Set the editorial brief.", subtitle: "Tell the review desk what must remain intact and where intervention is welcome.", toneLabel: "Existing or intended tone", styleLabel: "Preferred editorial approach", directionLabel: "Non-negotiables to preserve", directionPlaceholder: "e.g. keep personal stories, faith language, and conversational warmth" },
-    output: { title: "Choose the depth of the review.", subtitle: "The first pass creates an editable improvement plan before any rewrite begins.", primaryLabel: "Create Editorial Report", promise: "Clarity Loop will map structure, risks, strengths, and prioritized revision opportunities." },
+    output: { title: "Choose the depth of the review.", subtitle: "Your manuscript becomes the book, its chapters kept as written, and the studio builds its plan around your text before any rewrite begins.", primaryLabel: "Build My Book From This Manuscript", promise: "Your uploaded chapters stay word for word. The studio adds its blueprint and review plan around them, and nothing is rewritten without you." },
     preview: ["Detected structure", "Analysis goals", "Improvement options", "Publishing readiness"], previewEmpty: ["Available after source intake", "Driven by your editorial brief", "Prioritized by impact", "Scored after analysis"],
   },
   screen_adaptation: {

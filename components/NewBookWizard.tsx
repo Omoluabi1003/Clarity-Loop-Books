@@ -17,7 +17,8 @@ import {
 } from "@/lib/icons";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import type { AIAssistanceLevel, BookForm, BookTemplate, ChapterSizePreference, ConfirmedCreativeIntent, CreationPathId, CreativeIntentReport } from "@/lib/types";
+import type { AIAssistanceLevel, BookForm, BookTemplate, ChapterSizePreference, ConfirmedCreativeIntent, CreationPathId, CreativeIntentReport, UploadedManuscript } from "@/lib/types";
+import { ManuscriptIntakeError, manuscriptFormatLabel, readManuscriptFile } from "@/lib/manuscript-intake";
 import { buildConfirmedCreativeIntent, diagnoseCreativeIntent } from "@/lib/creative-intent-diagnostic";
 import { BOOK_TYPES } from "@/lib/studio-catalog";
 import { BOOK_LANGUAGES } from "@/lib/book-language";
@@ -73,6 +74,9 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const [data, setData] = useState<Record<string, string>>(initialData);
+  const [manuscript, setManuscript] = useState<UploadedManuscript | null>(null);
+  const [manuscriptError, setManuscriptError] = useState("");
+  const [manuscriptReading, setManuscriptReading] = useState(false);
   const [identityForm, setIdentityForm] = useState<BookForm | null>(null);
   const [identityReport, setIdentityReport] = useState<CreativeIntentReport | null>(null);
   const [intentAdjustments, setIntentAdjustments] = useState<Partial<ConfirmedCreativeIntent>>({});
@@ -96,10 +100,35 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
   };
   const goTo = (nextStep: number) => { setDirection(nextStep > step ? 1 : -1); setStep(nextStep); setError(""); };
 
+  // The Upload Manuscript path reads the file here, in the browser, the
+  // moment it is picked. Only a file that was actually read counts as an
+  // upload source; a refused file clears the field and says why, in plain
+  // words, and creates nothing.
+  const handleManuscriptFile = async (file: File | undefined) => {
+    if (!file) return;
+    setManuscriptReading(true);
+    setManuscriptError("");
+    setManuscript(null);
+    try {
+      const intake = await readManuscriptFile(file);
+      setManuscript(intake);
+      updateData("uploadFile", intake.fileName);
+    } catch (caught) {
+      setManuscriptError(caught instanceof ManuscriptIntakeError ? caught.message : "That file could not be read. Nothing was created from this file.");
+      updateData("uploadFile", "");
+    } finally {
+      setManuscriptReading(false);
+    }
+  };
+
   const requiredMissing = path.stepOne.fields.filter((field) => field.required && !data[field.name]?.trim());
   const hasUploadSource = path.id !== "upload_manuscript" || Boolean(data.uploadFile?.trim() || data.sourceLink?.trim());
 
   const next = () => {
+    if (step === 1 && manuscriptReading) {
+      setError("Wait for the manuscript to finish reading before continuing.");
+      return;
+    }
     if (step === 1 && (requiredMissing.length || !hasUploadSource)) {
       const message = !hasUploadSource
         ? "Add a manuscript file or a source link so the editorial review has material to analyze."
@@ -130,7 +159,12 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
       authorName,
       idea: canonicalIdea,
       sourceUrl: data.sourceLink || "",
-      sourceText: data.uploadFile ? `Manuscript intake file: ${data.uploadFile}\n\n${canonicalIdea}` : canonicalIdea,
+      // An uploaded manuscript that was read carries its full text, which
+      // BookStudio preserves as the book's originalManuscript, and its
+      // chapters, which become the book's chapters. The old behaviour, a
+      // line naming the file while the content was thrown away, is gone.
+      sourceText: manuscript ? manuscript.text : canonicalIdea,
+      uploadedManuscript: manuscript || undefined,
       genre: data.genre || data.adaptationFormat || data.format || data.publishingPlatform || form.genre,
     };
     setError("");
@@ -242,10 +276,11 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                                   <textarea required={field.required} aria-required={field.required} value={data[field.name] || ""} onChange={(event) => updateData(field.name, event.target.value)} placeholder={field.placeholder} />
                                 ) : field.type === "file" ? (
                                   <span className={`studio-file-drop ${data[field.name] ? "has-file" : ""}`}>
-                                    <input type="file" accept=".pdf,.docx,.txt,.md,.epub" aria-label={field.label} onChange={(event) => updateData(field.name, event.target.files?.[0]?.name || "")} />
+                                    <input type="file" accept=".docx,.txt,.md,.markdown" aria-label={field.label} onChange={(event) => { void handleManuscriptFile(event.target.files?.[0]); event.target.value = ""; }} />
                                     <UploadCloud size={24} />
-                                    <strong>{data[field.name] || "Choose a manuscript or drop it here"}</strong>
+                                    <strong>{manuscriptReading ? "Reading your manuscript..." : data[field.name] || "Choose a manuscript or drop it here"}</strong>
                                     <small>{field.hint || field.placeholder}</small>
+                                    {manuscriptError && <small className="studio-file-error" role="alert">{manuscriptError}</small>}
                                   </span>
                                 ) : (
                                   <input type={field.type === "url" ? "url" : "text"} required={field.required} aria-required={field.required} value={data[field.name] || ""} onChange={(event) => updateData(field.name, event.target.value)} placeholder={field.placeholder} />
@@ -257,6 +292,15 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
                         </section>
                       ))}
                     </div>
+                    {manuscript && <section className="studio-manuscript-report" aria-label="Manuscript structure report">
+                      <header><CheckCircle2 size={16} /><div><h2>Manuscript read</h2><p>{manuscript.fileName} · {manuscriptFormatLabel(manuscript.format)} · {manuscript.wordCount.toLocaleString()} words · {manuscript.chapters.length} chapter{manuscript.chapters.length === 1 ? "" : "s"}</p></div></header>
+                      <ol>
+                        {manuscript.chapters.map((chapter, index) => <li key={index}><span>Chapter {index + 1}</span><strong>{chapter.title}</strong></li>)}
+                      </ol>
+                      {manuscript.notices.map((notice) => <p className="manuscript-note" key={notice}>{notice}</p>)}
+                      {manuscript.skipped.map((item) => <p className="manuscript-note manuscript-skipped" key={item}>{item}</p>)}
+                      <p className="manuscript-note">The full text is preserved as the book&rsquo;s original manuscript, and these chapters become the book&rsquo;s chapters, word for word.</p>
+                    </section>}
                   </>}
 
                   {step === 2 && <>
