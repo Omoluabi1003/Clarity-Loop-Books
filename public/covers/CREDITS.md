@@ -13,16 +13,18 @@ for Clarity Loop with an AI image generation tool, then checked by eye
 The words on every finished cover are set by the studio itself in clean
 type; the artwork never carries words of its own.
 
-Generated on 29 December 2026 with the image generation tool built into
-the Muse workspace (each original output was a 1024 x 1536 WebP file,
-converted to JPEG for the app). The pictures are first-party artwork
-owned by ETL GIS Consulting LLC, made for this product.
+The gallery pictures were generated on 29 December 2026 with the image
+generation tool built into the Muse workspace (each original output
+was a 1024 x 1536 WebP file, converted to JPEG for the app). The
+sample book's cover art is recorded in its own entry in the table
+below. The pictures are first-party artwork owned by ETL GIS
+Consulting LLC, made for this product.
 
 ## The gallery artwork (cover-art-src/)
 
 | File | Used as | Original generation output |
 | --- | --- | --- |
-| atlas.jpg | The studio sample book's artwork (a river bending in a loop through forest, seen from above) | media-generation-book-cover-artwork-portrait-or-0-8bb36c5e-192e-4ce2-95fd-e95e0c05ca13.webp |
+| the-river-loop.jpg | The studio sample book's cover art (a river bending in a horseshoe loop through green and gold land at golden hour, seen from above) | The sample book's cover art, generated for Clarity Loop (December 2026) |
 | quiet-dawn.jpg | Style "Quiet Dawn" (Memoir) | media-generation-book-cover-artwork-portrait-or-0-3943df7a-8dd7-4f36-88ef-63afbe302a35.webp |
 | the-old-house.jpg | Style "The Old House" (Memoir) | media-generation-book-cover-artwork-portrait-or-0-7446312d-07bf-44b3-81de-a16813b3095b.webp |
 | the-open-road.jpg | Style "The Open Road" (Self-help) | media-generation-book-cover-artwork-portrait-or-0-6e7cbf9e-8c98-422b-83b0-4e039fa88c2c.webp |
@@ -38,12 +40,14 @@ One further generation from the same session
 (media-generation-book-cover-artwork-portrait-or-0-8c59b17b-28ac-4606-94b2-d26a29a87fea.webp)
 was not used and does not ship.
 
-## The sample book's finished cover (cover-art-src/clarity-loop-cover.jpg)
+## The sample book's finished cover (cover-art-src/clarity-loop-cover-v2.jpg)
 
-This is not a separate picture. It is the atlas.jpg artwork above with
-the studio's own typesetting composed over it at ebook size
+This is not a separate picture. It is the the-river-loop.jpg artwork
+above with the studio's own typesetting composed over it at ebook size
 (1600 x 2560): the title "Clarity Loop", the subtitle "Looking Through
-the Eyes of a GIS Consultant", and the author name "Paul Iyogun".
+the Eyes of a GIS Consultant", and the author name "Paul Iyogun". It
+supersedes the first composed cover, which was made from the earlier
+atlas artwork and no longer ships.
 
 ## What this means for authors
 

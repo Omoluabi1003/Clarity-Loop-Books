@@ -260,8 +260,8 @@ test("sample book: the full name stands on its composed cover", () => {
   assert.equal(sample.title, "Clarity Loop");
   assert.equal(sample.subtitle, "Looking Through the Eyes of a GIS Consultant");
   assert.equal(sample.authorName, "Paul Iyogun");
-  assert.equal(sample.coverArtUrl, "/cover-art/atlas.jpg");
-  assert.equal(sample.coverImageUrl, "/cover-art/clarity-loop-cover.jpg");
+  assert.equal(sample.coverArtUrl, "/cover-art/the-river-loop.jpg");
+  assert.equal(sample.coverImageUrl, "/cover-art/clarity-loop-cover-v2.jpg");
   for (const url of [sample.coverArtUrl!, sample.coverImageUrl!]) {
     const data = storedArtwork(url);
     assert.ok(data.length > 20_000, `sample cover asset at ${url} looks like a placeholder`);

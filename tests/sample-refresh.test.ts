@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LEGACY_SAMPLE_SIGNATURE, isUntouchedLegacySample, isUntouchedV2Sample, refreshStudioSample } from "../lib/sample-refresh";
+import { LEGACY_SAMPLE_SIGNATURE, V3_SAMPLE_COVER, isUntouchedLegacySample, isUntouchedV2Sample, isUntouchedV3Sample, refreshStudioSample } from "../lib/sample-refresh";
 import { sampleBooks } from "../lib/templates";
 import type { Book } from "../lib/types";
 
@@ -100,7 +100,7 @@ test("an untouched v2 sample refreshes to the current seed and gains its cover",
   const refreshed = refreshStudioSample(library);
   assert.notEqual(refreshed, library);
   assert.deepEqual(refreshed[0], sampleBooks[0]);
-  assert.equal(refreshed[0].coverImageUrl, "/cover-art/clarity-loop-cover.jpg");
+  assert.equal(refreshed[0].coverImageUrl, "/cover-art/clarity-loop-cover-v2.jpg");
   assert.equal(refreshed[0].subtitle, "Looking Through the Eyes of a GIS Consultant");
 });
 
@@ -117,4 +117,48 @@ test("an edited v2 sample is the author's work and is preserved", () => {
 test("the current seed refreshes to itself: no churn on load", () => {
   const library = [structuredClone(sampleBooks[0])];
   assert.equal(refreshStudioSample(library), library);
+});
+
+/* The third shipped generation: the cover art v2 seed. Its writing is
+   the second generation's, word for word; only the cover it shipped
+   with tells it apart. */
+function v3SampleBook(): Book {
+  const book = structuredClone(sampleBooks[0]);
+  book.coverArtUrl = V3_SAMPLE_COVER.coverArtUrl;
+  book.coverImageUrl = V3_SAMPLE_COVER.coverImageUrl;
+  return book;
+}
+
+test("an untouched v3 sample is recognised by its shipped cover", () => {
+  assert.equal(isUntouchedV3Sample(v3SampleBook()), true);
+  assert.equal(isUntouchedV2Sample(v3SampleBook()), true);
+  assert.equal(isUntouchedLegacySample(v3SampleBook()), false);
+});
+
+test("an untouched v3 sample refreshes and gains the new cover art", () => {
+  const library = [v3SampleBook()];
+  const refreshed = refreshStudioSample(library);
+  assert.notEqual(refreshed, library);
+  assert.deepEqual(refreshed[0], sampleBooks[0]);
+  assert.equal(refreshed[0].coverArtUrl, "/cover-art/the-river-loop.jpg");
+  assert.equal(refreshed[0].coverImageUrl, "/cover-art/clarity-loop-cover-v2.jpg");
+});
+
+test("an edited v3 sample is the author's work and is preserved", () => {
+  const edited = v3SampleBook();
+  edited.chapters[0].content = edited.chapters[0].content.replace("territory", "territory, revised");
+  const library = [edited];
+  const before = JSON.stringify(library);
+  assert.equal(refreshStudioSample(library), library);
+  assert.equal(JSON.stringify(library), before);
+});
+
+test("a sample wearing the author's own cover is preserved, whatever its writing", () => {
+  const ownCover = v2SampleBook();
+  ownCover.coverArtUrl = "/cover-art/quiet-dawn.jpg";
+  ownCover.coverImageUrl = "data:image/jpeg;base64,/9j/own-work";
+  const library = [ownCover];
+  assert.equal(isUntouchedV3Sample(ownCover), false);
+  assert.equal(refreshStudioSample(library), library);
+  assert.equal(library[0].coverImageUrl, "data:image/jpeg;base64,/9j/own-work");
 });
