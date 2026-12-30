@@ -142,6 +142,25 @@ test("cover art: the free Cloudflare route answers first when configured", async
   assert.ok(seen.every((call) => call.authorization === "Bearer tok-xyz"));
 });
 
+test("cover art: the Cloudflare request body is prompt and steps only, with no seed field", async () => {
+  // Production proved this the hard way on 2026-12-30: Cloudflare
+  // rejects a seed field outright (HTTP 400, error 5006, "Additional or
+  // unevaluated properties '/seed'"), which killed every generation
+  // call at input validation. Pin the exact body shape so the field
+  // cannot creep back in silently.
+  const bodies: unknown[] = [];
+  const fetchFn = (async (_url: string, init?: { body?: string }) => {
+    bodies.push(init?.body ? JSON.parse(init.body) : null);
+    return { ok: true, json: async () => ({ success: true, errors: [], result: { image: TINY_PNG_BASE64 } }) } as Response;
+  }) as unknown as typeof fetch;
+  const result = await generateCoverArt("a lighthouse at dawn", { fetchFn, apiKey: "", cloudflareAccountId: "acct-123", cloudflareApiToken: "tok-xyz", candidates: 2 });
+  assert.ok(result);
+  assert.equal(bodies.length, 2);
+  for (const body of bodies) {
+    assert.deepEqual(body, { prompt: "a lighthouse at dawn", steps: 4 }, "the Cloudflare body must be exactly prompt and steps, with no seed field");
+  }
+});
+
 test("cover art: a Cloudflare failure falls back to the Gemini chain", async () => {
   const fetchFn = fakeFetch((url) => (url.includes("api.cloudflare.com") ? { ok: false } : { ok: true, payload: IMAGE_PAYLOAD }));
   const result = await generateCoverArt("prompt", { fetchFn, apiKey: "test-key", cloudflareAccountId: "acct-123", cloudflareApiToken: "tok-xyz", candidates: 1 });

@@ -50,12 +50,15 @@ function cloudflareCredentials(options: CoverArtOptions): { accountId: string; a
 }
 
 // One FLUX.1 schnell call returns one square JPEG as base64 in
-// result.image. The model takes only a prompt, a step count and a seed:
-// sending width or height is an error on this model, and the square art
+// result.image. The request body takes only a prompt and a step count:
+// sending width or height is an error on this model, and a seed field
+// is rejected outright (HTTP 400, error 5006, "Additional or
+// unevaluated properties '/seed'"), so no seed is sent. The square art
 // is fine because the studio typesets by centre cropping to the cover
-// shape, the same way it treats uploaded square artwork. A fresh seed
-// per call is what makes each candidate a different picture.
-async function callCloudflare(prompt: string, credentials: { accountId: string; apiToken: string }, options: CoverArtOptions, seed: number): Promise<string[]> {
+// shape, the same way it treats uploaded square artwork. Candidate
+// variety comes from the prompt, which already varies by scene and
+// style; the calls in one request send the same prompt.
+async function callCloudflare(prompt: string, credentials: { accountId: string; apiToken: string }, options: CoverArtOptions): Promise<string[]> {
   const fetchFn = options.fetchFn ?? fetch;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -63,7 +66,7 @@ async function callCloudflare(prompt: string, credentials: { accountId: string; 
     const response = await fetchFn(`${CLOUDFLARE_API_BASE}/${credentials.accountId}/ai/run/${CLOUDFLARE_COVER_MODEL}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${credentials.apiToken}` },
-      body: JSON.stringify({ prompt, steps: 4, seed }),
+      body: JSON.stringify({ prompt, steps: 4 }),
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -142,7 +145,7 @@ async function callImageModel(model: string, prompt: string, apiKey: string, opt
 }
 
 // One generation request. The free Cloudflare route goes first when it
-// is configured: one call per candidate, each with its own seed, up to
+// is configured: one call per candidate, up to
 // COVER_CANDIDATE_LIMIT candidates in total. If Cloudflare is not
 // configured or answers nothing (free pool used up, outage), the Gemini
 // model chain is walked until one model answers, then that model is
@@ -154,7 +157,7 @@ export async function generateCoverArt(prompt: string, options: CoverArtOptions 
   if (cloudflare) {
     const images: string[] = [];
     while (images.length < wanted) {
-      const more = await callCloudflare(prompt, cloudflare, options, Math.floor(Math.random() * 2_147_483_647));
+      const more = await callCloudflare(prompt, cloudflare, options);
       if (!more.length) break;
       images.push(...more);
     }
