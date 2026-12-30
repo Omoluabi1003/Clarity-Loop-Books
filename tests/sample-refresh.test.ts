@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LEGACY_SAMPLE_SIGNATURE, V3_SAMPLE_COVER, isUntouchedLegacySample, isUntouchedV2Sample, isUntouchedV3Sample, refreshStudioSample } from "../lib/sample-refresh";
+import { LEGACY_SAMPLE_SIGNATURE, V2_SAMPLE_SIGNATURE, V3_SAMPLE_COVER, V4_SAMPLE_COVER, isCurrentSeedSample, isUntouchedLegacySample, isUntouchedV2Sample, isUntouchedV3Sample, isUntouchedV4Sample, refreshStudioSample } from "../lib/sample-refresh";
 import { sampleBooks } from "../lib/templates";
 import type { Book } from "../lib/types";
 
@@ -82,9 +82,21 @@ test("the current seed is not mistaken for the legacy sample", () => {
 });
 
 /* The second shipped generation: Paul's book as it shipped before
-   cover art v2, identical writing but no artwork cover yet. */
+   cover art v2, identical writing but no artwork cover yet. The
+   writing is pinned from V2_SAMPLE_SIGNATURE, the way the legacy
+   helper pins its generation, because the current seed's writing has
+   since moved on (the written-out manuscript). */
 function v2SampleBook(): Book {
   const book = structuredClone(sampleBooks[0]);
+  book.title = V2_SAMPLE_SIGNATURE.title;
+  book.subtitle = V2_SAMPLE_SIGNATURE.subtitle;
+  book.authorName = V2_SAMPLE_SIGNATURE.authorName;
+  book.chapters = V2_SAMPLE_SIGNATURE.chapters.map((chapter, index) => ({
+    ...book.chapters[index],
+    chapterNumber: chapter.chapterNumber,
+    title: chapter.title,
+    content: chapter.content,
+  }));
   delete book.coverImageUrl;
   delete book.coverArtUrl;
   return book;
@@ -123,7 +135,7 @@ test("the current seed refreshes to itself: no churn on load", () => {
    the second generation's, word for word; only the cover it shipped
    with tells it apart. */
 function v3SampleBook(): Book {
-  const book = structuredClone(sampleBooks[0]);
+  const book = v2SampleBook();
   book.coverArtUrl = V3_SAMPLE_COVER.coverArtUrl;
   book.coverImageUrl = V3_SAMPLE_COVER.coverImageUrl;
   return book;
@@ -161,4 +173,67 @@ test("a sample wearing the author's own cover is preserved, whatever its writing
   assert.equal(isUntouchedV3Sample(ownCover), false);
   assert.equal(refreshStudioSample(library), library);
   assert.equal(library[0].coverImageUrl, "data:image/jpeg;base64,/9j/own-work");
+});
+
+/* The fourth shipped generation: the seed with the owner's chosen
+   cover art in place and chapters 2 to 8 still empty shells. Its
+   writing is the second generation's; the river-loop cover pair is
+   what marks it. It refreshes so the book gains its written-out
+   manuscript. */
+function v4SampleBook(): Book {
+  const book = v2SampleBook();
+  book.coverArtUrl = V4_SAMPLE_COVER.coverArtUrl;
+  book.coverImageUrl = V4_SAMPLE_COVER.coverImageUrl;
+  return book;
+}
+
+test("an untouched v4 sample is recognised by its shipped cover", () => {
+  assert.equal(isUntouchedV4Sample(v4SampleBook()), true);
+  assert.equal(isUntouchedV2Sample(v4SampleBook()), true);
+  assert.equal(isCurrentSeedSample(v4SampleBook()), false);
+  assert.equal(isUntouchedLegacySample(v4SampleBook()), false);
+});
+
+test("an untouched v4 sample refreshes and gains the written-out manuscript", () => {
+  const library = [v4SampleBook()];
+  const refreshed = refreshStudioSample(library);
+  assert.notEqual(refreshed, library);
+  assert.deepEqual(refreshed[0], sampleBooks[0]);
+  for (const chapter of refreshed[0].chapters) {
+    assert.ok(chapter.content.trim().length > 0, `chapter ${chapter.chapterNumber} must carry written sample prose`);
+  }
+  assert.equal(refreshed[0].coverArtUrl, "/cover-art/the-river-loop.jpg");
+  assert.equal(refreshed[0].coverImageUrl, "/cover-art/clarity-loop-cover-v2.jpg");
+});
+
+test("an edited v4 sample is the author's work and is preserved", () => {
+  const edited = v4SampleBook();
+  edited.chapters[1].content = "The author has begun chapter two in their own words.";
+  const library = [edited];
+  const before = JSON.stringify(library);
+  assert.equal(refreshStudioSample(library), library);
+  assert.equal(JSON.stringify(library), before);
+});
+
+test("a v4 sample whose cover was replaced by the author's own is preserved", () => {
+  const ownCover = v4SampleBook();
+  ownCover.coverImageUrl = "data:image/jpeg;base64,/9j/own-work";
+  const library = [ownCover];
+  assert.equal(isUntouchedV4Sample(ownCover), false);
+  assert.equal(refreshStudioSample(library), library);
+});
+
+test("the current seed is recognised as current and never churns", () => {
+  const current = structuredClone(sampleBooks[0]);
+  assert.equal(isCurrentSeedSample(current), true);
+  const library = [current];
+  assert.equal(refreshStudioSample(library), library);
+});
+
+test("earlier generations still refresh all the way to the written-out seed", () => {
+  for (const make of [legacySampleBook, v2SampleBook, v3SampleBook, v4SampleBook]) {
+    const refreshed = refreshStudioSample([make()]);
+    assert.deepEqual(refreshed[0], sampleBooks[0]);
+    assert.ok(refreshed[0].chapters.every((chapter) => chapter.content.trim().length > 0));
+  }
 });
