@@ -17,6 +17,7 @@ import { BetaFeedbackPanel } from "./BetaFeedbackPanel";
 import { BlueprintView } from "./BlueprintView";
 import { ChapterStudio } from "./ChapterStudio";
 import { ExportCenter } from "./ExportCenter";
+import { StudioDoorModal, type StudioDoor } from "./StudioDoorModal";
 import { NewBookWizard } from "./NewBookWizard";
 import { DeleteDraftModal } from "./DeleteDraftModal";
 import { AuthDialog } from "./AuthDialog";
@@ -62,6 +63,7 @@ export function BookStudio() {
   const [selectedTemplate, setSelectedTemplate] = useState<BookTemplate | null>(null);
   const [creationPath, setCreationPath] = useState<CreationPathId>("start_from_idea");
   const [exportOpen, setExportOpen] = useState(false);
+  const [studioDoor, setStudioDoor] = useState<StudioDoor | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [bookQuery, setBookQuery] = useState("");
   const [lastSaved, setLastSaved] = useState("Not saved yet");
@@ -284,8 +286,8 @@ export function BookStudio() {
   const signInDialog = signInOpen && <AuthDialog notice={signInNotice || undefined} onClose={() => { setSignInOpen(false); setSignInNotice(""); }} onSignedIn={finishSignIn} />;
 
   if (activeBook && view === "author_success") return <div className="auth-gate-shell"><div className="auth-gated-content"><AuthorSuccessHub book={activeBook} onBack={goWorkspace} onSave={updateBook} />{projectManagementOverlays}</div>{signInDialog}</div>;
-  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
-  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "blueprint") return <div className="auth-gate-shell"><div className="auth-gated-content"><BlueprintView book={activeBook} onBack={goWorkspace} onStartWriting={() => setView("chapters")} onChange={updateBook} onDelete={() => requestDelete(activeBook)} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
+  if (activeBook && view === "chapters") return <div className="auth-gate-shell"><div className="auth-gated-content"><ChapterStudio book={activeBook} lastSaved={lastSaved} onSave={() => saveNow()} onBack={goWorkspace} onBlueprint={() => setView("blueprint")} onChange={updateBook} onExport={() => setExportOpen(true)} onOpenCover={() => setStudioDoor("cover")} onOpenAudiobook={() => setStudioDoor("audiobook")} onExported={recordExport} onAuthorSuccess={() => setView("author_success")} onDelete={() => requestDelete(activeBook)} onShowBooks={goWorkspaceBooks} onNewBook={openWizardFromStudio} />{projectManagementOverlays}{exportOpen && <ExportCenter book={activeBook} onClose={() => setExportOpen(false)} onExported={recordExport} onUpdateBook={updateBook} />}{studioDoor && <StudioDoorModal book={activeBook} door={studioDoor} onClose={() => setStudioDoor(null)} onUpdateBook={updateBook} />}</div>{signInDialog}</div>;
   const visibleCount = books.filter((book) => !book.deletedAt && !book.archivedAt && book.status !== "deleted").length;
   const scrollToBooks = () => { setMobileMenu(false); document.getElementById("books")?.scrollIntoView({ behavior: "smooth" }); };
   const openHelp = () => { setMobileMenu(false); const launcher = document.querySelector<HTMLButtonElement>(".feedback-launcher"); if (launcher) launcher.click(); else document.querySelector<HTMLElement>(".feedback-panel")?.focus(); };

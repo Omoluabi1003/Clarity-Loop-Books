@@ -2036,3 +2036,13 @@ button,input,textarea,select{font-family:inherit}
 .audiobook-unlock-button{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border:1px solid var(--midnight);border-radius:7px;background:var(--midnight);color:white;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
 .audiobook-unlock-button:disabled{opacity:.45;cursor:not-allowed}
 .audiobook-code .export-error{margin:11px 0 0}
+
+/* Studio doors: Cover Studio and Audiobook Studio open straight from
+   the open book's navigation, not only from inside Export. */
+.studio-door-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d6d1c6;border-radius:8px;background:white;padding:13px 18px;font-size:13px;font-weight:700;cursor:pointer;color:var(--midnight)}
+.studio-door-button:hover{border-color:var(--gold)}
+.audiobook-saved-summary{display:flex;align-items:flex-start;gap:7px;margin:16px 0 0;padding:12px 14px;border:1px solid #bcd4be;border-radius:9px;background:#eef6ee;color:#2e6b34;font-size:11px;line-height:1.55}
+.audiobook-saved-summary svg{flex:0 0 auto;margin-top:1px}
+.audiobook-delete{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:white;color:#a33d3d;font-size:11px;font-weight:700;cursor:pointer}
+.audiobook-delete:hover{border-color:#a33d3d}
+@media(max-width:760px){.studio-header{height:auto;min-height:72px;flex-wrap:wrap;row-gap:8px;padding-top:8px;padding-bottom:8px}.studio-actions{flex-wrap:wrap;justify-content:flex-end}.studio-door-button{padding:10px 12px;font-size:12px}}
