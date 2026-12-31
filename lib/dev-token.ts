@@ -77,27 +77,81 @@ export function tokenTierDisplayName(tier: TokenTier): string {
 }
 
 /**
- * The natural door takes a token code too. When the code presented with
- * a name is exactly the token's 6 digits — digits only, no letters; a
- * static CL code body is always 8 characters, so the two shapes can
- * never be confused — it is matched as a token code, and it must belong
- * to the tier whose roster record carries the presented name: Paul's
- * token code under Carine's name fails, and hers under his. The code
- * alone never speaks for a name it does not belong to. When the code
- * store cannot be read, the display name falls back to a plain tier
- * label and there is no roster name to bind to; the secret match alone
- * then decides, exactly as it does at /api/auth/dev-token.
+ * The typed shapes of a token code. A bank token shows bare digits,
+ * but the studio's sign-in box is labeled with the CL prefix, so a
+ * holder may type the digits with that prefix in front — "CL-123456",
+ * "CL123456", "CL 123456" — and Paul ruled (2026-12-31) that the token
+ * must be aware of the preceding CL. One optional leading CL, spaces
+ * and dashes are set aside; what remains must be exactly the token's
+ * digits and nothing else. A static CL code can never collide with
+ * this: the verify route checks static codes first, and a static body
+ * is 8 characters, never 6 digits.
+ */
+export function tokenDigitsFromTyped(code: string): string | null {
+  const compact = code.trim().toUpperCase().replace(/[\s-]+/g, "");
+  const body = compact.startsWith("CL") ? compact.slice(2) : compact;
+  return new RegExp(`^\\d{${TOTP_DIGITS}}$`).test(body) ? body : null;
+}
+
+interface TokenTierRoster {
+  displayName: string;
+  acceptedNames: ReadonlySet<string>;
+}
+
+/**
+ * The names a tier's token answers to, from the author code store:
+ * for every active record of the tier, the record's display name and
+ * the name on the record itself (the two can differ), each in full
+ * and by first name alone — all compared through normalizeAuthorName,
+ * so case and spacing never matter. Null when the store cannot be
+ * read or holds no active record for the tier; the secret match
+ * alone then decides, exactly as it does at /api/auth/dev-token.
+ */
+function tokenTierRoster(tier: TokenTier): TokenTierRoster | null {
+  try {
+    const raw = process.env.CLARITY_CODES_JSON?.trim();
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const records = parsed.filter((item) => {
+      if (!item || typeof item !== "object") return false;
+      const candidate = item as { tier?: unknown; status?: unknown; displayName?: unknown };
+      return candidate.tier === tier && candidate.status === "active" && typeof candidate.displayName === "string";
+    }) as { displayName: string; name?: unknown }[];
+    if (records.length === 0) return null;
+    const acceptedNames = new Set<string>();
+    for (const record of records) {
+      const forms = [record.displayName, typeof record.name === "string" ? record.name : ""];
+      for (const form of forms) {
+        const normalized = normalizeAuthorName(form);
+        if (!normalized) continue;
+        acceptedNames.add(normalized);
+        acceptedNames.add(normalized.split(" ")[0]);
+      }
+    }
+    return { displayName: records[0].displayName, acceptedNames };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The natural door takes a token code too, in any shape the holder
+ * types it (see tokenDigitsFromTyped). The digits are matched as a
+ * token code and bound to their own tier's roster: the presented name
+ * must be one of that tier's names — the full name or the first name
+ * alone (see tokenTierRoster). Paul's token code under Carine's name
+ * fails, and hers under his; a code can only ever mint its own tier.
+ * When the code store cannot be read there is no roster to bind to,
+ * and the secret match alone decides, as at /api/auth/dev-token.
  */
 export function matchTokenCodeForName(name: string, code: string, now: Date = new Date()): TokenTier | null {
-  if (/[A-Za-z]/.test(code)) return null;
-  const digits = code.replace(/\D/g, "");
-  if (digits.length !== TOTP_DIGITS) return null;
+  const digits = tokenDigitsFromTyped(code);
+  if (!digits) return null;
   const tier = matchTokenCode(digits, now);
   if (!tier) return null;
-  const displayName = tokenTierDisplayName(tier);
-  if (displayName !== "Developer" && displayName !== "Complimentary") {
-    if (normalizeAuthorName(name) !== normalizeAuthorName(displayName)) return null;
-  }
+  const roster = tokenTierRoster(tier);
+  if (roster && !roster.acceptedNames.has(normalizeAuthorName(name))) return null;
   return tier;
 }
 

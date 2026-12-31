@@ -175,6 +175,7 @@ export function TokenApp() {
                   <button type="button" className="token-copy-button" onClick={() => { void copyCode(panel); }}>
                     {copiedKey === panel.key ? "Copied" : "Copy"}
                   </button>
+                  <p className="token-panel-help">Type your name and these 6 numbers in the Clarity Loop sign-in box.</p>
                 </div>
               ))}
             </div>

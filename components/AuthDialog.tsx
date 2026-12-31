@@ -24,6 +24,34 @@ export function formatCodeInput(value: string): string {
   return second ? `CL-${first}-${second}` : `CL-${first}`;
 }
 
+/**
+ * The token's digits inside whatever was typed, or null when the value
+ * is not a token entry. This box is labeled with the studio's CL
+ * prefix, so a token holder may include it in front of the 6 numbers:
+ * one optional leading CL, spaces and dashes are forgiven, and what
+ * remains must be exactly the token's 6 digits. Mirrors
+ * tokenDigitsFromTyped in lib/dev-token.ts, which applies the same
+ * rule on the server (Paul, 2026-12-31: the token must be aware of
+ * the preceding CL).
+ */
+export function tokenDigitsOf(value: string): string | null {
+  const compact = value.trim().toUpperCase().replace(/[\s-]+/g, "");
+  const body = compact.startsWith("CL") ? compact.slice(2) : compact;
+  return /^\d{6}$/.test(body) ? body : null;
+}
+
+/** A token entry still being typed: digits so far, once an optional leading CL is set aside. */
+function tokenDigitsInProgress(value: string): string | null {
+  const compact = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // Leading CLs are set aside however they arrived — typed by the
+  // holder, or put there by the static formatter on an earlier
+  // keystroke (which turns a typed "C" into "CL-C"). Without this, a
+  // holder who types the CL first and then the digits is trapped in
+  // the static shape and never reaches the token path at all.
+  const body = compact.replace(/^(CL)+/, "");
+  return /^\d{0,6}$/.test(body) ? body : null;
+}
+
 export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: Props) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -48,8 +76,8 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    const tokenEntry = /^\d{6}$/.test(code.trim());
-    if (name.trim().length < 2 || (!tokenEntry && code.replace(/[^A-Z0-9]/g, "").length < 10)) {
+    const tokenDigits = tokenDigitsOf(code);
+    if (name.trim().length < 2 || (tokenDigits === null && code.replace(/[^A-Z0-9]/g, "").length < 10)) {
       setError("That name and code do not match our records. Check both and try again.");
       return;
     }
@@ -59,7 +87,7 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), code }),
+        body: JSON.stringify({ name: name.trim(), code: tokenDigits ?? code }),
       });
       const data = (await response.json().catch(() => ({}))) as { name?: string; tier?: CodeSession["tier"]; message?: string; error?: string };
       if (response.ok && data.name && data.tier) {
@@ -120,8 +148,8 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
         {mode === "code" ? (
         <form onSubmit={submit}>
           <label><span>Name</span><div className="auth-input"><UserRound size={17} /><input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></div></label>
-          <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => { const raw = event.target.value; const digits = raw.replace(/\D/g, ""); if (!/[A-Za-z]/.test(raw) && digits.length <= 6) { setCode(digits); } else { setCode(formatCodeInput(raw)); } }} placeholder="CL-XXXX-XXXX" /></div></label>
-          <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine. Have the token? Type your name and the token&apos;s 6 numbers instead.</p>
+          <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => { const raw = event.target.value; const inProgress = tokenDigitsInProgress(raw); if (inProgress !== null) { setCode(inProgress); } else { setCode(formatCodeInput(raw)); } }} placeholder="CL-XXXX-XXXX" /></div></label>
+          <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine. Have the token? Type your name and the token&apos;s 6 numbers instead. The CL in front is fine too.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Enter your studio"}</button>
         </form>
