@@ -115,7 +115,14 @@ function fixtureBook(withCoverImage = false): Book {
 
 test("PDF text layer carries the real words of a book full of curly punctuation and accented letters", async () => {
   const pages = await extractPages(await renderPdf(fixtureBook()));
-  const all = pages.map((page) => page.text).join("\n");
+  /* The text is rebuilt from the draw operations with a space at
+     each operation boundary: extraction otherwise joins the lines
+     of a page with no separator, so a phrase that wraps across a
+     line break — which happens at different places in the finished
+     book's narrower 6x9 measure than in the old Letter measure —
+     would fail on the join, not on the glyphs. Every glyph
+     assertion below is unchanged. */
+  const all = pages.flatMap((page) => page.ops.map((op) => op.text)).join(" ");
   for (const expected of [
     "“We don’t wait for perfect weather,”",
     "“We start where we are… and we keep going — even when the road bends.”",

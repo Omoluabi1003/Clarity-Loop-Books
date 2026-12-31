@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { inflateRawSync, inflateSync } from "node:zlib";
+import { inflateRawSync } from "node:zlib";
 import { checkFinishedBookCompleteness } from "../lib/finished-book";
 import { assembleManuscript, resolveBookSynopsis } from "../lib/manuscript";
 import { isWinAnsiEncodable, renderDocx, renderPdf } from "../lib/export-renderers";
@@ -165,30 +165,73 @@ function docxEntry(buffer: Buffer, name: string): string {
   throw new Error(`entry ${name} not found in DOCX`);
 }
 
-/* Pull the text out of a PDF: the renderer draws each line as a hex
-   string in a Tj operator inside the content streams, so for a plain
-   ASCII book (standard fonts) the page text is recoverable by
-   inflating the streams and decoding those hex strings. */
-function pdfText(buffer: Buffer): string {
-  const raw = buffer.toString("latin1");
-  const parts: string[] = [raw];
-  const streamPattern = /stream\r?\n/g;
-  let match: RegExpExecArray | null;
-  while ((match = streamPattern.exec(raw)) !== null) {
-    const start = match.index + match[0].length;
-    const end = raw.indexOf("endstream", start);
-    if (end === -1) break;
-    const chunk = Buffer.from(raw.slice(start, end), "latin1");
-    try { parts.push(inflateSync(chunk).toString("latin1")); } catch { /* not a flate stream */ }
+/* Pull the text out of a PDF through the fonts' ToUnicode maps, the
+   same machinery real readers use (and the approach
+   tests/pdf-readable.test.ts proves). The older version of this
+   helper decoded the hex Tj strings as Latin-1, which stopped
+   reading anything once the renderer began embedding full font
+   programs — the text is CID-coded, not Latin-1 — and this test has
+   been red on main ever since for that reason alone. */
+function parseCMap(text: string): Map<number, string> {
+  const map = new Map<number, string>();
+  const hexToStr = (hex: string): string => {
+    let out = "";
+    for (let i = 0; i < hex.length; i += 4) out += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+    return out;
+  };
+  for (const block of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
+    for (const pair of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) map.set(parseInt(pair[1], 16), hexToStr(pair[2]));
   }
-  const joined = parts.join("\n");
-  const decoded: string[] = [];
-  const hexPattern = /<([0-9A-Fa-f]{2,})>\s*Tj/g;
-  let hex: RegExpExecArray | null;
-  while ((hex = hexPattern.exec(joined)) !== null) {
-    decoded.push(Buffer.from(hex[1], "hex").toString("latin1"));
+  for (const block of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
+    for (const entry of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(\[[^\]]*\]|<[0-9A-Fa-f]+>)/g)) {
+      const lo = parseInt(entry[1], 16); const hi = parseInt(entry[2], 16);
+      if (entry[3].startsWith("[")) {
+        const dsts = [...entry[3].matchAll(/<([0-9A-Fa-f]+)>/g)].map((d) => d[1]);
+        dsts.forEach((d, i) => map.set(lo + i, hexToStr(d)));
+      } else {
+        const dst = parseInt(entry[3].slice(1, -1), 16);
+        for (let code = lo; code <= hi; code++) map.set(code, String.fromCharCode(dst + (code - lo)));
+      }
+    }
   }
-  return `${joined}\n${decoded.join("\n")}`;
+  return map;
+}
+
+async function pdfText(buffer: Buffer): Promise<string> {
+  const { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } = await import("pdf-lib");
+  const doc = await PDFDocument.load(buffer);
+  const pieces: string[] = [];
+  for (const page of doc.getPages()) {
+    const fontsDict = page.node.Resources()?.lookup(PDFName.of("Font"), PDFDict);
+    const maps = new Map<string, Map<number, string>>();
+    if (fontsDict) {
+      for (const [key, ref] of fontsDict.entries()) {
+        const fontDict = doc.context.lookup(ref, PDFDict);
+        const toUnicode = fontDict.get(PDFName.of("ToUnicode"));
+        const stream = toUnicode ? doc.context.lookup(toUnicode) : undefined;
+        if (stream instanceof PDFRawStream) maps.set(key.toString(), parseCMap(Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1")));
+      }
+    }
+    let content = "";
+    const collect = (obj: unknown): void => {
+      if (obj instanceof PDFRawStream) content += `${Buffer.from(decodePDFRawStream(obj).decode()).toString("latin1")}\n`;
+      else if (obj instanceof PDFArray) obj.asArray().forEach((ref) => collect(doc.context.lookup(ref)));
+    };
+    const contents = page.node.Contents();
+    if (contents) collect(contents);
+    let currentFont: string | null = null;
+    const tokenRe = /\/(\S+)\s+[\d.]+\s+Tf|<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ/g;
+    for (const token of content.matchAll(tokenRe)) {
+      if (token[1]) { currentFont = `/${token[1]}`; continue; }
+      const hex = token[2] ?? [...(token[3] ?? "").matchAll(/<([0-9A-Fa-f]+)>/g)].map((h) => h[1]).join("");
+      if (!hex) continue;
+      const map = currentFont ? maps.get(currentFont) : undefined;
+      let out = "";
+      for (let i = 0; i + 4 <= hex.length; i += 4) out += map?.get(parseInt(hex.slice(i, i + 4), 16)) ?? "�";
+      pieces.push(out);
+    }
+  }
+  return pieces.join(" ");
 }
 
 test("finished book: the exported DOCX contains the synopsis page and the About the Author page", async () => {
@@ -211,7 +254,7 @@ test("finished book: ordinary book punctuation stays on the standard PDF fonts",
 });
 
 test("finished book: the exported PDF contains the synopsis text and the About the Author text", async () => {
-  const text = pdfText(await renderPdf(fixtureBook()));
+  const text = await pdfText(await renderPdf(fixtureBook()));
   assert.ok(text.includes("Synopsis"), "the PDF has no Synopsis heading");
   assert.ok(text.includes("lanternfish"), "the PDF is missing the synopsis text");
   assert.ok(text.includes("About the Author"), "the PDF has no About the Author heading");
