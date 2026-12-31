@@ -409,6 +409,12 @@ test("the sign-in dialog offers the token route beside the code route", () => {
 // formatted his digits as CL-XXXX-XX and refused them before any server
 // saw them. The token path is 6 digits everywhere; the 8 lives only in
 // the static CL code shape, and that shape keeps working unchanged.)
+//
+// Paul's second ruling the same day: "make the token aware of the
+// preceding CL." The sign-in box is labeled CL-XXXX-XXXX, so the holder
+// may type the digits with the CL in front — CL-123456, CL123456,
+// CL 123456 — and the door must take them in every shape, under the
+// holder's name in its natural forms (full name, or first name alone).
 // ---------------------------------------------------------------------------
 
 function verifyRequest(body: unknown, ip: string): Request {
@@ -466,15 +472,114 @@ test("matchTokenCodeForName binds the 6 digits to their tier's roster name", () 
   assert.equal(matchTokenCodeForName("Carine Sanadina", totp(DEV_SECRET, at), at), null, "Paul's code never speaks for Carine's name");
   assert.equal(matchTokenCodeForName("Paul Iyogun", totp(CARINE_SECRET, at), at), null, "Carine's code never speaks for Paul's name");
   assert.equal(matchTokenCodeForName("Paul Iyogun", "12345678", at), null, "8 digits is never the token shape");
-  assert.equal(matchTokenCodeForName("Paul Iyogun", `CL-${totp(DEV_SECRET, at)}`, at), null, "letters keep a value on the static path");
+  assert.equal(matchTokenCodeForName("Paul Iyogun", `CL-${totp(DEV_SECRET, at)}`, at), "developer", "the preceding CL is forgiven (Paul, 2026-12-31)");
   assert.equal(matchTokenCodeForName("Paul Iyogun", wrongCode(at), at), null);
 });
 
-test("the ordinary code box keeps the token's 6 digits as digits and accepts them", () => {
-  // The field no longer dresses a run of digits as CL-XXXX-XX, the
-  // submit gate accepts exactly 6 digits beside the static shape, and
-  // the help line says so in plain words.
-  assert.match(authDialog, /tokenEntry = \/\^\\d\{6\}\$\/\.test\(code\.trim\(\)\)/);
-  assert.match(authDialog, /digits\.length <= 6/);
+test("matchTokenCodeForName accepts the token code with the preceding CL, in every typed shape", () => {
+  codeStoreJson();
+  const at = cleanMoment();
+  const code = totp(DEV_SECRET, at);
+  const shapes = [code, `CL-${code}`, `CL${code}`, `CL ${code}`, `cl-${code}`, `CL-${code.slice(0, 3)} ${code.slice(3)}`];
+  for (const typed of shapes) {
+    assert.equal(matchTokenCodeForName("Paul Iyogun", typed, at), "developer", `typed as ${typed}`);
+  }
+  // The CL forms stay bound to the name: Paul's prefixed code under
+  // Carine's name still fails, and hers under his.
+  assert.equal(matchTokenCodeForName("Carine Sanadina", `CL-${code}`, at), null);
+  assert.equal(matchTokenCodeForName("Paul Iyogun", `CL-${totp(CARINE_SECRET, at)}`, at), null);
+  // Shapes that are not exactly the token's digits never qualify.
+  assert.equal(matchTokenCodeForName("Paul Iyogun", `CL-${code}7`, at), null, "7 digits is not the token shape");
+  assert.equal(matchTokenCodeForName("Paul Iyogun", code.slice(0, 5), at), null, "5 digits is not the token shape");
+  assert.equal(matchTokenCodeForName("Paul Iyogun", `XX-${code}`, at), null, "a foreign prefix is not the CL");
+});
+
+test("matchTokenCodeForName answers to the holder's name in its natural forms", () => {
+  codeStoreJson();
+  const at = cleanMoment();
+  const code = totp(DEV_SECRET, at);
+  for (const typed of ["Paul Iyogun", "paul iyogun", "  Paul   Iyogun ", "Paul", "paul"]) {
+    assert.equal(matchTokenCodeForName(typed, code, at), "developer", `name typed as ${JSON.stringify(typed)}`);
+  }
+  const carineCode = totp(CARINE_SECRET, at);
+  for (const typed of ["Carine Sanadina", "CARINE SANADINA", "Carine"]) {
+    assert.equal(matchTokenCodeForName(typed, carineCode, at), "complimentary", `name typed as ${JSON.stringify(typed)}`);
+  }
+  // A first name alone never crosses tiers: the code binds to its own
+  // tier's roster, so "Paul" with Carine's code fails, and the reverse.
+  assert.equal(matchTokenCodeForName("Paul", carineCode, at), null);
+  assert.equal(matchTokenCodeForName("Carine", code, at), null);
+  // A stranger's name fails even with a live code.
+  assert.equal(matchTokenCodeForName("Casey Customer", code, at), null);
+});
+
+test("the name on the static code record counts when it differs from the display name", () => {
+  // A record whose display name is the long form of the holder's name
+  // while its name key is the short form: the token answers to both,
+  // and to the first name alone.
+  const generated = generateCodeRecord({ name: "Paul Iyogun", tier: "developer" });
+  generated.record.displayName = "Paul A. K. Iyogun";
+  process.env.CLARITY_CODES_JSON = JSON.stringify([generated.record]);
+  const at = cleanMoment();
+  const code = totp(DEV_SECRET, at);
+  assert.equal(matchTokenCodeForName("Paul A. K. Iyogun", code, at), "developer");
+  assert.equal(matchTokenCodeForName("Paul Iyogun", code, at), "developer");
+  assert.equal(matchTokenCodeForName("Paul", code, at), "developer");
+});
+
+test("the ordinary door signs the token holder in however the code was typed", async () => {
+  codeStoreJson();
+  const shapes: [string, (code: string) => string][] = [
+    ["bare digits", (code) => code],
+    ["CL- in front", (code) => `CL-${code}`],
+    ["CL in front, no dash", (code) => `CL${code}`],
+    ["CL and a space", (code) => `CL ${code}`],
+  ];
+  let n = 0;
+  for (const [label, shape] of shapes) {
+    n += 1;
+    const response = await verifyPOST(verifyRequest({ name: "Paul Iyogun", code: shape(totp(DEV_SECRET)) }, `203.0.113.${160 + n}`));
+    assert.equal(response.status, 200, label);
+    assert.equal((await response.json()).tier, "developer", label);
+  }
+  // First name alone, with the prefixed code — the way Paul types it.
+  // The session still carries the roster name.
+  const firstName = await verifyPOST(verifyRequest({ name: "Paul", code: `CL-${totp(DEV_SECRET)}` }, "203.0.113.170"));
+  assert.equal(firstName.status, 200);
+  const firstNameBody = await firstName.json();
+  assert.equal(firstNameBody.tier, "developer");
+  assert.equal(firstNameBody.name, "Paul Iyogun");
+  // And the prefixed shape under the other holder's name still fails.
+  const crossed = await verifyPOST(verifyRequest({ name: "Carine Sanadina", code: `CL-${totp(DEV_SECRET)}` }, "203.0.113.171"));
+  assert.equal(crossed.status, 401);
+});
+
+test("a static code is verified as a static code, never reinterpreted as a token code", async () => {
+  const codes = codeStoreJson();
+  const at = cleanMoment();
+  assert.equal(matchTokenCodeForName("Paul Iyogun", codes.paul, at), null, "the 8-character static body is not a token code");
+  assert.equal(matchTokenCodeForName("Paul Iyogun", codes.paul.replace("CL-", "CL"), at), null);
+  const response = await verifyPOST(verifyRequest({ name: "Paul Iyogun", code: codes.paul }, "203.0.113.180"));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.tier, "developer");
+  assert.equal(body.status, "active");
+});
+
+test("each token panel tells the holder how to use the code at the sign-in box", () => {
+  assert.match(tokenApp, /className="token-panel-help">Type your name and these 6 numbers in the Clarity Loop sign-in box\./);
+  assert.match(tokenCss, /\.token-panel-help\s*\{/);
+});
+
+test("the ordinary code box keeps the token's digits as digits, with or without the CL", () => {
+  // The field no longer dresses a run of digits as CL-XXXX-XX — a
+  // token entry in progress (digits, with an optional leading CL) is
+  // kept as digits; the submit gate takes the token's digits
+  // (tokenDigitsOf) beside the static shape and sends them bare; the
+  // help line says so in plain words.
+  assert.match(authDialog, /export function tokenDigitsOf/);
+  assert.match(authDialog, /tokenDigitsInProgress\(raw\)/);
+  assert.match(authDialog, /code: tokenDigits \?\? code/);
   assert.match(authDialog, /6 numbers instead/);
+  assert.match(authDialog, /The CL in front is fine too/);
 });

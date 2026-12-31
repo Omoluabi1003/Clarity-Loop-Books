@@ -134,6 +134,13 @@
   cursor: pointer;
 }
 
+.token-panel-help {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #cfd6e4;
+}
+
 .token-countdown {
   height: 5px;
   border-radius: 3px;
