@@ -7,6 +7,7 @@ import type { Book, Chapter } from "@/lib/types";
 import { isPaidTier, sessionFromRequest } from "@/lib/code-auth";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import { detectCopyrightRewriteRequest, REWRITE_REFUSAL_MESSAGE } from "@/lib/originality";
+import { scanDraftForRepeats, stripRepeatedParagraphs } from "@/lib/repeat-gate";
 import { isFiniteNumber, isNonEmptyString, isRecord, isStringArray } from "@/lib/validate";
 
 interface ChapterRequest { book: Book; chapter: Chapter; action?: "write" | "rewrite" | "expand" | "shorten" | "remove_repetition" | "expand_cases" | "regenerate_clean"; stream?: boolean }
@@ -63,6 +64,7 @@ async function runChapterGeneration(body: ChapterRequest, onStage?: (stage: Chap
   let source: BrainSource = "studio-sample";
   let brainModel: string | undefined;
   let brainRevised = false;
+  let brainRepeatRepairs = 0;
   let content = "";
   let brainUsed = false;
   const generativeAction = body.action !== "shorten" && body.action !== "remove_repetition";
@@ -78,6 +80,7 @@ async function runChapterGeneration(body: ChapterRequest, onStage?: (stage: Chap
       source = "gemini";
       brainModel = brain.model;
       brainRevised = brain.revised;
+      brainRepeatRepairs = brain.repeatRepairs;
       brainUsed = true;
     }
   }
@@ -102,6 +105,26 @@ async function runChapterGeneration(body: ChapterRequest, onStage?: (stage: Chap
     quality = analyzeChapterQuality({ ...body.chapter, content }, body.book.chapters.map((chapter) => chapter.id === body.chapter.id ? { ...chapter, content } : chapter));
   }
 
+  // Repeat gate, final scan on whatever draft survived: the brain path
+  // already ran its bounded repair loop inside generateBrainChapter, so
+  // this scan is the verdict. The deterministic fallback has no brain to
+  // rewrite with, so it gets one deterministic repair pass instead:
+  // near-exact copied paragraphs are stripped and the draft is re-scanned.
+  // Repeats that remain after that are reported, never hidden: the draft
+  // returns as failed_quality_review with the repeats named.
+  const otherChapters = body.book.chapters.filter((chapter) => chapter.id !== body.chapter.id);
+  let repeatFindings = scanDraftForRepeats(quality.content, otherChapters);
+  let repeatRepairs = brainUsed ? brainRepeatRepairs : 0;
+  if (!brainUsed && repeatFindings.length) {
+    const stripped = stripRepeatedParagraphs(quality.content, otherChapters);
+    if (stripped !== quality.content) {
+      repeatRepairs += 1;
+      quality = analyzeChapterQuality({ ...body.chapter, content: stripped }, body.book.chapters.map((chapter) => chapter.id === body.chapter.id ? { ...chapter, content: stripped } : chapter));
+      repeatFindings = scanDraftForRepeats(quality.content, otherChapters);
+    }
+  }
+  const repeatsRemain = repeatFindings.length > 0;
+
   emit("finishing");
   const actualWordCount = countWords(quality.content);
   const completionRatio = body.chapter.targetWordCount ? actualWordCount / body.chapter.targetWordCount : 0;
@@ -112,12 +135,15 @@ async function runChapterGeneration(body: ChapterRequest, onStage?: (stage: Chap
     generationContext,
     actualWordCount,
     estimatedPages: Math.ceil(actualWordCount / body.book.wordsPerPage),
-    qualityFlags: quality.flags,
+    qualityFlags: repeatsRemain ? [...quality.flags, "repeat_gate_failed"] : quality.flags,
     qualityScore: quality.score,
     qualityStatus: quality.status,
     leakageDetected: quality.flags.includes("prompt_leakage"),
-    duplicateDetected: quality.flags.some((flag) => flag.startsWith("duplicate_") || flag === "repeated_phrase"),
-    status: blockingQualityIssue ? "failed_quality_review" : completionRatio < CHAPTER_GENERATION_THRESHOLD ? "underdeveloped" : body.action === "expand" || body.action === "expand_cases" ? "expanded" : "drafted",
+    duplicateDetected: quality.flags.some((flag) => flag.startsWith("duplicate_") || flag === "repeated_phrase") || repeatsRemain,
+    repeatGate: { status: repeatsRemain ? "flagged" : "clean", repairAttempts: repeatRepairs, findings: repeatFindings },
+    repeatsDetected: repeatsRemain,
+    repeatFindings,
+    status: blockingQualityIssue || repeatsRemain ? "failed_quality_review" : completionRatio < CHAPTER_GENERATION_THRESHOLD ? "underdeveloped" : body.action === "expand" || body.action === "expand_cases" ? "expanded" : "drafted",
     source,
     ...(brainModel ? { model: brainModel, brainRevised } : {}),
   };
