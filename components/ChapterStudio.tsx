@@ -4,7 +4,7 @@ import { countWords } from "@/lib/book-budget";
 import { downloadBookExport } from "@/lib/export-download";
 import { analyzeChapterQuality } from "@/lib/quality";
 import { analyzeChapterOriginality } from "@/lib/originality";
-import { AI_ACTIONS, aiCardParagraphs, aiCardPatch, aiSourceLabel, buildAiCard, buildBoardCards, buildChapterPreview, buildOutlineRows, buildPaletteActions, chapterStatusLabel, explainQualityFlag, groupChaptersByPart, qualityStatusLabel, sortedChapters, type AiActionId, type AiCard, type PaletteAction } from "@/lib/studio-v2";
+import { AI_ACTIONS, aiCardParagraphs, aiCardPatch, aiSourceLabel, buildAiCard, buildBoardCards, buildChapterPreview, buildOutlineRows, buildPaletteActions, explainQualityFlag, groupChaptersByPart, qualityStatusLabel, sortedChapters, type AiActionId, type AiCard, type PaletteAction } from "@/lib/studio-v2";
 import { consumeGenerationJob, getGenerationJob, progressSteps, startChapterGeneration, subscribeGenerationJobs, type GenerationJob } from "@/lib/generation-jobs";
 import { buildChapterTitleContext, titleQuality } from "@/lib/chapter-title-intelligence";
 import type { Book, Chapter } from "@/lib/types";
@@ -109,7 +109,6 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
   const chapters = useMemo(() => sortedChapters(book), [book]);
   const index = chapters.findIndex((item) => item.id === chapter?.id);
   const wordCount = chapter ? countWords(chapter.content) : 0;
-  const manuscriptWords = useMemo(() => book.chapters.reduce((sum, item) => sum + countWords(item.content), 0), [book]);
   const partGroups = useMemo(() => groupChaptersByPart(book.chapters), [book]);
   const boardCards = useMemo(() => buildBoardCards(book.chapters), [book]);
   const outlineRows = useMemo(() => buildOutlineRows(book.chapters), [book]);
@@ -296,7 +295,7 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
           <span>Chapters</span>
           <button aria-label="Hide chapter list" onClick={() => setLeftOpen(false)}><PanelLeftClose size={16} /></button>
         </div>
-        <div className="studio2-tree-book"><strong>{book.title}</strong><ManuscriptProgress book={book} compact /></div>
+        <div className="studio2-tree-book"><ManuscriptProgress book={book} compact /></div>
         <nav className="studio2-tree-nav">
           {partGroups.map((group) => {
             const key = group.partTitle || "__book";
@@ -307,7 +306,7 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
                 const words = countWords(item.content);
                 return <button key={item.id} className={`studio2-tree-row${item.id === chapter.id ? " active" : ""}`} onClick={() => selectChapter(item.id)}>
                   <span className="studio2-tree-num">{item.locked ? <Lock size={11} /> : String(item.chapterNumber).padStart(2, "0")}</span>
-                  <span className="studio2-tree-main"><strong>{item.selectedTitle || item.title}</strong><small>{words.toLocaleString()} words · {chapterStatusLabel(item.status)}</small></span>
+                  <span className="studio2-tree-main"><strong>{item.selectedTitle || item.title}</strong><small>{words.toLocaleString()} words</small></span>
                   {item.status !== "pending" && <Check size={13} className="studio2-tree-check" />}
                 </button>;
               })}
@@ -345,7 +344,7 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
         {lens === "tree" && <>
           <div className="studio2-editor-head">
             <div className="studio2-title-block">
-              <p className="studio2-eyebrow">Chapter {String(chapter.chapterNumber).padStart(2, "0")}</p>
+              <p className="studio2-eyebrow">Chapter {chapter.chapterNumber} of {chapters.length}</p>
               <input aria-label="Chapter title" value={chapter.selectedTitle || chapter.title} disabled={chapter.locked || chapter.titleLocked}
                 onChange={(event) => { const title = event.target.value; const titleContext = buildChapterTitleContext(title, book.bookDna, chapter.summary); patchChapter({ title, selectedTitle: title, titleContext, openingStyle: titleContext.suggestedOpeningStyle, chapterPromise: titleContext.chapterPromise, suggestedOpeningStyle: titleContext.suggestedOpeningStyle, emotionalDirection: titleContext.emotionalDirection, titleQuality: titleQuality(title, book.bookDna, chapter.summary) }); }} />
             </div>
@@ -368,11 +367,10 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
             </div>
             <button className="studio2-save" onClick={onSave}><Save size={14} /> {lastSaved}</button>
           </div>
-          <p className="studio2-ai-note">Results arrive as cards in the panel. Nothing replaces your text until you press Insert.</p>
           {exportNote && <p className="studio2-export-note" role="status">{exportNote}</p>}
 
           <div className="studio2-paper">
-            <div className="studio2-paper-meta"><span>Chapter {chapter.chapterNumber}</span><span>{wordCount.toLocaleString()} / {targetWords.toLocaleString()} words · {chapterStatusLabel(chapter.status)}</span></div>
+            <div className="studio2-paper-meta"><span>Chapter {chapter.chapterNumber}</span><span>{wordCount.toLocaleString()} / {targetWords.toLocaleString()} words</span></div>
             <div className="studio2-editor-column" data-book-content>
               <h1>{chapter.selectedTitle || chapter.title}</h1>
               {chapter.content
@@ -440,7 +438,6 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
         </div>
 
         {panelTab === "ai" && <div className="studio2-tab-body">
-          <p className="studio2-panel-intro">Results arrive as cards. Insert or discard.</p>
           {aiError && <p className="studio2-ai-error" role="alert">{aiError}</p>}
           {activeJob?.status === "running" && <GenerationProgressView job={activeJob} />}
           {chapterCards.length > 0 && <div className="studio2-cards studio2-cards-top">
@@ -472,6 +469,7 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
           </div>
           {chapterCards.length === 0 && !aiError && <p className="studio2-cards-empty">No AI drafts waiting for this chapter.</p>}
           {aiCards.some((card) => card.chapterId !== chapter.id) && <p className="studio2-cards-note">Drafts for other chapters stay under those chapters.</p>}
+          <p className="studio2-ai-note">Results arrive as cards in the panel. Nothing replaces your text until you press Insert.</p>
         </div>}
 
         {panelTab === "preview" && <div className="studio2-tab-body">
@@ -489,12 +487,14 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
         </div>}
 
         {panelTab === "checks" && <div className="studio2-tab-body">
-          <div className="studio2-check-score"><strong>{checks.score}</strong><span>/ 100 · {qualityStatusLabel(checks.status)}</span></div>
-          <div className="studio2-check-badges">
-            <span className={`studio2-badge ${checks.flags.length === 0 ? "ok" : "warn"}`}>{checks.flags.length === 0 ? <><Check size={13} /> Quality clear</> : <><AlertTriangle size={13} /> {checks.flags.length} {checks.flags.length === 1 ? "issue" : "issues"}</>}</span>
-            {originality && <span className={`studio2-badge ${originality.status === "clean" ? "ok" : "warn"}`}>{originality.status === "clean" ? <><Check size={13} /> Originality clear</> : <><AlertTriangle size={13} /> Originality needs attention</>}</span>}
+          <div className="studio2-checks-card">
+            <div className="studio2-check-row"><span>Quality</span><strong>{checks.score} / 100 · {qualityStatusLabel(checks.status)}</strong></div>
+            {originality && <div className="studio2-check-row"><span>Originality</span><strong>{originality.status === "clean" ? "Clear" : "Needs attention"}</strong></div>}
+            <div className="studio2-check-row"><span>Length</span><strong>{wordCount.toLocaleString()} of {targetWords.toLocaleString()} words</strong></div>
+            <div className="studio2-check-track"><span style={{ width: `${chapterPercent}%` }} /></div>
+            {originality && <div className="studio2-check-row"><span>Repetition</span><strong>{originality.findings.some((finding) => finding.kind !== "template_phrase") ? "Needs attention" : "Clear"}</strong></div>}
           </div>
-          <p className="studio2-panel-intro">{wordCount.toLocaleString()} of {targetWords.toLocaleString()} target words ({chapterPercent}%). {wordCount >= targetWords * .85 ? "Length target met." : `About ${Math.max(0, Math.ceil(targetWords * .85) - wordCount).toLocaleString()} more words to reach the minimum.`}</p>
+          <p className="studio2-panel-intro">{wordCount >= targetWords * .85 ? "Length target met." : `About ${Math.max(0, Math.ceil(targetWords * .85) - wordCount).toLocaleString()} more words to reach the minimum.`}</p>
           {checks.flags.length === 0
             ? <p className="studio2-checks-clean"><Check size={15} /> No issues found in this chapter.</p>
             : <ul className="studio2-check-list">{checks.flags.map((flag) => <li key={flag}><strong>{flag.replaceAll("_", " ")}</strong><p>{explainQualityFlag(flag)}</p></li>)}</ul>}
@@ -521,21 +521,15 @@ export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChan
     </div>
 
     <div className="studio2-mobilebar">
-      <span className="studio2-mobilebar-words"><b>{wordCount.toLocaleString()}</b><span>Words in chapter</span></span>
+      <span className="studio2-mobilebar-words"><b>{wordCount.toLocaleString()} words</b><span>of {targetWords.toLocaleString()} target</span></span>
       <span className="studio2-mobilebar-sp" />
       <button type="button" className="studio2-mobilebar-export" onClick={onExport}><Download size={13} /> Export</button>
       <button type="button" className="studio2-mobilebar-focus" onClick={() => setFocusMode((value) => !value)}>Focus</button>
-      <button type="button" className={`studio2-mobilebar-checks ${checks.flags.length === 0 && originality?.status === "clean" ? "ok" : "warn"}`} onClick={() => openPanel("checks")}>
-        {checks.flags.length === 0 && originality?.status === "clean"
-          ? <><Check size={13} /> Checks clear</>
-          : <><AlertTriangle size={13} /> {checks.flags.length + (originality && originality.status !== "clean" ? 1 : 0)} {(checks.flags.length + (originality && originality.status !== "clean" ? 1 : 0)) === 1 ? "issue" : "issues"}</>}
+      <button type="button" className={`studio2-mobilebar-checks ${originality && originality.status !== "clean" ? "warn" : "ok"}`} onClick={() => openPanel("checks")}>
+        {originality && originality.status !== "clean"
+          ? <><AlertTriangle size={13} /> Originality needs attention</>
+          : <><span className="studio2-mobilebar-dot" aria-hidden="true" /> Originality clear</>}
       </button>
-    </div>
-
-    <div className="studio2-pill" role="status" aria-label="Writing progress">
-      <span>Chapter {chapter.chapterNumber}: {wordCount.toLocaleString()} / {targetWords.toLocaleString()} words</span>
-      <span className="studio2-pill-bar"><span style={{ width: `${chapterPercent}%` }} /></span>
-      <span>Book: {manuscriptWords.toLocaleString()} words</span>
     </div>
 
     <CommandPalette open={paletteOpen} actions={paletteActions} onClose={() => setPaletteOpen(false)} onRun={runPaletteAction} />

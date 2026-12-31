@@ -29,7 +29,7 @@
   },
   "components": {
     "AuthDialog": {
-      "signInWithYourCode": "Ingia kwa msimbo wako.",
+      "signInWithYourCode": "Ingia kwa jina lako na nambari yako.",
       "yourCodeIsYourAccount": "Msimbo wako ndio akaunti yako. Andika jina ambalo msimbo wako ulitolewa kwake, kisha msimbo wenyewe. Hakuna nenosiri la kukumbuka.",
       "yourCode": "Msimbo wako",
       "codePlaceholder": "CL-XXXX-XXXX",
@@ -76,7 +76,8 @@
       "newToClarityLoop": "Je, wewe ni mgeni kwenye Clarity Loop?",
       "signIn": "Ingia",
       "createAccount": "Fungua akaunti",
-      "betaAccountsAndProjectDataStay": "Vitabu vyako vimehifadhiwa kwenye kifaa hiki, katika kivinjari hiki. Weka taarifa zako salama."
+      "betaAccountsAndProjectDataStay": "Vitabu vyako vimehifadhiwa kwenye kifaa hiki, katika kivinjari hiki. Weka taarifa zako salama.",
+      "noCodeQuestion": "Bado huna nambari?"
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "Mchoro wa Mafanikio ya Mwandishi",
@@ -280,7 +281,12 @@
       "bookDNAINUSE": "KITABU DNA INAYOTUMIWA",
       "tone": "Toni",
       "reader": "Msomaji",
-      "voice": "Sauti"
+      "voice": "Sauti",
+      "checksOriginality": "Uhalisia",
+      "checksLength": "Urefu",
+      "checksRepetition": "Marudio",
+      "checksClear": "Safi",
+      "checksNeedsAttention": "Inahitaji ukaguzi"
     },
     "CreationPathSelector": {
       "theCREATIONATELIER": "ATELIER YA UUMBAJI",
