@@ -165,7 +165,11 @@ export function NewBookWizard({ initialTemplate, initialPath = "start_from_idea"
       // line naming the file while the content was thrown away, is gone.
       sourceText: manuscript ? manuscript.text : canonicalIdea,
       uploadedManuscript: manuscript || undefined,
-      genre: data.genre || data.adaptationFormat || data.format || data.publishingPlatform || form.genre,
+      // The genre is the one the author picked (the step one genre field
+      // or the step two genre select, which both write the genre value).
+      // Format, adaptation format, and publishing platform answers are
+      // not genres and must never replace it silently (audit item B8).
+      genre: data.genre || form.genre,
     };
     setError("");
     setIdentityForm(derived);
