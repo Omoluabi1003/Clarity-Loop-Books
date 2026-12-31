@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logAuthAttempt } from "@/lib/auth-audit";
 import { SESSION_COOKIE, getCodeStore, normalizeAuthorName, sessionExpiry, signSession, verifyAuthorCode } from "@/lib/code-auth";
 import { recordSignInFailure, recordSignInSuccess, signInLocked } from "@/lib/code-throttle";
+import { matchTokenCodeForName, tokenTierDisplayName } from "@/lib/dev-token";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import { isNonEmptyString, isRecord } from "@/lib/validate";
 
@@ -38,6 +39,29 @@ export async function POST(request: Request) {
   }
   const result = await verifyAuthorCode(parsed.name, parsed.code, getCodeStore());
   if (!result.ok) {
+    // The token's 6 digits at the same door. A token holder who types
+    // the numbers from the token app into the ordinary name-and-code
+    // box is signed in at the token's own tier, bound to the name on
+    // that tier's roster record (see matchTokenCodeForName). Static
+    // codes are 8 characters and can never be mistaken for these.
+    const tokenTier = matchTokenCodeForName(parsed.name, parsed.code);
+    if (tokenTier) {
+      recordSignInSuccess(nameKey);
+      logAuthAttempt("success", ip);
+      const now = new Date();
+      const expMs = sessionExpiry(null, now);
+      const name = tokenTierDisplayName(tokenTier);
+      const token = signSession({ name, tier: tokenTier, exp: Math.floor(expMs / 1000) });
+      const response = NextResponse.json({ name, tier: tokenTier, status: "active" });
+      response.cookies.set(SESSION_COOKIE, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: Math.max(0, Math.floor((expMs - now.getTime()) / 1000)),
+      });
+      return response;
+    }
     recordSignInFailure(ip, nameKey);
     logAuthAttempt("failure", ip);
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });

@@ -48,7 +48,8 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    if (name.trim().length < 2 || code.replace(/[^A-Z0-9]/g, "").length < 10) {
+    const tokenEntry = /^\d{6}$/.test(code.trim());
+    if (name.trim().length < 2 || (!tokenEntry && code.replace(/[^A-Z0-9]/g, "").length < 10)) {
       setError("That name and code do not match our records. Check both and try again.");
       return;
     }
@@ -119,8 +120,8 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
         {mode === "code" ? (
         <form onSubmit={submit}>
           <label><span>Name</span><div className="auth-input"><UserRound size={17} /><input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></div></label>
-          <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => setCode(formatCodeInput(event.target.value))} placeholder="CL-XXXX-XXXX" /></div></label>
-          <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine.</p>
+          <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => { const raw = event.target.value; const digits = raw.replace(/\D/g, ""); if (!/[A-Za-z]/.test(raw) && digits.length <= 6) { setCode(digits); } else { setCode(formatCodeInput(raw)); } }} placeholder="CL-XXXX-XXXX" /></div></label>
+          <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine. Have the token? Type your name and the token&apos;s 6 numbers instead.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Enter your studio"}</button>
         </form>

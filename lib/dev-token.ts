@@ -19,8 +19,8 @@
 // simply run again.
 
 import type { AudiobookCodeRecord } from "./audiobook-code-auth";
-import { sessionFromRequest, type SessionPayload, type SessionTier } from "./code-auth";
-import { verifyTotp } from "./totp";
+import { normalizeAuthorName, sessionFromRequest, type SessionPayload, type SessionTier } from "./code-auth";
+import { TOTP_DIGITS, verifyTotp } from "./totp";
 import type { TranslationCodeRecord } from "./translation-code-auth";
 
 export type TokenTier = "developer" | "complimentary";
@@ -74,6 +74,31 @@ export function tokenTierDisplayName(tier: TokenTier): string {
     // A broken store must never break token sign-in; the label below serves.
   }
   return tier === "developer" ? "Developer" : "Complimentary";
+}
+
+/**
+ * The natural door takes a token code too. When the code presented with
+ * a name is exactly the token's 6 digits — digits only, no letters; a
+ * static CL code body is always 8 characters, so the two shapes can
+ * never be confused — it is matched as a token code, and it must belong
+ * to the tier whose roster record carries the presented name: Paul's
+ * token code under Carine's name fails, and hers under his. The code
+ * alone never speaks for a name it does not belong to. When the code
+ * store cannot be read, the display name falls back to a plain tier
+ * label and there is no roster name to bind to; the secret match alone
+ * then decides, exactly as it does at /api/auth/dev-token.
+ */
+export function matchTokenCodeForName(name: string, code: string, now: Date = new Date()): TokenTier | null {
+  if (/[A-Za-z]/.test(code)) return null;
+  const digits = code.replace(/\D/g, "");
+  if (digits.length !== TOTP_DIGITS) return null;
+  const tier = matchTokenCode(digits, now);
+  if (!tier) return null;
+  const displayName = tokenTierDisplayName(tier);
+  if (displayName !== "Developer" && displayName !== "Complimentary") {
+    if (normalizeAuthorName(name) !== normalizeAuthorName(displayName)) return null;
+  }
+  return tier;
 }
 
 /**
