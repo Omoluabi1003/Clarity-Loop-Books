@@ -242,6 +242,8 @@ export interface Book {
   adaptationAssets?: { logline: string; synopsis: string; beatSheet: string[]; sceneBreakdown: string[]; };
   fictionAssets?: { storyBible: string; characterBible: string; worldBible: string; sceneCards: string[]; };
   userId?: string;
+  /** True only for the studio's shipped sample book. A sample is an example on the shelf: it never counts against the free book limit, never leads Continue Writing or the greeting, and its chapters and words are never counted as the author's own. Absent means the author's own book. */
+  isSample?: boolean;
   /** Language the book is written in: one of the codes in lib/book-language.ts. Absent means English. */
   language?: string;
   title: string;
