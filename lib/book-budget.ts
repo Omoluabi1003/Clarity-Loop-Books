@@ -54,6 +54,45 @@ export function recalculateBook(book: Book): Book {
   return { ...book, wordsPerPage, chapters, actualWords, actualEstimatedPages, qualityScore: analyzed.score, progress: book.chapterCount ? Math.round((completed / book.chapterCount) * 100) : 0, status };
 }
 
+export interface CompletionReadiness {
+  percent: number;
+  chaptersShare: number;
+  lengthShare: number;
+  coverReady: boolean;
+  bioReady: boolean;
+  /** null when the book carries no synopsis field at all (the finished
+      book build adds one); an empty string field counts as not ready. */
+  synopsisReady: boolean | null;
+}
+
+// One honest readiness number, computed from the book's own finished
+// state and nothing else: how many chapters are truly finished carries
+// most of the weight, then clean length against target, then cover,
+// author bio, and synopsis when the book has one. The Export Center
+// ring and the Publishing Center both read this, so a book with one of
+// ten chapters finished reads as early, not as nearly ready (audit
+// items L4 and L5). It is an internal estimate from the book's own
+// state, never a market judgement.
+export function getCompletionReadiness(book: Book): CompletionReadiness {
+  const readiness = getPublishingReadiness(book);
+  const chaptersShare = readiness.chapterCount ? readiness.completedChapters / readiness.chapterCount : 0;
+  const lengthShare = readiness.cleanLengthAccuracyPercent / 100;
+  const coverReady = readiness.coverStatus !== "missing";
+  const bioReady = Boolean(book.authorBio?.trim());
+  const synopsisValue = (book as { synopsis?: unknown }).synopsis;
+  const synopsisReady = typeof synopsisValue === "string" ? Boolean(synopsisValue.trim()) : null;
+  const parts: Array<{ share: number; weight: number }> = [
+    { share: chaptersShare, weight: 55 },
+    { share: lengthShare, weight: 20 },
+    { share: coverReady ? 1 : 0, weight: 10 },
+    { share: bioReady ? 1 : 0, weight: 7.5 },
+    ...(synopsisReady === null ? [] : [{ share: synopsisReady ? 1 : 0, weight: 7.5 }]),
+  ];
+  const totalWeight = parts.reduce((sum, part) => sum + part.weight, 0);
+  const percent = Math.round((parts.reduce((sum, part) => sum + part.share * part.weight, 0) / totalWeight) * 100);
+  return { percent, chaptersShare, lengthShare, coverReady, bioReady, synopsisReady };
+}
+
 export function getPublishingReadiness(book: Book): PublishingReadiness {
   const analyzed = analyzeBookQuality(book);
   const current = recalculateBook({ ...book, chapters: analyzed.chapters });

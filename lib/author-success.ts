@@ -1,4 +1,5 @@
 import type { AuthorSuccessPlan, Book, PublishingPackage } from "./types";
+import { getCompletionReadiness } from "./book-budget";
 import { analyzeMarketability } from "./marketability";
 import { buildReaderDNA } from "./reader-dna";
 import { positionBook } from "./book-positioning";
@@ -40,7 +41,12 @@ export function generateAuthorSuccessPlan(book: Book): AuthorSuccessPlan {
   const readerDNA = buildReaderDNA(book);
   const positioning = positionBook(book, readerDNA);
   const publishing = publishingPackage(book, positioning);
-  const launch = generateLaunchPackage(book, marketability, positioning);
+  // Launch readiness is the book's completion readiness, not a
+  // form-field score: a book with one of ten chapters finished must
+  // not read as nearly ready to launch (audit item L4). Every score
+  // in this plan is an internal estimate from the book's own state.
+  const completion = getCompletionReadiness(book);
+  const launch = { ...generateLaunchPackage(book, marketability, positioning), launchReadinessScore: completion.percent };
   const marketing = generateMarketingPackage(book, positioning, readerDNA);
   const reviews = generateReviewPlan(book);
   const monetization = generateMonetizationPackage(book, positioning);
@@ -49,6 +55,6 @@ export function generateAuthorSuccessPlan(book: Book): AuthorSuccessPlan {
 }
 
 export function authorSuccessText(book: Book, plan: AuthorSuccessPlan): string {
-  const lines = [`AUTHOR SUCCESS BLUEPRINT — ${book.title}`, `Author: ${book.authorName}`, "", `Score: ${plan.blueprint.authorSuccessScore}/100`, plan.disclaimer, "", "POSITIONING", plan.positioning.positioningStatement, "", "READER PROMISE", plan.positioning.readerPromise, "", "FIRST 7 DAYS", ...plan.blueprint.firstSevenDaysActionPlan.map((item) => `- ${item}`), "", "NEXT 30 DAYS", ...plan.blueprint.nextThirtyDaysActionPlan.map((item) => `- ${item}`), "", "NEXT 90 DAYS", ...plan.blueprint.nextNinetyDaysActionPlan.map((item) => `- ${item}`)];
+  const lines = [`AUTHOR SUCCESS BLUEPRINT — ${book.title}`, `Author: ${book.authorName}`, "", `Score: ${plan.blueprint.authorSuccessScore}/100 (internal estimate from this book's own state, not a market judgement)`, plan.disclaimer, "", "POSITIONING", plan.positioning.positioningStatement, "", "READER PROMISE", plan.positioning.readerPromise, "", "FIRST 7 DAYS", ...plan.blueprint.firstSevenDaysActionPlan.map((item) => `- ${item}`), "", "NEXT 30 DAYS", ...plan.blueprint.nextThirtyDaysActionPlan.map((item) => `- ${item}`), "", "NEXT 90 DAYS", ...plan.blueprint.nextNinetyDaysActionPlan.map((item) => `- ${item}`)];
   return lines.join("\n");
 }
