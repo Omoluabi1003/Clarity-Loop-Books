@@ -29,7 +29,7 @@
   },
   "components": {
     "AuthDialog": {
-      "signInWithYourCode": "Sign in with your code.",
+      "signInWithYourCode": "Sign in with your name and your code.",
       "yourCodeIsYourAccount": "Your code is your account. Type the name your code was issued to, then the code itself. There is no password to remember.",
       "yourCode": "Your code",
       "codePlaceholder": "CL-XXXX-XXXX",
@@ -76,7 +76,8 @@
       "newToClarityLoop": "New to Clarity Loop?",
       "signIn": "Sign in",
       "createAccount": "Create account",
-      "betaAccountsAndProjectDataStay": "Your books are saved on this device, in this browser. Keep your details safe."
+      "betaAccountsAndProjectDataStay": "Your books are saved on this device, in this browser. Keep your details safe.",
+      "noCodeQuestion": "No code yet?"
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "Author Success Blueprint",
@@ -280,7 +281,12 @@
       "bookDNAINUSE": "BOOK DNA IN USE",
       "tone": "Tone",
       "reader": "Reader",
-      "voice": "Voice"
+      "voice": "Voice",
+      "checksOriginality": "Originality",
+      "checksLength": "Length",
+      "checksRepetition": "Repetition",
+      "checksClear": "Clear",
+      "checksNeedsAttention": "Needs attention"
     },
     "CreationPathSelector": {
       "theCREATIONATELIER": "THE CREATION ATELIER",

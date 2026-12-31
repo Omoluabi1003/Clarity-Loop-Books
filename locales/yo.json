@@ -29,7 +29,7 @@
   },
   "components": {
     "AuthDialog": {
-      "signInWithYourCode": "Wọlé pẹ̀lú kóòdù rẹ.",
+      "signInWithYourCode": "Wọlé pẹ̀lú orúkọ rẹ àti kódì rẹ.",
       "yourCodeIsYourAccount": "Kóòdù rẹ ni àkọọ́lẹ̀ rẹ. Kọ orúkọ tí a fún kóòdù rẹ, lẹ́yìn náà kóòdù náà fúnra rẹ̀. Kò sí ọ̀rọ̀ aṣínà láti rántí.",
       "yourCode": "Kóòdù rẹ",
       "codePlaceholder": "CL-XXXX-XXXX",
@@ -76,7 +76,8 @@
       "newToClarityLoop": "Tuntun si Yipo Mimọ?",
       "signIn": "Wọle",
       "createAccount": "Ṣẹda iroyin",
-      "betaAccountsAndProjectDataStay": "Ìwé rẹ wà ní fipamọ́ sórí ẹ̀rọ yìí, nínú aṣàwákiri yìí. Pa àlàyé rẹ mọ́ sí ààbò."
+      "betaAccountsAndProjectDataStay": "Ìwé rẹ wà ní fipamọ́ sórí ẹ̀rọ yìí, nínú aṣàwákiri yìí. Pa àlàyé rẹ mọ́ sí ààbò.",
+      "noCodeQuestion": "Kò tíì ní kódì?"
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "Onkọwe Aseyori Blueprint",
@@ -280,7 +281,12 @@
       "bookDNAINUSE": "DNA IWE NI LILO",
       "tone": "Ohun orin",
       "reader": "Oluka",
-      "voice": "Ohùn"
+      "voice": "Ohùn",
+      "checksOriginality": "Ìpilẹ̀ṣẹ̀",
+      "checksLength": "Gígùn",
+      "checksRepetition": "Àtúnṣe",
+      "checksClear": "Ó mọ́",
+      "checksNeedsAttention": "Ó nílò àyẹ̀wò"
     },
     "CreationPathSelector": {
       "theCREATIONATELIER": "ÀWỌN ẸDÁ ATELIER",

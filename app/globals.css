@@ -2222,3 +2222,287 @@ button,input,textarea,select{font-family:inherit}
 .studio2-door{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:white;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
 .studio2-door:hover{border-color:var(--gold);color:var(--gold-dark)}
 .studio-door-modal{max-height:92vh;overflow-y:auto}
+/* UI v5: The Quiet Studio (Direction A) -----------------------------------
+   The frames are the contract. Ivory is the working ground; navy survives
+   only as the slim studio top bar and the sign-in door. Serif leads, hair-
+   lines and air replace cards and shadows, gold is spent in three places
+   only (the progress rule, the active chapter marker, the sign-in button)
+   and every primary button is flat navy. Presentation only: no behaviour,
+   data or claim changes. This layer wins by coming last. */
+
+/* Flat navy primaries everywhere; the gold gradient button is gone. */
+.primary-button{background:var(--v4-navy-800);color:var(--v4-ivory);box-shadow:none}
+.primary-button:hover:not(:disabled){background:var(--v4-navy-700);box-shadow:none}
+.gold-button{background:var(--v4-navy-800);color:var(--v4-ivory);box-shadow:none}
+.secondary-button{box-shadow:none}
+
+/* Sidebar: an ivory rail, the brand stated once, hairline foot card. */
+.app-sidebar{background:var(--v4-ivory);border-right:1px solid var(--v4-line);color:var(--v4-ink)}
+.app-brand strong{color:var(--v4-ink)}
+.app-brand small{display:none}
+.app-nav>button,.app-nav-link{color:var(--v4-ink-2);font-size:14.5px;padding:10px 12px;border-radius:10px}
+.app-nav>button svg,.app-nav-link svg{color:var(--v4-ink-3)}
+.app-nav>button:hover,.app-nav-link:hover{background:rgba(23,32,51,.045);color:var(--v4-ink)}
+.app-nav>button.active{background:var(--v4-ivory-2);color:var(--v4-ink);font-weight:600;box-shadow:inset 3px 0 0 var(--v4-gold-deep)}
+.app-sidebar .inline-language-selector{color:var(--v4-ink-2)}
+.app-sidebar .inline-language-selector select{color:var(--v4-ink);background:transparent}
+.app-sidebar-foot .app-account{border:1px solid var(--v4-line);border-radius:14px;padding:14px;background:transparent}
+.account-chip{border-color:var(--v4-line);color:var(--v4-ink)}
+.account-chip small{color:var(--v4-ink-3)}
+.auth-nav-button{border:1px solid var(--v4-line-strong);background:transparent;color:var(--v4-ink);justify-content:center}
+.auth-nav-button:hover{border-color:var(--v4-ink-3);color:var(--v4-ink)}
+.app-sidebar-meta{color:var(--v4-ink-3);font-size:11.5px;margin-top:10px}
+
+/* Top bar: the screen names itself in its section heading, so the bar is
+   just the frame's quiet search and New Book row. */
+.app-topbar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Workspace: no dot grid anywhere, no cards inside cards. */
+.ws{background-image:none}
+.ws-head{margin-bottom:26px}
+.ws-continue{background:transparent;border:0;border-radius:0;box-shadow:none;padding:8px 2px 0}
+.ws-continue-cover{box-shadow:0 14px 30px rgba(16,29,53,.22)}
+.ws-continue .manuscript-progress .progress-bar>span{background:linear-gradient(90deg,var(--v4-gold-deep),var(--v4-gold))}
+@media(min-width:761px){
+  .ws-continue{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:26px;align-items:start}
+  .ws-continue-cover{grid-row:1/7}
+  .ws-continue-body{display:contents}
+  .ws-continue-body>*{grid-column:2}
+  .ws-continue-body .manuscript-progress{grid-column:2/4;margin-top:20px}
+  .ws-continue-actions{grid-column:3;grid-row:6;align-self:center;flex-direction:row}
+  .ws-continue .manuscript-progress{display:flex;align-items:center;gap:16px}
+  .ws-continue .manuscript-progress .progress-label{display:contents}
+  .ws-continue .manuscript-progress .progress-label span{order:1;white-space:nowrap}
+  .ws-continue .manuscript-progress .progress-bar{order:2;flex:1}
+  .ws-continue .manuscript-progress .progress-label strong{order:3}
+}
+.ws-count{background:transparent;color:var(--v4-ink-3);padding:0;font-weight:600}
+.books-list .book-card{background:transparent;border-color:transparent;box-shadow:none;padding:0}
+.books-list .book-card:hover{transform:none;box-shadow:none;border-color:transparent}
+.book-cover{border-radius:4px}
+.ws-stats{display:flex;gap:0;border-top:1px solid var(--v4-line);border-bottom:1px solid var(--v4-line);padding:16px 2px;margin:26px 0 0}
+.ws-stat{flex:1;background:transparent;border:0;box-shadow:none;border-radius:0;padding:0 18px;display:flex;align-items:center}
+.ws-stat:first-child{padding-left:2px}
+.ws-stat+.ws-stat{border-left:1px solid var(--v4-line)}
+.ws-stat-icon{display:none}
+.ws-stat strong{font:600 23px/1.1 var(--font-serif);color:var(--v4-ink)}
+.ws-stat small{display:block;margin-top:3px;color:var(--v4-ink-3);font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase}
+
+/* Start a book: seven numbered hairline rows on ivory, not navy cards. */
+.ws .creation-path-section{margin-top:46px;padding:0;background:transparent;border-radius:0;color:var(--v4-ink)}
+.ws .creation-path-section .page-shell{width:100%;padding:0}
+.creation-path-heading{margin-bottom:6px}
+.creation-path-heading .eyebrow{display:none}
+.creation-path-heading h2{font:600 21px/1.25 var(--font-serif);color:var(--v4-ink);margin:0}
+.creation-path-grid{display:flex;flex-direction:column;gap:0}
+.ws .creation-path-section .creation-path-card{display:grid;grid-template-columns:26px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:14px;width:100%;min-height:0;padding:15px 0 13px;border:0;border-bottom:1px solid var(--v4-line);border-radius:0;background:transparent;box-shadow:none;text-align:left}
+.ws .creation-path-section .creation-path-card:hover{transform:none!important;background:rgba(23,32,51,.025);box-shadow:none}
+.ws .creation-path-section .creation-path-card::before,.ws .creation-path-section .creation-path-card::after{display:none}
+.ws .creation-path-section .path-card-top{display:contents}
+.ws .creation-path-section .path-card-top .path-icon,.ws .creation-path-section .path-card-top .path-card-sigil{display:none}
+.ws .creation-path-section .path-card-top small{grid-column:1;grid-row:1/3;align-self:start;padding-top:3px;color:var(--v4-gold-text);font-size:12px;font-weight:700}
+.ws .creation-path-section .creation-path-card>strong{grid-column:2;grid-row:1;max-width:none;font:600 16.5px/1.3 var(--font-serif);color:var(--v4-ink)}
+.ws .creation-path-section .creation-path-card>p{grid-column:2;grid-row:2;margin:2px 0 0;color:var(--v4-ink-2);font-size:13.5px;line-height:1.5}
+.ws .creation-path-section .creation-path-card>em{grid-column:3;grid-row:1/3;width:auto;padding-top:0;border-top:0;color:var(--v4-ink-3);font-size:13px;font-style:normal;font-weight:600;letter-spacing:0;text-transform:none;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ws .creation-path-section .studio-dark-heading{color:var(--v4-ink)!important}
+
+/* Specialized studios: the directory joins the ivory ground too. */
+.ws .studio-directory{margin-top:46px;padding:0;background:transparent;border-radius:0;color:var(--v4-ink)}
+.ws .studio-directory .page-shell{width:100%;padding:0}
+.ws .studio-directory .directory-heading .eyebrow{display:none}
+.ws .studio-directory .studio-dark-heading{color:var(--v4-ink)!important}
+.ws .studio-directory .studio-readable-card-title{color:var(--v4-ink)}
+.ws .studio-directory .studio-readable-card-body{color:var(--v4-ink-2)}
+.ws .studio-directory .studio-module-grid article{background:transparent;border:1px solid var(--v4-line);border-radius:14px;box-shadow:none}
+.ws .studio-directory .studio-text-button-on-dark{color:var(--v4-gold-text)}
+.ws .studio-directory .module-workspace-hero .studio-dark-body{color:var(--v4-ink-2)}
+.ws .studio-directory .studio-contrast-panel{background:var(--v4-paper);border:1px solid var(--v4-line);color:var(--v4-ink);box-shadow:none}
+.ws .studio-directory .module-kicker{color:var(--v4-ink-3)}
+.ws .studio-directory .module-action-list button{color:var(--v4-ink-2);border-color:var(--v4-line)}
+.ws .studio-directory .module-action-list button.active{color:var(--v4-ink);border-color:var(--v4-gold-deep)}
+.ws .studio-directory .module-back-button{color:var(--v4-ink-2);border-color:var(--v4-line-strong);background:transparent}
+.ws .studio-directory .module-status{color:var(--v4-ink-2)}
+.template-card{box-shadow:none}
+
+/* Studio: ivory room, one slim navy bar on top, the manuscript first. */
+.studio2{background:var(--v4-ivory-2)}
+.studio2-topbar{background:var(--v4-navy-800);background-image:none;border-bottom:0;padding:10px 22px}
+.studio2-lens-switch{background:rgba(251,247,239,.08);border-color:transparent;box-shadow:none}
+.studio2-lens-switch button.active{background:var(--v4-ivory);color:var(--v4-navy-900);box-shadow:none}
+.studio2-top-actions .studio2-export{background:var(--v4-ivory);color:var(--v4-navy-900);border:0;box-shadow:none}
+.studio2-top-actions .studio2-export:hover{background:#fff}
+.studio2-tree{background:var(--v4-ivory);border-right:1px solid var(--v4-line)}
+.studio2-pane-head{color:var(--v4-ink-3);border-bottom:1px solid var(--v4-line)}
+.studio2-pane-head>button{color:var(--v4-ink-3)}
+.studio2-tree-book{border-bottom:1px solid var(--v4-line)}
+.studio2-tree-book .progress-label{color:var(--v4-ink-2)}
+.studio2-tree-book .progress-label strong{color:var(--v4-ink)}
+.studio2-tree-book .progress-bar{background:#E7DFCE}
+.studio2-tree-book .progress-bar>span{background:linear-gradient(90deg,var(--v4-gold-deep),var(--v4-gold))}
+.studio2-part-head{color:var(--v4-ink-3)}
+.studio2-tree-row{color:var(--v4-ink)}
+.studio2-tree-row:hover{background:rgba(23,32,51,.04)}
+.studio2-tree-row .studio2-tree-main strong{color:var(--v4-ink)}
+.studio2-tree-row .studio2-tree-main small{color:var(--v4-ink-3)}
+.studio2-tree-num{border-color:var(--v4-line-strong);color:var(--v4-ink-3);background:transparent}
+.studio2-tree-row.active{background:var(--v4-ivory-2);box-shadow:none}
+.studio2-tree-row.active .studio2-tree-num{border-color:var(--v4-gold-deep);color:var(--v4-gold-text)}
+.studio2-tree-check{color:var(--v4-gold-deep)}
+.studio2-blueprint-link{border:0;border-top:1px solid var(--v4-line);border-radius:0;background:transparent;color:var(--v4-ink-2)}
+.studio2-center{background:var(--v4-ivory-2);background-image:none}
+.studio2-eyebrow{color:var(--v4-gold-text)}
+.studio2-position span{display:none}
+.studio2-position button{width:30px;height:30px;border:1px solid var(--v4-line-strong);border-radius:50%;background:var(--v4-paper);color:var(--v4-ink-2)}
+.studio2-position button:disabled{opacity:.35}
+.studio2-brief{background:transparent;border:0;padding:2px 0 0}
+.studio2-brief>div>svg,.studio2-brief strong{display:none}
+.studio2-brief p{font:italic 500 15.5px/1.55 var(--font-serif);color:var(--v4-ink-2);margin:0}
+.studio2-brief>button{border:1px solid var(--v4-line);border-radius:999px;padding:6px 12px;color:var(--v4-ink-3);background:transparent}
+.studio2-ai-bar{margin-top:14px}
+.studio2-ai-primary{background:var(--v4-paper);border:1px solid var(--v4-line-strong);color:var(--v4-navy-800);border-radius:999px;padding:9px 18px;box-shadow:none;font-weight:600}
+.studio2-ai-primary svg{color:var(--v4-gold-deep)}
+.studio2-ai-primary:hover:not(:disabled){background:#fff;box-shadow:none}
+.studio2-ai-buttons>button:not(.studio2-ai-primary){background:var(--v4-paper);border:1px solid var(--v4-line-strong);color:var(--v4-navy-800);border-radius:999px;padding:9px 18px;font-weight:600}
+.studio2-save{color:var(--v4-ink-3)}
+.studio2-paper{margin-top:16px;border:1px solid var(--v4-line);border-radius:14px;box-shadow:0 1px 2px rgba(16,29,53,.04);padding:38px 48px 44px}
+.studio2-paper-meta{color:var(--v4-ink-3);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid var(--v4-line);padding-bottom:14px}
+.studio2-editor-column h1{font-size:24px}
+.studio2-editor-column h1::after{width:34px}
+.studio2-ai-note{max-width:none;margin:14px 0 0;color:var(--v4-ink-3);font-size:12px;line-height:1.55;text-align:left}
+.studio2-export-note{border-color:var(--v4-line);background:var(--v4-paper);color:var(--v4-ink-2)}
+.studio2-reopen{background:var(--v4-paper);border:1px solid var(--v4-line);color:var(--v4-ink-2);box-shadow:none}
+.studio2-panel{background:var(--v4-ivory);border-left:1px solid var(--v4-line)}
+.studio2-tabs button{color:var(--v4-ink-3)}
+.studio2-tabs button.active{color:var(--v4-ink);box-shadow:inset 0 -2px 0 var(--v4-gold-deep)}
+.studio2-panel-intro{color:var(--v4-ink-2)}
+.studio2-card{border:1px solid var(--v4-line);border-radius:12px;background:var(--v4-paper);box-shadow:none}
+.studio2-card header strong{color:var(--v4-ink)}
+.studio2-card-meta dt{color:var(--v4-ink-3)}
+.studio2-card-meta dd{color:var(--v4-ink)}
+.studio2-insert{background:var(--v4-navy-800);color:var(--v4-ivory);box-shadow:none}
+.studio2-discard{background:transparent;border:1px solid var(--v4-line-strong);color:var(--v4-ink-2)}
+.studio2-action{border:0;border-bottom:1px solid var(--v4-line);border-radius:0;background:transparent;padding:11px 2px;color:var(--v4-ink)}
+.studio2-action:hover:not(:disabled){background:rgba(23,32,51,.03);border-color:var(--v4-line)}
+.studio2-action strong{color:var(--v4-ink)}
+.studio2-action small{color:var(--v4-ink-3)}
+.studio2-action>svg{color:var(--v4-ink-3)}
+.studio2-cards-empty,.studio2-cards-note{color:var(--v4-ink-3)}
+.studio2-checks-card{border-top:1px solid var(--v4-line);margin-bottom:14px}
+.studio2-check-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--v4-line)}
+.studio2-check-row>span{color:var(--v4-ink-2);font-size:13.5px}
+.studio2-check-row>strong{color:var(--v4-ink);font-size:13.5px;font-weight:600;text-align:right}
+.studio2-check-track{height:5px;border-radius:99px;background:#E7DFCE;margin:10px 0 2px;overflow:hidden}
+.studio2-check-track>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--v4-gold-deep),var(--v4-gold))}
+.studio2-board-card,.studio2-outline-row{background:var(--v4-paper);border:1px solid var(--v4-line);box-shadow:none;border-radius:14px}
+.studio2-pill-status{background:transparent;border:0;padding:0;color:var(--v4-ink-3);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.studio2-lens-head h2{color:var(--v4-ink)}
+.studio2-lens-head p{color:var(--v4-ink-2)}
+
+/* Sign-in: the one navy door. Rings crown the medallion and dissolve
+   before the form; the button is the one flat gold spend. */
+.auth-overlay{background:var(--v4-navy-900)}
+.auth-dialog{position:relative;background:transparent;border:0;border-radius:0;box-shadow:none}
+.auth-dialog::before{content:"";position:absolute;left:50%;top:-120px;transform:translateX(-50%);width:680px;height:520px;background-image:var(--v4-rings),radial-gradient(closest-side,rgba(32,58,102,.6),transparent 72%);background-size:contain,contain;background-position:center top,center top;background-repeat:no-repeat;opacity:.55;-webkit-mask-image:radial-gradient(closest-side,#000 34%,transparent 74%);mask-image:radial-gradient(closest-side,#000 34%,transparent 74%);pointer-events:none}
+.auth-dialog>*:not(.auth-close){position:relative;z-index:1}
+.auth-brand .brand-mark{width:80px;height:80px}
+.auth-brand .brand-mark img{width:46px;height:46px}
+.auth-brand strong{font-size:27px}
+.auth-brand small{display:none}
+.auth-heading p{display:none}
+.auth-heading h2{font:400 14.5px/1.5 var(--font-sans);color:rgba(233,238,248,.62);letter-spacing:0;margin-top:2px}
+.auth-submit{background:var(--v4-gold);box-shadow:none}
+.auth-submit:hover:not(:disabled){background:#E9C979;box-shadow:none}
+.auth-code-info{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--v4-line-light);padding-top:18px;margin-top:26px}
+.auth-code-info p{margin:0;color:rgba(233,238,248,.62);font-size:13.5px}
+.auth-buy-link{border:0;border-radius:0;background:transparent;padding:0;color:var(--v4-gold-2);font-weight:600;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+
+/* Beta feedback no longer floats over the work: it rests at the foot of
+   the page, in flow, still one tap from Help. */
+.feedback-launcher{position:static;width:auto;height:auto;margin:18px 28px 26px auto;padding:9px 14px;border:1px solid var(--v4-line);border-radius:999px;background:transparent;color:var(--v4-ink-2);box-shadow:none;font-size:12.5px;font-weight:600}
+.feedback-launcher svg{width:15px;height:15px}
+.feedback-launcher:hover{border-color:var(--v4-line-strong);color:var(--v4-ink)}
+
+@media(max-width:820px){
+  /* Ivory phone chrome: sidebar bar, drawer and tab bar. */
+  .app-sidebar{background:var(--v4-ivory);border-bottom:1px solid var(--v4-line)}
+  .app-sidebar .brand strong{color:var(--v4-ink)}
+  .nav-drawer-button{color:var(--v4-ink);border-color:var(--v4-line-strong)}
+  .app-nav.open{background:var(--v4-ivory);color:var(--v4-ink);box-shadow:24px 0 60px rgba(7,17,31,.25)}
+  .app-nav-drawer-head{color:var(--v4-ink)}
+  .app-nav-drawer-head button{color:var(--v4-ink-2);border-color:var(--v4-line)}
+  .app-nav .mobile-language-selector{color:var(--v4-ink-2)}
+  .app-nav .mobile-language-selector select{color:var(--v4-ink);background:transparent}
+  .mobile-account-actions{color:var(--v4-ink-2)}
+  .mobile-account-chip{border-color:var(--v4-line);color:var(--v4-ink)}
+  .mobile-account-chip small{color:var(--v4-ink-3)}
+  .app-tabbar{background:var(--v4-ivory);border-top:1px solid var(--v4-line)}
+  .app-tabbar button{color:var(--v4-ink-3);position:relative}
+  .app-tabbar button.active{color:var(--v4-navy-900)}
+  .app-tabbar button.active::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--v4-gold-deep)}
+  .app-tabbar button:active{background:rgba(23,32,51,.05)}
+  .app-tabbar .tabbar-new{color:var(--v4-gold-text)}
+
+  /* Studio on the phone: ivory room under the navy bar. Chapter moves go
+     through the panes bar (Chapters opens the list); the gold chip row is
+     gone. */
+  .studio2-chips{display:none}
+  .studio2-mobile-panes{display:flex;gap:4px;padding:8px 14px;background:var(--v4-ivory);border-bottom:1px solid var(--v4-line);position:sticky;top:0;z-index:35}
+  .studio2-mobile-panes button{flex:1;padding:8px 6px;border:0;border-radius:8px;background:transparent;color:var(--v4-ink-3);font-size:12.5px;font-weight:600;cursor:pointer}
+  .studio2-mobile-panes button.active{background:transparent;color:var(--v4-navy-900);font-weight:700;box-shadow:inset 0 -2px 0 var(--v4-gold-deep)}
+  .studio2-center{padding:18px 18px 96px}
+  .studio2-title-block input{font-size:25px}
+  .studio2-paper{margin-top:14px;padding:26px 22px 30px}
+  .studio2-mobilebar{background:rgba(251,247,239,.96);border-top:1px solid var(--v4-line)}
+  .studio2-mobilebar-words{display:flex;align-items:baseline;gap:6px}
+  .studio2-mobilebar-words b{color:var(--v4-ink);font-size:13.5px;font-weight:650}
+  .studio2-mobilebar-words span{color:var(--v4-ink-3);font-size:12.5px;letter-spacing:0;text-transform:none}
+  .studio2-mobilebar-focus{border:1px solid var(--v4-line-strong);background:transparent;color:var(--v4-ink-2)}
+  .studio2-mobilebar-checks{border:0;background:transparent;color:var(--v4-ink-2);font-weight:600;padding:8px 4px}
+  .studio2-mobilebar-checks.warn{color:#8A4B1F}
+  .studio2-mobilebar-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3E7C4F}
+  .feedback-launcher{margin:16px 20px 24px auto}
+}
+
+/* UI v5 corrections: tokens the v4 layer referenced but never defined
+   (--v4-paper, --v4-line-strong, --v4-ink-3) are defined here so every
+   declaration that names them resolves; the dot grid lives on .app-main
+   and the sidebar rings on a ::before, both switched off here; and the
+   rules that needed higher specificity or !important against v4's
+   gradient declarations are restated. */
+:root{--v4-paper:#fffdf8;--v4-line-strong:rgba(20,32,47,.20);--v4-ink-3:#5b6b80;--v4-gold-2:#e9c979}
+.auth-local-note{border-top:0}
+.app-main{background-image:none}
+.app-sidebar::before{display:none}
+.primary-button{background-image:none!important}
+.gold-button{background-image:none!important}
+.studio2-ai-primary{background-image:none!important;background-color:var(--v4-paper)}
+.studio2-ai-buttons .studio2-ai-primary{background:var(--v4-paper);border:1px solid var(--v4-line-strong);color:var(--v4-navy-800);box-shadow:none}
+.studio2-tabs button{border-radius:0}
+.studio2-tabs button.active{background:transparent}
+.ws-stats{background:transparent;box-shadow:none;border-radius:0;border-left:0;border-right:0}
+.ws-stat{justify-content:center;text-align:center}
+.app-account .auth-nav-button{width:100%;text-transform:none;letter-spacing:.01em;font-size:13.5px;font-weight:600;padding:10px 14px;border-radius:999px}
+@media(min-width:761px){
+  .ws-continue{grid-template-columns:138px minmax(0,1fr) auto;align-content:start}
+}
+
+/* UI v5 mobile corrections: the editor title keeps ink on the ivory room
+   (a v4 phone rule painted it ivory for the old navy room), the mobile
+   bar words stay on one line, and the calm checks line is plain text
+   with a green dot, not a pill. */
+@media(max-width:820px){
+  .studio2-title-block input{color:var(--v4-ink)}
+  .studio2-mobilebar-words{display:flex;flex-direction:row;flex-wrap:nowrap;white-space:nowrap;align-items:baseline;gap:6px}
+  .studio2-mobilebar-checks.ok{background:transparent;color:var(--v4-ink-2)}
+  .studio2-mobilebar-checks.warn{background:transparent}
+}
+
+/* UI v5 phone corrections: Direction A has no navy band on the phone
+   workspace. The greeting and the continue book sit on the same ivory
+   ground as the desktop, in ink. */
+@media(max-width:820px){
+  .ws::before{display:none}
+  .ws-head h1{color:var(--v4-ink)}
+  .ws-sub,.ws-head .ws-sub{color:var(--v4-ink-2)}
+  .studio2-mobilebar-checks{border-color:transparent}
+}

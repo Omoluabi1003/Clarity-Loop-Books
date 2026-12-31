@@ -29,7 +29,7 @@
   },
   "components": {
     "AuthDialog": {
-      "signInWithYourCode": "سجل الدخول برمزك.",
+      "signInWithYourCode": "سجّل الدخول باسمك ورمزك.",
       "yourCodeIsYourAccount": "رمزك هو حسابك. اكتب الاسم الذي صدر له رمزك، ثم الرمز نفسه. لا توجد كلمة مرور لتتذكرها.",
       "yourCode": "رمزك",
       "codePlaceholder": "CL-XXXX-XXXX",
@@ -76,7 +76,8 @@
       "newToClarityLoop": "هل أنت جديد في حلقة الوضوح؟",
       "signIn": "تسجيل الدخول",
       "createAccount": "إنشاء حساب",
-      "betaAccountsAndProjectDataStay": "كتبك محفوظة على هذا الجهاز، في هذا المتصفح. حافظ على سلامة بياناتك."
+      "betaAccountsAndProjectDataStay": "كتبك محفوظة على هذا الجهاز، في هذا المتصفح. حافظ على سلامة بياناتك.",
+      "noCodeQuestion": "ليس لديك رمز بعد؟"
     },
     "AuthorSuccessBlueprintView": {
       "authorSuccessBlueprint": "مخطط نجاح المؤلف",
@@ -280,7 +281,12 @@
       "bookDNAINUSE": "كتاب الحمض النووي قيد الاستخدام",
       "tone": "نغمة",
       "reader": "القارئ",
-      "voice": "صوت"
+      "voice": "صوت",
+      "checksOriginality": "الأصالة",
+      "checksLength": "الطول",
+      "checksRepetition": "التكرار",
+      "checksClear": "سليم",
+      "checksNeedsAttention": "يحتاج إلى مراجعة"
     },
     "CreationPathSelector": {
       "theCREATIONATELIER": "ورشة الإبداع",
