@@ -13,6 +13,7 @@ import { ORIGINALITY_INSTRUCTION } from "./originality";
 import { buildBookDna } from "./book-dna";
 import { buildChapterTitleContext, generateChapterTitleOptions, titleQuality } from "./chapter-title-intelligence";
 import { analyzeChapterQuality } from "./quality";
+import { describeRepeatFindings, REPEAT_GATE_MAX_REPAIRS, scanDraftForRepeats, type RepeatFinding } from "./repeat-gate";
 import type { Book, BookDNA, BookForm, Chapter } from "./types";
 
 export const BRAIN_MODELS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"] as const;
@@ -146,7 +147,7 @@ ${ORIGINALITY_INSTRUCTION}
 
 Return ONLY a JSON object with this exact shape and no other text:
 {"chapters":[{"title":"chapter title","thesis":"the unique argument or movement of this chapter","summary":"two or three sentences describing what this chapter covers","outline":["section or movement one","section or movement two","section or movement three"],"readerTakeaway":"what the reader can do or understand after this chapter"}]}
-The chapters array must contain exactly ${chapterCount} entries, in reading order. Every title must be distinct and specific to this book. Do not use placeholder titles such as "Chapter 1" or "Introduction".`;
+The chapters array must contain exactly ${chapterCount} entries, in reading order. Every title must be distinct and specific to this book. Do not use placeholder titles such as "Chapter 1" or "Introduction". Give every chapter a distinct central angle and its own central example or scene: no chapter may reuse another chapter's central example, story, or argument, and each outline must name material that belongs to that chapter only, so the chapters are not set up to repeat each other.`;
 }
 
 export interface BrainBlueprintResult {
@@ -215,6 +216,15 @@ export interface BrainChapterResult {
   model: string;
   revised: boolean;
   qualityFlags: string[];
+  /** Repeat gate outcome for this draft: "clean" only when the
+      generation-time scan found no repeats left. */
+  repeatGate: "clean" | "flagged";
+  /** Repeats still in the draft when the gate is flagged: what repeats,
+      and which chapter it came from. Empty when the gate is clean. */
+  repeatFindings: RepeatFinding[];
+  /** How many targeted repeat-repair rewrites the gate asked the brain
+      for (bounded by REPEAT_GATE_MAX_REPAIRS). */
+  repeatRepairs: number;
 }
 
 function chapterTokenBudget(chapter: Chapter): number {
@@ -239,12 +249,12 @@ export async function generateBrainChapter(
   options.onStage?.("checking");
   let analysis = analyzeChapterQuality({ ...chapter, content: first.text }, withContent(first.text));
   const underdeveloped = analysis.flags.includes("underdeveloped") || (chapter.targetWordCount > 0 && countWords(analysis.content) < chapter.targetWordCount * CHAPTER_GENERATION_THRESHOLD);
-  if (!hasBlockingQualityFlag(analysis.flags) && !underdeveloped) {
-    return { content: analysis.content, model: first.model, revised: false, qualityFlags: analysis.flags };
-  }
-
-  const problems = [...new Set([...analysis.flags, ...(underdeveloped ? ["underdeveloped"] : [])])];
-  const revisionPrompt = `${basePrompt}
+  let content = analysis.content;
+  let model = first.model;
+  let revised = false;
+  if (hasBlockingQualityFlag(analysis.flags) || underdeveloped) {
+    const problems = [...new Set([...analysis.flags, ...(underdeveloped ? ["underdeveloped"] : [])])];
+    const revisionPrompt = `${basePrompt}
 
 REVISION REQUIRED
 A previous draft of this chapter failed the studio quality review with these problems: ${problems.join(", ")}.
@@ -256,10 +266,58 @@ Failed draft, for reference only, do not copy its repeated or flagged passages:
 <FAILED_DRAFT>
 ${analysis.content.slice(0, 12_000)}
 </FAILED_DRAFT>`;
-  options.onStage?.("revising");
-  const second = await generate(revisionPrompt, { maxOutputTokens: chapterTokenBudget(chapter) });
-  if (!second) return { content: analysis.content, model: first.model, revised: false, qualityFlags: analysis.flags };
-  options.onStage?.("checking");
-  analysis = analyzeChapterQuality({ ...chapter, content: second.text }, withContent(second.text));
-  return { content: analysis.content, model: second.model, revised: true, qualityFlags: analysis.flags };
+    options.onStage?.("revising");
+    const second = await generate(revisionPrompt, { maxOutputTokens: chapterTokenBudget(chapter) });
+    if (second) {
+      options.onStage?.("checking");
+      analysis = analyzeChapterQuality({ ...chapter, content: second.text }, withContent(second.text));
+      content = analysis.content;
+      model = second.model;
+      revised = true;
+    }
+  }
+
+  // Repeat gate: scan the draft against every other chapter of the book
+  // and against itself BEFORE it leaves as a usable draft. Repeats go
+  // back to the brain for a targeted rewrite of only the repeating
+  // passages, bounded by REPEAT_GATE_MAX_REPAIRS. Whatever still repeats
+  // after the bound is returned flagged, never as a clean draft.
+  const otherChapters = book.chapters.filter((item) => item.id !== chapter.id && item.content?.trim());
+  let repeatFindings = scanDraftForRepeats(content, otherChapters);
+  let repeatRepairs = 0;
+  while (repeatFindings.length && repeatRepairs < REPEAT_GATE_MAX_REPAIRS) {
+    const repairPrompt = `${basePrompt}
+
+REPEAT GATE REVISION
+A repeat scan of the draft below found text that repeats other chapters of this book, or repeats inside the draft itself:
+${describeRepeatFindings(repeatFindings)}
+Rewrite ONLY the passages listed above, in place, with new original wording, new examples, and new development. Keep every passage that is not listed exactly as it is, keep the chapter's structure and length, and return the whole chapter as publishable prose only. The listed passages must not survive in the same or nearly the same words, and no passage from the chapters they came from may be copied in their place.
+<DRAFT_TO_FIX>
+${content.slice(0, 12_000)}
+</DRAFT_TO_FIX>`;
+    options.onStage?.("revising");
+    const attempt = await generate(repairPrompt, { maxOutputTokens: chapterTokenBudget(chapter) });
+    repeatRepairs += 1;
+    if (!attempt) break;
+    options.onStage?.("checking");
+    const attemptAnalysis = analyzeChapterQuality({ ...chapter, content: attempt.text }, withContent(attempt.text));
+    const attemptFindings = scanDraftForRepeats(attemptAnalysis.content, otherChapters);
+    if (attemptFindings.length < repeatFindings.length) {
+      content = attemptAnalysis.content;
+      analysis = attemptAnalysis;
+      model = attempt.model;
+      revised = true;
+      repeatFindings = attemptFindings;
+    }
+  }
+
+  return {
+    content,
+    model,
+    revised,
+    qualityFlags: analysis.flags,
+    repeatGate: repeatFindings.length ? "flagged" : "clean",
+    repeatFindings,
+    repeatRepairs,
+  };
 }
