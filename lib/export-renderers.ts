@@ -128,6 +128,19 @@ function designedDocxCover(book: Book, typography: ExportTypography, draft = fal
 }
 
 export async function renderDocx(book: Book, options: { draft?: boolean } = {}): Promise<Buffer> {
+  if (!options.draft) {
+    /* The finished book gets the real published-book interior (see
+       lib/book-interior). Drafts keep the plain working document
+       below, unchanged. */
+    const { renderFinishedDocx } = await import("./book-interior");
+    const manuscript = assembleManuscript(book);
+    const fullText = manuscript.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
+    return renderFinishedDocx(book, { rtl: exportTypography(fullText).rtl });
+  }
+  return renderLegacyDocx(book, options);
+}
+
+async function renderLegacyDocx(book: Book, options: { draft?: boolean } = {}): Promise<Buffer> {
   const manuscript = assembleManuscript(book);
   const fullText = manuscript.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
   const typography = exportTypography(fullText);
@@ -204,6 +217,23 @@ function uncoveredShare(text: string, kit: CoverageFont): number {
 }
 
 export async function renderPdf(book: Book, options: { draft?: boolean } = {}): Promise<Buffer> {
+  if (!options.draft) {
+    /* The finished book gets the real published-book interior (see
+       lib/book-interior) for Latin scripts. Drafts, and Arabic and
+       Chinese books, keep the renderer below: its fallback-font
+       machinery is what those scripts depend on, and the interior
+       engine has not earned their trust yet. */
+    const probe = assembleManuscript(book);
+    const probeText = probe.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
+    if (exportTypography(probeText).script === "latin") {
+      const { renderFinishedPdf } = await import("./book-interior");
+      return renderFinishedPdf(book);
+    }
+  }
+  return renderLegacyPdf(book, options);
+}
+
+async function renderLegacyPdf(book: Book, options: { draft?: boolean } = {}): Promise<Buffer> {
   const manuscript = assembleManuscript(book);
   const pdf = await PDFDocument.create(); pdf.setTitle(book.title); pdf.setAuthor(book.authorName); pdf.setSubject(book.subtitle);
   const fullText = manuscript.sections.flatMap((section) => [section.title, ...section.paragraphs]).join("\n");
