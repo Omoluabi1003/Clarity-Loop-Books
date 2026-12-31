@@ -39,11 +39,14 @@ export async function POST(request: Request) {
   }
   const result = await verifyAuthorCode(parsed.name, parsed.code, getCodeStore());
   if (!result.ok) {
-    // The token's 6 digits at the same door. A token holder who types
-    // the numbers from the token app into the ordinary name-and-code
-    // box is signed in at the token's own tier, bound to the name on
-    // that tier's roster record (see matchTokenCodeForName). Static
-    // codes are 8 characters and can never be mistaken for these.
+    // The token's code at the same door. A token holder who types the
+    // code from the token app (CL-XXXX-XXXX, the same shape as an
+    // issued code) into the ordinary name-and-code box is signed in
+    // at the token's own tier, bound to the name on that tier's
+    // roster record (see matchTokenCodeForName). Static verification
+    // ran first and is unchanged, so an issued code is always taken
+    // as the static code it is; only a value no static record matches
+    // can fall through to here.
     const tokenTier = matchTokenCodeForName(parsed.name, parsed.code);
     if (tokenTier) {
       recordSignInSuccess(nameKey);

@@ -24,33 +24,14 @@ export function formatCodeInput(value: string): string {
   return second ? `CL-${first}-${second}` : `CL-${first}`;
 }
 
-/**
- * The token's digits inside whatever was typed, or null when the value
- * is not a token entry. This box is labeled with the studio's CL
- * prefix, so a token holder may include it in front of the 6 numbers:
- * one optional leading CL, spaces and dashes are forgiven, and what
- * remains must be exactly the token's 6 digits. Mirrors
- * tokenDigitsFromTyped in lib/dev-token.ts, which applies the same
- * rule on the server (Paul, 2026-12-31: the token must be aware of
- * the preceding CL).
- */
-export function tokenDigitsOf(value: string): string | null {
-  const compact = value.trim().toUpperCase().replace(/[\s-]+/g, "");
-  const body = compact.startsWith("CL") ? compact.slice(2) : compact;
-  return /^\d{6}$/.test(body) ? body : null;
-}
-
-/** A token entry still being typed: digits so far, once an optional leading CL is set aside. */
-function tokenDigitsInProgress(value: string): string | null {
-  const compact = value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  // Leading CLs are set aside however they arrived — typed by the
-  // holder, or put there by the static formatter on an earlier
-  // keystroke (which turns a typed "C" into "CL-C"). Without this, a
-  // holder who types the CL first and then the digits is trapped in
-  // the static shape and never reaches the token path at all.
-  const body = compact.replace(/^(CL)+/, "");
-  return /^\d{0,6}$/.test(body) ? body : null;
-}
+// The token's code needs no special handling in this box any more:
+// the token shows a code in this box's own shape (CL-XXXX-XXXX, 8
+// alphanumeric characters), so the ordinary field, the ordinary
+// formatter and the ordinary submit carry it, and the server tells
+// it apart from an issued code by checking issued codes first
+// (Paul, 2026-12-31: the token is alphanumeric, in the app's own
+// shape). The digit-run handling that used to live here served the
+// token's old 6-digit shape and went away with it.
 
 export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: Props) {
   const [name, setName] = useState("");
@@ -76,8 +57,7 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    const tokenDigits = tokenDigitsOf(code);
-    if (name.trim().length < 2 || (tokenDigits === null && code.replace(/[^A-Z0-9]/g, "").length < 10)) {
+    if (name.trim().length < 2 || code.replace(/[^A-Z0-9]/g, "").length < 10) {
       setError("That name and code do not match our records. Check both and try again.");
       return;
     }
@@ -87,7 +67,7 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), code: tokenDigits ?? code }),
+        body: JSON.stringify({ name: name.trim(), code }),
       });
       const data = (await response.json().catch(() => ({}))) as { name?: string; tier?: CodeSession["tier"]; message?: string; error?: string };
       if (response.ok && data.name && data.tier) {
@@ -106,7 +86,7 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
   const submitToken = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    if (tokenCode.replace(/\D/g, "").length !== 6) {
+    if (tokenCode.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^CL/, "").length !== 8) {
       setError("That token code does not match. Check the code on the token and try again.");
       return;
     }
@@ -148,15 +128,15 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
         {mode === "code" ? (
         <form onSubmit={submit}>
           <label><span>Name</span><div className="auth-input"><UserRound size={17} /><input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></div></label>
-          <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => { const raw = event.target.value; const inProgress = tokenDigitsInProgress(raw); if (inProgress !== null) { setCode(inProgress); } else { setCode(formatCodeInput(raw)); } }} placeholder="CL-XXXX-XXXX" /></div></label>
-          <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine. Have the token? Type your name and the token&apos;s 6 numbers instead. The CL in front is fine too.</p>
+          <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => setCode(formatCodeInput(event.target.value))} placeholder="CL-XXXX-XXXX" /></div></label>
+          <p className="auth-code-help">A code looks like CL-ABCD-2345. Spaces and small letters are fine. Have the token? Type your name and the code the token shows — same shape, and it changes every 30 seconds.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Enter your studio"}</button>
         </form>
         ) : (
         <form onSubmit={submitToken}>
-          <label><span>Token code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="one-time-code" inputMode="numeric" autoCapitalize="off" spellCheck={false} value={tokenCode} onChange={(event) => setTokenCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))} placeholder="123456" /></div></label>
-          <p className="auth-code-help">The 6 numbers on the token. They change every 30 seconds.</p>
+          <label><span>Token code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} value={tokenCode} onChange={(event) => setTokenCode(formatCodeInput(event.target.value))} placeholder="CL-XXXX-XXXX" /></div></label>
+          <p className="auth-code-help">The code on the token, shaped like CL-XXXX-XXXX. It changes every 30 seconds.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Enter your studio"}</button>
         </form>

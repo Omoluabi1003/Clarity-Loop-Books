@@ -20,7 +20,8 @@
 
 import type { AudiobookCodeRecord } from "./audiobook-code-auth";
 import { normalizeAuthorName, sessionFromRequest, type SessionPayload, type SessionTier } from "./code-auth";
-import { TOTP_DIGITS, verifyTotp } from "./totp";
+import { TOKEN_CODE_ALPHABET, TOKEN_CODE_LENGTH } from "./totp-core";
+import { verifyTokenCode } from "./totp";
 import type { TranslationCodeRecord } from "./translation-code-auth";
 
 export type TokenTier = "developer" | "complimentary";
@@ -33,12 +34,24 @@ export function complimentaryTotpSecret(): string {
   return process.env.CLARITY_CARINE_TOTP_SECRET?.trim().toUpperCase() || "";
 }
 
-/** Which token a presented code belongs to, or null when it matches neither. */
+/**
+ * Which token a presented code belongs to, or null when it matches
+ * neither. The presented value may be the bare 8-character body or
+ * any typed shape of it (see tokenCodeFromTyped); the match itself is
+ * the alphanumeric derivation across the token window
+ * (±TOKEN_CODE_WINDOW steps — see lib/totp-core.ts for why the window
+ * is wider than a bank's). The old 6-digit numeric codes are NOT
+ * accepted here any more: the token speaks the studio's own code
+ * shape now (Paul, 2026-12-31), and a numeric string is simply not a
+ * token code.
+ */
 export function matchTokenCode(code: string, now: Date = new Date()): TokenTier | null {
+  const body = tokenCodeFromTyped(code);
+  if (!body) return null;
   const developer = developerTotpSecret();
-  if (developer && verifyTotp(developer, code, now)) return "developer";
+  if (developer && verifyTokenCode(developer, body, now)) return "developer";
   const complimentary = complimentaryTotpSecret();
-  if (complimentary && verifyTotp(complimentary, code, now)) return "complimentary";
+  if (complimentary && verifyTokenCode(complimentary, body, now)) return "complimentary";
   return null;
 }
 
@@ -77,20 +90,23 @@ export function tokenTierDisplayName(tier: TokenTier): string {
 }
 
 /**
- * The typed shapes of a token code. A bank token shows bare digits,
- * but the studio's sign-in box is labeled with the CL prefix, so a
- * holder may type the digits with that prefix in front — "CL-123456",
- * "CL123456", "CL 123456" — and Paul ruled (2026-12-31) that the token
- * must be aware of the preceding CL. One optional leading CL, spaces
- * and dashes are set aside; what remains must be exactly the token's
- * digits and nothing else. A static CL code can never collide with
- * this: the verify route checks static codes first, and a static body
- * is 8 characters, never 6 digits.
+ * The typed shapes of a token code. The token shows its code in the
+ * studio's native shape — CL-XXXX-XXXX — and the holder may type it
+ * exactly as shown, or as the bare body, in small letters, with
+ * spaces instead of dashes: one optional leading CL, spaces and
+ * dashes are set aside; what remains must be exactly the token's 8
+ * characters from the code alphabet and nothing else. A static CL
+ * code can never collide with this in a way that matters: the verify
+ * route checks static codes first, byte for byte, so an issued code
+ * is always verified as the static code it is; only a value no static
+ * record matches falls through to the token match.
  */
-export function tokenDigitsFromTyped(code: string): string | null {
+const TOKEN_CODE_BODY_PATTERN = new RegExp(`^[${TOKEN_CODE_ALPHABET}]{${TOKEN_CODE_LENGTH}}$`);
+
+export function tokenCodeFromTyped(code: string): string | null {
   const compact = code.trim().toUpperCase().replace(/[\s-]+/g, "");
   const body = compact.startsWith("CL") ? compact.slice(2) : compact;
-  return new RegExp(`^\\d{${TOTP_DIGITS}}$`).test(body) ? body : null;
+  return TOKEN_CODE_BODY_PATTERN.test(body) ? body : null;
 }
 
 interface TokenTierRoster {
@@ -137,18 +153,18 @@ function tokenTierRoster(tier: TokenTier): TokenTierRoster | null {
 
 /**
  * The natural door takes a token code too, in any shape the holder
- * types it (see tokenDigitsFromTyped). The digits are matched as a
- * token code and bound to their own tier's roster: the presented name
- * must be one of that tier's names — the full name or the first name
+ * types it (see tokenCodeFromTyped). The code is matched as a token
+ * code and bound to its own tier's roster: the presented name must
+ * be one of that tier's names — the full name or the first name
  * alone (see tokenTierRoster). Paul's token code under Carine's name
  * fails, and hers under his; a code can only ever mint its own tier.
  * When the code store cannot be read there is no roster to bind to,
  * and the secret match alone decides, as at /api/auth/dev-token.
  */
 export function matchTokenCodeForName(name: string, code: string, now: Date = new Date()): TokenTier | null {
-  const digits = tokenDigitsFromTyped(code);
-  if (!digits) return null;
-  const tier = matchTokenCode(digits, now);
+  const body = tokenCodeFromTyped(code);
+  if (!body) return null;
+  const tier = matchTokenCode(body, now);
   if (!tier) return null;
   const roster = tokenTierRoster(tier);
   if (roster && !roster.acceptedNames.has(normalizeAuthorName(name))) return null;
