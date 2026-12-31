@@ -28,7 +28,6 @@ import { DeleteDraftModal } from "./DeleteDraftModal";
 import { AuthDialog } from "./AuthDialog";
 import { AuthorSuccessHub } from "./AuthorSuccessHub";
 import { AuthorsWell } from "./AuthorsWell";
-import { StudioDoorModal, type StudioDoor } from "./StudioDoorModal";
 import { LanguageSelector } from "./i18n/I18nProvider";
 
 type View = "workspace" | "blueprint" | "chapters" | "author_success" | "well";
@@ -457,18 +456,6 @@ export function BookStudio() {
     setMobileMenu(false);
     setToast("You have signed out. Your books stay on this device.");
     window.setTimeout(() => setToast(""), 3500);
-  };
-  /* A finished translation joins the shelf as its own book. It is not
-     held to the free book limit: the translation code is the paid unlock,
-     and refusing the copy here would strand work the author already
-     paid to create. */
-  const addBook = (book: Book) => {
-    const next = [book, ...booksRef.current];
-    booksRef.current = next;
-    setBooks(next);
-    saveNow(next);
-    setToast(`"${book.title}" is on your shelf.`);
-    window.setTimeout(() => setToast(""), 5000);
   };
   const loadFailureNotice = loadFailure && <div className="modal-backdrop"><section className="delete-draft-modal storage-notice-modal" role="alertdialog" aria-modal="true" aria-labelledby="load-failure-title">
     <span className="delete-warning-icon"><AlertTriangle size={22} /></span>
