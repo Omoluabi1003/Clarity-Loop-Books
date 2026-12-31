@@ -107,7 +107,9 @@
 .token-code {
   font-size: 40px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  /* The code now carries its CL- in front (CL-123456, one string), so
+     the spacing tightens a touch to keep it on one line on phones. */
+  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   background: none;
