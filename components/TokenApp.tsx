@@ -179,6 +179,8 @@ export function TokenApp() {
             <button type="button" className="token-remove" onClick={removeToken}>Remove the token from this device</button>
           </>
         )}
+
+        <p className="token-credit">by ETL GIS Consulting LLC</p>
       </div>
     </main>
   );

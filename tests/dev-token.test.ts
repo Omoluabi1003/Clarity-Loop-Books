@@ -368,6 +368,13 @@ test("the token app holds exactly two panels and keeps secrets out of the source
   assert.match(tokenCss, /\.token-panel/);
 });
 
+test("the token app carries the ETL credit line on every screen", () => {
+  // Paul's credit, word for word, rendered in the card footer outside
+  // the phase blocks so it shows during setup and on the codes screen.
+  assert.match(tokenApp, /className="token-credit">by ETL GIS Consulting LLC</);
+  assert.match(tokenCss, /\.token-credit\s*\{/);
+});
+
 test("the sign-in dialog offers the token route beside the code route", () => {
   assert.match(authDialog, /Sign in with a token code instead/);
   assert.match(authDialog, /fetch\("\/api\/auth\/dev-token"/);
