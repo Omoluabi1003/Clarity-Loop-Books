@@ -44,6 +44,7 @@ export function TokenIconImage({ size }: { size: number }) {
         />
         <div
           style={{
+            display: "flex",
             position: "relative",
             width: shaftWidth,
             height: shaftHeight,
