@@ -29,6 +29,8 @@
 // the device, not on a server lock. Developer codes never bind.
 
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import type { SessionPayload } from "./code-auth";
+import { audiobookRecordForSession, isFullAccessTier } from "./dev-token";
 
 export type AudiobookCodeTier = "developer" | "standard";
 
@@ -257,9 +259,14 @@ export async function checkAudiobookAccess(input: {
   bookId?: string | null;
   store?: AudiobookCodeStore;
   now?: Date;
+  /** A signed-in session, when the caller has one. Only the two free-forever tiers (developer, complimentary) open this gate; a paying customer's paid session does not. */
+  session?: SessionPayload | null;
 }): Promise<AudiobookAccess> {
   const store = input.store ?? getAudiobookCodeStore();
   const now = input.now ?? new Date();
+  if (input.session && isFullAccessTier(input.session.tier)) {
+    return { allowed: true, record: audiobookRecordForSession(input.session), firstUse: false };
+  }
   let record: AudiobookCodeRecord | null = null;
   if (input.code) {
     const result = await verifyAudiobookCode(input.code, store, now);

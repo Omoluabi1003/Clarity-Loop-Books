@@ -1,0 +1,334 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, test } from "node:test";
+import { POST as devTokenPOST } from "../app/api/auth/dev-token/route";
+import { POST as secretPOST } from "../app/api/dev-token/secret/route";
+import { checkAudiobookAccess } from "../lib/audiobook-code-auth";
+import { generateCodeRecord, signSession, SESSION_COOKIE, type SessionPayload } from "../lib/code-auth";
+import { resetSignInThrottle } from "../lib/code-throttle";
+import {
+  audiobookRecordForSession,
+  fullAccessSession,
+  isFullAccessTier,
+  matchTokenCode,
+  tokenSecrets,
+  tokenTierDisplayName,
+  translationRecordForSession,
+} from "../lib/dev-token";
+import { hotp, totp, verifyTotp } from "../lib/totp";
+import { hotpOnDevice, totpOnDevice, totpSecondsRemaining } from "../lib/totp-client";
+import { base32Decode, base32Encode } from "../lib/totp-core";
+import { checkTranslationAccess } from "../lib/translation-code-auth";
+
+// The RFC 6238 SHA-1 test secret: ASCII "12345678901234567890" in base32.
+const RFC_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+// Two distinct fixture secrets for the two token tiers.
+const DEV_SECRET = RFC_SECRET;
+const CARINE_SECRET = base32Encode(new TextEncoder().encode("abcdefghijklmnopqrst"));
+
+beforeEach(() => {
+  resetSignInThrottle();
+  process.env.CLARITY_SESSION_SECRET = "test-secret-for-dev-token";
+  process.env.CLARITY_DEV_TOTP_SECRET = DEV_SECRET;
+  process.env.CLARITY_CARINE_TOTP_SECRET = CARINE_SECRET;
+  delete process.env.CLARITY_CODES_JSON;
+});
+
+afterEach(() => {
+  delete process.env.CLARITY_SESSION_SECRET;
+  delete process.env.CLARITY_DEV_TOTP_SECRET;
+  delete process.env.CLARITY_CARINE_TOTP_SECRET;
+  delete process.env.CLARITY_CODES_JSON;
+});
+
+/** A moment where the two fixture secrets produce cleanly separated codes. */
+function cleanMoment(): Date {
+  for (let step = 4_000_000; ; step += 1) {
+    const at = new Date((step * 30 + 15) * 1000);
+    const devCode = totp(DEV_SECRET, at);
+    const carineCode = totp(CARINE_SECRET, at);
+    if (devCode !== carineCode && !verifyTotp(CARINE_SECRET, devCode, at) && !verifyTotp(DEV_SECRET, carineCode, at)) {
+      return at;
+    }
+  }
+}
+
+function wrongCode(at: Date = new Date()): string {
+  for (let n = 0; ; n += 1) {
+    const candidate = String(n).padStart(6, "0");
+    if (!verifyTotp(DEV_SECRET, candidate, at) && !verifyTotp(CARINE_SECRET, candidate, at)) return candidate;
+  }
+}
+
+function codeStoreJson(): { paul: string; carine: string; customer: string } {
+  const paul = generateCodeRecord({ name: "Paul Iyogun", tier: "developer" });
+  const carine = generateCodeRecord({ name: "Carine Sanadina", tier: "complimentary" });
+  const customer = generateCodeRecord({ name: "Casey Customer", tier: "paid" });
+  process.env.CLARITY_CODES_JSON = JSON.stringify([paul.record, carine.record, customer.record]);
+  return { paul: paul.code, carine: carine.code, customer: customer.code };
+}
+
+// ---------------------------------------------------------------------------
+// RFC 6238 vectors, and the client/server agreement
+// ---------------------------------------------------------------------------
+
+test("the server implementation reproduces the RFC 6238 SHA-1 test vectors", () => {
+  const vectors: [number, string][] = [
+    [59, "94287082"],
+    [1111111109, "07081804"],
+    [1111111111, "89005924"],
+    [1234567890, "69279037"],
+    [2000000000, "35353147"],
+    [20000000000, "65353130"],
+  ];
+  for (const [seconds, expected] of vectors) {
+    const at = new Date(seconds * 1000);
+    assert.equal(totp(RFC_SECRET, at, 8), expected, `8-digit code at ${seconds}s`);
+    assert.equal(totp(RFC_SECRET, at), String(Number(expected) % 1_000_000).padStart(6, "0"), `6-digit code at ${seconds}s`);
+  }
+});
+
+test("base32 round-trips and decoding forgives case, spaces, dashes and padding", () => {
+  assert.equal(base32Encode(new TextEncoder().encode("12345678901234567890")), RFC_SECRET);
+  assert.deepEqual(base32Decode("gezd gnbv-gy3tqojq gezdgnbvgy3tqojq===="), base32Decode(RFC_SECRET));
+});
+
+test("the on-device implementation agrees with the server, digit for digit", async () => {
+  for (const counter of [0, 1, 2, 12345, 37037036, 666666666]) {
+    assert.equal(await hotpOnDevice(DEV_SECRET, counter), hotp(DEV_SECRET, counter), `counter ${counter}`);
+    assert.equal(await hotpOnDevice(CARINE_SECRET, counter), hotp(CARINE_SECRET, counter), `counter ${counter}`);
+  }
+  const at = cleanMoment();
+  assert.equal(await totpOnDevice(DEV_SECRET, at), totp(DEV_SECRET, at));
+  assert.equal(totpSecondsRemaining(new Date(30_000)), 30);
+  assert.equal(totpSecondsRemaining(new Date(59_000)), 1);
+});
+
+test("the verify window accepts one step either side and rejects two", () => {
+  const at = cleanMoment();
+  const step = Math.floor(at.getTime() / 1000 / 30);
+  assert.equal(verifyTotp(DEV_SECRET, hotp(DEV_SECRET, step - 1), at), true);
+  assert.equal(verifyTotp(DEV_SECRET, hotp(DEV_SECRET, step), at), true);
+  assert.equal(verifyTotp(DEV_SECRET, hotp(DEV_SECRET, step + 1), at), true);
+  assert.equal(verifyTotp(DEV_SECRET, hotp(DEV_SECRET, step - 2), at), false);
+  assert.equal(verifyTotp(DEV_SECRET, hotp(DEV_SECRET, step + 2), at), false);
+  assert.equal(verifyTotp(DEV_SECRET, "12345", at), false, "short codes never verify");
+  assert.equal(verifyTotp(DEV_SECRET, "not a code", at), false);
+});
+
+// ---------------------------------------------------------------------------
+// Tier separation: a code only ever speaks for its own secret
+// ---------------------------------------------------------------------------
+
+test("each token code matches only its own tier, never the other", () => {
+  const at = cleanMoment();
+  assert.equal(matchTokenCode(totp(DEV_SECRET, at), at), "developer");
+  assert.equal(matchTokenCode(totp(CARINE_SECRET, at), at), "complimentary");
+  assert.equal(verifyTotp(CARINE_SECRET, totp(DEV_SECRET, at), at), false);
+  assert.equal(verifyTotp(DEV_SECRET, totp(CARINE_SECRET, at), at), false);
+  assert.equal(matchTokenCode(wrongCode(at), at), null);
+});
+
+test("tokenSecrets reports both configured secrets and nulls when unconfigured", () => {
+  assert.deepEqual(tokenSecrets(), { developer: DEV_SECRET, complimentary: CARINE_SECRET });
+  delete process.env.CLARITY_DEV_TOTP_SECRET;
+  delete process.env.CLARITY_CARINE_TOTP_SECRET;
+  assert.deepEqual(tokenSecrets(), { developer: null, complimentary: null });
+  assert.equal(matchTokenCode(totp(DEV_SECRET, cleanMoment()), cleanMoment()), null, "no secret configured, no match");
+});
+
+test("token display names come from the code store, with a plain fallback", () => {
+  assert.equal(tokenTierDisplayName("developer"), "Developer");
+  assert.equal(tokenTierDisplayName("complimentary"), "Complimentary");
+  codeStoreJson();
+  assert.equal(tokenTierDisplayName("developer"), "Paul Iyogun");
+  assert.equal(tokenTierDisplayName("complimentary"), "Carine Sanadina");
+});
+
+// ---------------------------------------------------------------------------
+// The token sign-in route
+// ---------------------------------------------------------------------------
+
+function devTokenRequest(body: unknown, ip: string): Request {
+  return new Request("http://localhost/api/auth/dev-token", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": ip },
+    body: JSON.stringify(body),
+  });
+}
+
+test("a developer token code mints a developer session; a complimentary code mints complimentary", async () => {
+  codeStoreJson();
+  const devResponse = await devTokenPOST(devTokenRequest({ code: totp(DEV_SECRET) }, "203.0.113.71"));
+  assert.equal(devResponse.status, 200);
+  const devBody = await devResponse.json();
+  assert.equal(devBody.tier, "developer");
+  assert.equal(devBody.name, "Paul Iyogun");
+  const cookie = devResponse.headers.get("set-cookie") || "";
+  assert.match(cookie, new RegExp(`${SESSION_COOKIE}=`));
+  assert.match(cookie, /HttpOnly/);
+
+  const carineResponse = await devTokenPOST(devTokenRequest({ code: totp(CARINE_SECRET) }, "203.0.113.72"));
+  assert.equal(carineResponse.status, 200);
+  const carineBody = await carineResponse.json();
+  assert.equal(carineBody.tier, "complimentary");
+  assert.equal(carineBody.name, "Carine Sanadina");
+});
+
+test("wrong, stale and malformed token codes share one generic refusal", async () => {
+  const wrong = await devTokenPOST(devTokenRequest({ code: wrongCode() }, "203.0.113.81"));
+  const staleStep = Math.floor(Date.now() / 1000 / 30) - 3;
+  const stale = await devTokenPOST(devTokenRequest({ code: hotp(DEV_SECRET, staleStep) }, "203.0.113.82"));
+  const malformed = await devTokenPOST(devTokenRequest({ code: 42 }, "203.0.113.83"));
+  const short = await devTokenPOST(devTokenRequest({ code: "12345" }, "203.0.113.84"));
+  const bodies = await Promise.all([wrong.json(), stale.json(), malformed.json(), short.json()]);
+  for (const response of [wrong, stale, malformed, short]) assert.equal(response.status, 401);
+  for (const body of bodies) assert.equal(body.error, bodies[0].error, "one generic error for every failure");
+});
+
+test("repeated token failures lock the door, even for a correct code", async () => {
+  const ip = "203.0.113.91";
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const response = await devTokenPOST(devTokenRequest({ code: wrongCode() }, ip));
+    assert.equal(response.status, 401);
+  }
+  const locked = await devTokenPOST(devTokenRequest({ code: totp(DEV_SECRET) }, ip));
+  assert.equal(locked.status, 429);
+});
+
+// ---------------------------------------------------------------------------
+// The one-time secret release: developer code only
+// ---------------------------------------------------------------------------
+
+function secretRequest(body: unknown, ip: string): Request {
+  return new Request("http://localhost/api/dev-token/secret", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-forwarded-for": ip },
+    body: JSON.stringify(body),
+  });
+}
+
+test("the developer code, and only the developer code, draws the token secrets", async () => {
+  const codes = codeStoreJson();
+  const ok = await secretPOST(secretRequest({ name: "Paul Iyogun", code: codes.paul }, "203.0.113.101"));
+  assert.equal(ok.status, 200);
+  assert.match(ok.headers.get("cache-control") || "", /no-store/);
+  const okBody = await ok.json();
+  assert.equal(okBody.developer, DEV_SECRET);
+  assert.equal(okBody.complimentary, CARINE_SECRET);
+
+  const refusals: [unknown, string][] = [
+    [{ name: "Carine Sanadina", code: codes.carine }, "203.0.113.102"],
+    [{ name: "Casey Customer", code: codes.customer }, "203.0.113.103"],
+    [{ name: "Paul Iyogun", code: "CL-XXXX-XXXX" }, "203.0.113.104"],
+    [{ name: "Paul Iyogun" }, "203.0.113.105"],
+  ];
+  const errors: string[] = [];
+  for (const [body, ip] of refusals) {
+    const response = await secretPOST(secretRequest(body, ip));
+    assert.equal(response.status, 401);
+    const parsed = await response.json();
+    errors.push(parsed.error);
+    assert.ok(!JSON.stringify(parsed).includes(DEV_SECRET), "a refusal never carries a secret");
+    assert.ok(!JSON.stringify(parsed).includes(CARINE_SECRET), "a refusal never carries a secret");
+  }
+  assert.ok(errors.every((error) => error === errors[0]), "every refusal is the same generic message");
+});
+
+// ---------------------------------------------------------------------------
+// The gate matrix: the two free-forever tiers open the paid add-ons,
+// a paying customer's session does not
+// ---------------------------------------------------------------------------
+
+function session(tier: SessionPayload["tier"]): SessionPayload {
+  return { name: tier === "complimentary" ? "Carine Sanadina" : "Paul Iyogun", tier, exp: Math.floor(Date.now() / 1000) + 3600 };
+}
+
+test("full-access sessions stand in as unbound developer records at both add-on gates", async () => {
+  for (const tier of ["developer", "complimentary"] as const) {
+    const audio = await checkAudiobookAccess({ session: session(tier), bookId: "any-book" });
+    assert.equal(audio.allowed, true, `audiobook gate accepts ${tier}`);
+    if (audio.allowed) {
+      assert.equal(audio.record.tier, "developer");
+      assert.equal(audio.record.boundBookId, null);
+      assert.equal(audio.firstUse, false);
+    }
+    const translation = await checkTranslationAccess({ session: session(tier), bookId: "any-book", targetLanguage: "es" });
+    assert.equal(translation.allowed, true, `translation gate accepts ${tier}`);
+    if (translation.allowed) {
+      assert.equal(translation.record.tier, "developer");
+      assert.equal(translation.record.boundBookId, null);
+      assert.equal(translation.record.boundLanguage, null);
+    }
+  }
+});
+
+test("a paying customer's session gains nothing at the add-on gates", async () => {
+  for (const tier of ["paid", "free"] as const) {
+    const audio = await checkAudiobookAccess({ session: session(tier), bookId: "any-book" });
+    assert.deepEqual(audio, { allowed: false, reason: "no-code" });
+    const translation = await checkTranslationAccess({ session: session(tier), bookId: "any-book", targetLanguage: "es" });
+    assert.deepEqual(translation, { allowed: false, reason: "no-code" });
+  }
+  const anonymous = await checkAudiobookAccess({ bookId: "any-book" });
+  assert.deepEqual(anonymous, { allowed: false, reason: "no-code" });
+});
+
+test("fullAccessSession reads only the two free-forever tiers from a request", () => {
+  const requestWith = (payload: SessionPayload | null): Request => {
+    const headers: Record<string, string> = {};
+    if (payload) headers.cookie = `${SESSION_COOKIE}=${signSession(payload)}`;
+    return new Request("http://localhost/", { headers });
+  };
+  assert.equal(fullAccessSession(requestWith(session("developer")))?.tier, "developer");
+  assert.equal(fullAccessSession(requestWith(session("complimentary")))?.tier, "complimentary");
+  assert.equal(fullAccessSession(requestWith(session("paid"))), null);
+  assert.equal(fullAccessSession(requestWith(null)), null);
+  assert.equal(isFullAccessTier("developer"), true);
+  assert.equal(isFullAccessTier("complimentary"), true);
+  assert.equal(isFullAccessTier("paid"), false);
+  assert.equal(isFullAccessTier("free"), false);
+  assert.equal(isFullAccessTier(null), false);
+  const audioRecord = audiobookRecordForSession(session("complimentary"));
+  assert.equal(audioRecord.holder, "Carine Sanadina");
+  assert.equal(audioRecord.status, "active");
+  const translationRecord = translationRecordForSession(session("developer"));
+  assert.equal(translationRecord.holder, "Paul Iyogun");
+  assert.equal(translationRecord.status, "active");
+});
+
+// ---------------------------------------------------------------------------
+// Token app contract pins
+// ---------------------------------------------------------------------------
+
+const tokenPage = readFileSync(new URL("../app/token/page.tsx", import.meta.url), "utf8");
+const tokenManifest = readFileSync(new URL("../public/token.webmanifest", import.meta.url), "utf8");
+const tokenApp = readFileSync(new URL("../components/TokenApp.tsx", import.meta.url), "utf8");
+const tokenCss = readFileSync(new URL("../app/token.css", import.meta.url), "utf8");
+const authDialog = readFileSync(new URL("../components/AuthDialog.tsx", import.meta.url), "utf8");
+
+test("the token app installs as its own app and stays out of search", () => {
+  assert.match(tokenPage, /manifest: "\/token\.webmanifest"/);
+  assert.match(tokenPage, /title: "Clarity Loop Token"/);
+  assert.match(tokenPage, /index: false/);
+  const manifest = JSON.parse(tokenManifest) as { name: string; short_name: string; start_url: string; display: string };
+  assert.equal(manifest.name, "Clarity Loop Token");
+  assert.equal(manifest.short_name, "CL Token");
+  assert.equal(manifest.start_url, "/token");
+  assert.equal(manifest.display, "standalone");
+});
+
+test("the token app holds exactly two panels and keeps secrets out of the source", () => {
+  assert.match(tokenApp, /label: "Paul", tierLine: "Developer"/);
+  assert.match(tokenApp, /label: "Carine", tierLine: "Complimentary"/);
+  assert.match(tokenApp, /"clarity-loop-token-secrets-v1"/);
+  assert.match(tokenApp, /fetch\("\/api\/dev-token\/secret"/);
+  assert.match(tokenApp, /Remove the token from this device/);
+  assert.doesNotMatch(tokenApp, /CLARITY_DEV_TOTP_SECRET|CLARITY_CARINE_TOTP_SECRET/, "no secret material in the client source");
+  assert.match(tokenCss, /\.token-panel/);
+});
+
+test("the sign-in dialog offers the token route beside the code route", () => {
+  assert.match(authDialog, /Sign in with a token code instead/);
+  assert.match(authDialog, /fetch\("\/api\/auth\/dev-token"/);
+});

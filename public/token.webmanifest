@@ -1,0 +1,25 @@
+{
+  "name": "Clarity Loop Token",
+  "short_name": "CL Token",
+  "description": "The Clarity Loop token. Private: codes for two people only.",
+  "id": "/token",
+  "start_url": "/token",
+  "scope": "/token",
+  "display": "standalone",
+  "background_color": "#101d35",
+  "theme_color": "#101d35",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

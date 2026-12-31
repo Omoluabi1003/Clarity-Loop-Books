@@ -4,6 +4,7 @@ import { logAudiobookCodeAttempt } from "@/lib/audiobook-code-audit";
 import { audiobookTokenFromRequest, checkAudiobookAccess } from "@/lib/audiobook-code-auth";
 import { audiobookCodeLocked, recordAudiobookCodeFailure, recordAudiobookCodeSuccess } from "@/lib/audiobook-code-throttle";
 import { analyzeChapterOriginality } from "@/lib/originality";
+import { sessionFromRequest } from "@/lib/code-auth";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import type { Book, Chapter } from "@/lib/types";
 import { isFiniteNumber, isNonEmptyString, isRecord } from "@/lib/validate";
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
       code: presentedCode,
       token: presentedCode ? null : audiobookTokenFromRequest(request),
       bookId: book.id ?? null,
+      session: sessionFromRequest(request),
     });
     if (!access.allowed) {
       if (presentedCode) recordAudiobookCodeFailure(ip, presentedCode);

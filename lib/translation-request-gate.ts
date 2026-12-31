@@ -9,6 +9,7 @@
 
 import { NextResponse } from "next/server";
 import { bookLanguagePromptName } from "./book-language";
+import { sessionFromRequest } from "./code-auth";
 import { logTranslationCodeAttempt } from "./translation-code-audit";
 import { checkTranslationAccess, translationTokenFromRequest, type TranslationCodeRecord } from "./translation-code-auth";
 import { recordTranslationCodeFailure, recordTranslationCodeSuccess, translationCodeLocked } from "./translation-code-throttle";
@@ -40,6 +41,7 @@ export async function gateTranslationRequest(input: {
     token: presentedCode ? null : translationTokenFromRequest(input.request),
     bookId,
     targetLanguage,
+    session: sessionFromRequest(input.request),
   });
   if (!access.allowed) {
     if (presentedCode) recordTranslationCodeFailure(ip, presentedCode);
