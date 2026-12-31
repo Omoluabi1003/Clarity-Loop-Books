@@ -5,7 +5,7 @@ import { AlertTriangle, Check, LoaderCircle, Sparkles } from "@/lib/icons";
 import { layoutCoverSubtitle, layoutCoverTitle } from "@/lib/cover-layout";
 import { COVER_CANVAS, averageLuminance, chooseCoverTones, coverTextColors, type CoverTextTone, type CoverTitlePlacement } from "@/lib/cover-compose";
 import { COVER_STYLES, type CoverStyle } from "@/lib/cover-styles";
-import { downscaleImageFile, initialCoverArt, isDataUrl, shrinkCoverDataUrl, type CoverArtSource } from "@/lib/cover-image";
+import { downscaleImageFile, initialCoverArt, isDataUrl, shrinkArtworkForStorage, shrinkCoverDataUrl, type CoverArtSource } from "@/lib/cover-image";
 import type { StudioSaveResult } from "@/lib/persistence";
 import type { Book } from "@/lib/types";
 
@@ -208,11 +208,21 @@ export function CoverStudio({ book, onUpdateBook }: { book: Book; onUpdateBook?:
     const canvas = canvasRef.current;
     if (!canvas || !art || !onUpdateBook) return;
     const composed = canvas.toDataURL("image/jpeg", 0.85);
-    // Only the shrunk artwork is kept beside the finished cover, never
-    // the raw original; gallery artwork is a served path and costs
-    // almost nothing to store, so it is kept as it is.
-    const storedArt = isDataUrl(art) ? await shrinkCoverDataUrl(art) : art;
-    applyCoverUpdate({ ...book, coverImageUrl: composed, coverArtUrl: storedArt, useDesignedCover: false },
+    // The finished cover is the largest single field in the book, and
+    // it used to be stored at full canvas size with no discipline at
+    // all, beside a second copy of the artwork: together they could
+    // push the library save past a phone's storage limit, and the
+    // cover was gone on the next refresh. The finished cover now goes
+    // through the same shrink as an upload before it is stored, and
+    // the artwork kept beside it (so the words can be set again) is
+    // stored at the tighter artwork size. Gallery artwork is a served
+    // path and costs almost nothing to store, so it is kept as it is.
+    // If the shrink itself cannot run, the unshrunk cover is stored
+    // rather than no cover at all, and the save result still decides
+    // what the author is told.
+    const storedCover = await shrinkCoverDataUrl(composed).catch(() => composed);
+    const storedArt = isDataUrl(art) ? await shrinkArtworkForStorage(art) : art;
+    applyCoverUpdate({ ...book, coverImageUrl: storedCover, coverArtUrl: storedArt, useDesignedCover: false },
       "Your cover is set. It now shows on your book everywhere, and every export opens with it.");
   };
 

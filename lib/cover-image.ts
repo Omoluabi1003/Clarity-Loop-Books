@@ -22,6 +22,14 @@ export const COVER_UPLOAD_MAX_WIDTH = 1200;
 export const COVER_UPLOAD_MAX_HEIGHT = 1920;
 export const COVER_UPLOAD_JPEG_QUALITY = 0.85;
 
+/** The artwork kept beside a finished cover, so the author can set
+ *  the words on it again, is stored smaller than a cover itself. It
+ *  is a working copy, not the book's face, and every stored copy is
+ *  paid for twice in the library save (the main save plus its
+ *  backup), so its size is held tighter. */
+export const COVER_ART_STORE_MAX_WIDTH = 1000;
+export const COVER_ART_STORE_MAX_HEIGHT = 1600;
+
 /** A stored data URL larger than this is re-encoded even when its
  *  pixel size already fits (a within-bounds PNG photo can still weigh
  *  several megabytes as base64 text). */
@@ -89,8 +97,8 @@ function loadImage(source: string): Promise<HTMLImageElement> {
   });
 }
 
-function encodeShrunk(image: HTMLImageElement): string {
-  const { width, height } = coverUploadTargetSize(image.naturalWidth, image.naturalHeight);
+function encodeShrunk(image: HTMLImageElement, maxWidth: number = COVER_UPLOAD_MAX_WIDTH, maxHeight: number = COVER_UPLOAD_MAX_HEIGHT): string {
+  const { width, height } = coverUploadTargetSize(image.naturalWidth, image.naturalHeight, maxWidth, maxHeight);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -122,11 +130,19 @@ export async function downscaleImageFile(file: File): Promise<string> {
  * served file path (gallery/sample artwork) is returned as it is: the
  * path itself costs almost nothing to store.
  */
-export async function shrinkCoverDataUrl(value: string): Promise<string> {
+export async function shrinkCoverDataUrl(value: string, maxWidth: number = COVER_UPLOAD_MAX_WIDTH, maxHeight: number = COVER_UPLOAD_MAX_HEIGHT): Promise<string> {
   if (!isDataUrl(value) || typeof document === "undefined") return value;
   const image = await loadImage(value);
-  const target = coverUploadTargetSize(image.naturalWidth, image.naturalHeight);
+  const target = coverUploadTargetSize(image.naturalWidth, image.naturalHeight, maxWidth, maxHeight);
   const fitsPixels = target.width === image.naturalWidth && target.height === image.naturalHeight;
   if (fitsPixels && estimateDataUrlBytes(value) <= COVER_ART_REENCODE_BYTES) return value;
-  return encodeShrunk(image);
+  return encodeShrunk(image, maxWidth, maxHeight);
+}
+
+/**
+ * Shrink artwork that will be stored beside a finished cover (the
+ * re-typeset working copy) to the tighter artwork bounds above.
+ */
+export async function shrinkArtworkForStorage(value: string): Promise<string> {
+  return shrinkCoverDataUrl(value, COVER_ART_STORE_MAX_WIDTH, COVER_ART_STORE_MAX_HEIGHT);
 }

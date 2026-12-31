@@ -7,7 +7,7 @@ import { COVER_CANVAS, averageLuminance, chooseCoverTextTone, chooseCoverTones, 
 import { layoutCoverSubtitle, layoutCoverTitle } from "../lib/cover-layout";
 import { buildCoverArtPrompt, COVER_ART_MODELS, COVER_CANDIDATE_LIMIT } from "../lib/cover-prompt";
 import { COVER_STYLES, getCoverStyle } from "../lib/cover-styles";
-import { COVER_UPLOAD_MAX_HEIGHT, COVER_UPLOAD_MAX_WIDTH, coverUploadTargetSize, estimateDataUrlBytes, initialCoverArt } from "../lib/cover-image";
+import { COVER_ART_STORE_MAX_HEIGHT, COVER_ART_STORE_MAX_WIDTH, COVER_UPLOAD_MAX_HEIGHT, COVER_UPLOAD_MAX_WIDTH, coverUploadTargetSize, estimateDataUrlBytes, initialCoverArt } from "../lib/cover-image";
 import { loadStudioState, saveStudioState, type StudioStorageLike } from "../lib/persistence";
 import { renderDocx, renderPdf } from "../lib/export-renderers";
 import { sampleBooks } from "../lib/templates";
@@ -450,4 +450,90 @@ test("cover reopen: the studio opens with the book's saved artwork in the panel"
   assert.match(studio, /initialCoverArt\(book\)/, "the studio must hydrate its panel from the book");
   assert.match(studio, /downscaleImageFile/, "uploads must be shrunk on intake, not stored raw");
   assert.match(studio, /shrinkCoverDataUrl/, "artwork stored beside the composed cover must be the shrunk copy");
+});
+
+// ---------------------------------------------------------------------------
+// Cover retention, second failure (Paul's phone, after the first fix was
+// live): the cover was still not retained. Two causes, both pinned here.
+// ---------------------------------------------------------------------------
+
+test("cover retention: updateBook hands its save result back inside the function, not just in its signature", () => {
+  const bookStudio = readFileSync(new URL("../components/BookStudio.tsx", import.meta.url), "utf8");
+  const start = bookStudio.indexOf("const updateBook");
+  assert.ok(start >= 0, "updateBook must exist");
+  const slice = bookStudio.slice(start, bookStudio.indexOf("const renameBook", start));
+  assert.match(slice, /\(next: Book\): StudioSaveResult/, "updateBook must be typed to return its save result");
+  assert.match(slice, /return result;/, "updateBook must return the persist result; without the return, Cover Studio reads every save as success, including saves storage refused, and the author is told a cover is set when it is not");
+  assert.match(slice, /return undefined;/, "updateBook must say so plainly when no save was attempted");
+});
+
+test("cover retention: the finished cover is shrunk before it is stored, and the artwork beside it is stored tighter", () => {
+  const studio = readFileSync(new URL("../components/CoverStudio.tsx", import.meta.url), "utf8");
+  assert.match(studio, /shrinkCoverDataUrl\(composed\)/, "the composed cover must go through the shrink before storage; stored at full canvas size it was the largest field in the book and bypassed the size discipline entirely");
+  assert.match(studio, /shrinkArtworkForStorage\(art\)/, "the artwork stored beside a finished cover must use the tighter artwork shrink");
+  assert.ok(COVER_ART_STORE_MAX_WIDTH < COVER_UPLOAD_MAX_WIDTH && COVER_ART_STORE_MAX_HEIGHT < COVER_UPLOAD_MAX_HEIGHT, "the stored artwork bounds must be tighter than the cover bounds");
+  assert.deepEqual(
+    coverUploadTargetSize(1600, 2560, COVER_ART_STORE_MAX_WIDTH, COVER_ART_STORE_MAX_HEIGHT),
+    { width: COVER_ART_STORE_MAX_WIDTH, height: COVER_ART_STORE_MAX_HEIGHT },
+    "a full-canvas picture fitted to the artwork bounds keeps the cover aspect",
+  );
+});
+
+// A storage model that caps the TOTAL of every stored value, the way a
+// browser caps an origin, instead of capping each value on its own.
+// The cap stands in for a phone browser's roughly 5 MB localStorage
+// allowance counted at two bytes per stored character: about 2.6
+// million characters across every key the app holds.
+function totalQuotaStorage(capChars: number): StudioStorageLike & { map: Map<string, string> } {
+  const map = new Map<string, string>();
+  return {
+    map,
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      let total = value.length;
+      for (const [otherKey, otherValue] of map) if (otherKey !== key) total += otherValue.length;
+      if (total > capChars) {
+        const error = new Error("quota") as Error & { code?: number };
+        error.name = "QuotaExceededError";
+        error.code = 22;
+        throw error;
+      }
+      map.set(key, value);
+    },
+    removeItem: (key) => { map.delete(key); },
+  };
+}
+
+function bookWithCoverFields(coverChars: number, artChars: number): Book {
+  const book = structuredClone(sampleBooks[0]);
+  book.coverImageUrl = `data:image/jpeg;base64,${"A".repeat(coverChars)}`;
+  book.coverArtUrl = `data:image/jpeg;base64,${"A".repeat(artChars)}`;
+  return book;
+}
+
+test("cover retention: two covered books fit a phone-sized store at the fixed sizes and not at the old sizes", () => {
+  const cap = 2_621_440;
+  // The shapes are the measured sizes of one real photograph carried
+  // through each route: the finished cover at full canvas size was
+  // about 940,000 characters and the artwork beside it about 594,000;
+  // after this fix the finished cover is stored shrunk (about
+  // 594,000) and the artwork tighter still (about 410,000).
+  const oldShape = [bookWithCoverFields(940_000, 594_000), bookWithCoverFields(940_000, 594_000)];
+  const oldResult = saveStudioState(totalQuotaStorage(cap), oldShape, []);
+  assert.equal(oldResult.ok, false, "at the old sizes the library save itself is refused, so no cover in it can be retained");
+  if (!oldResult.ok) assert.equal(oldResult.reason, "quota");
+
+  const fixedStorage = totalQuotaStorage(cap);
+  const fixedShape = [bookWithCoverFields(594_000, 410_000), bookWithCoverFields(594_000, 410_000)];
+  const fixedResult = saveStudioState(fixedStorage, fixedShape, []);
+  assert.deepEqual(fixedResult, { ok: true }, "at the fixed sizes the same library must land");
+  const loaded = loadStudioState(fixedStorage);
+  assert.equal(loaded.status, "loaded");
+  if (loaded.status === "loaded") {
+    assert.equal(loaded.books.length, 2);
+    for (const [index, book] of loaded.books.entries()) {
+      assert.equal(book.coverImageUrl, fixedShape[index].coverImageUrl, "the finished cover must still be on the book after a reload");
+      assert.equal(book.coverArtUrl, fixedShape[index].coverArtUrl, "the artwork must still be on the book after a reload");
+    }
+  }
 });

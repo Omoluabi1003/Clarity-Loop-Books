@@ -317,7 +317,7 @@ export function BookStudio() {
   // React commit state and side effects at different times, which is what
   // made the tree and editor status labels lag the true status after an
   // AI insert (audit section 7).
-  const updateBook = (next: Book) => {
+  const updateBook = (next: Book): StudioSaveResult | undefined => {
     const recalculated = recalculateBook({ ...next, updatedAt: new Date().toISOString() });
     const updated = booksRef.current.map((book) => book.id === next.id ? recalculated : book);
     booksRef.current = updated;
@@ -325,7 +325,16 @@ export function BookStudio() {
     if (storageReady.current) {
       const result = persistState(updated, feedbackRef.current);
       if (result.ok) setLastSaved("Saved just now");
+      // The save result travels back to the caller so a screen that
+      // promises something ("your cover is set") can check the promise
+      // actually landed instead of saying so unconditionally. This
+      // return was added by the cover-persistence fix (PR #103) and
+      // lost in a later merge of this file; without it, Cover Studio
+      // read every save as success, including saves device storage
+      // had refused, and the cover was gone on the next refresh.
+      return result;
     }
+    return undefined;
   };
   const renameBook = (book: Book, title: string) => { updateBook({ ...book, title }); setToast("Book renamed."); window.setTimeout(() => setToast(""), 2500); };
   const duplicateBook = (book: Book) => guardNewBook(() => {
