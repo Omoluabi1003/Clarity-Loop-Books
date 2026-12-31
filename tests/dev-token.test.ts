@@ -378,9 +378,10 @@ test("each token panel carries an explicit Copy button for its live code", () =>
   assert.match(tokenApp, /copiedKey === panel\.key \? "Copied" : "Copy"/);
   // The button and the tappable code share one handler, which writes the
   // panel's currently rendered code - the live value from the tick, never
-  // a captured stale one - to the clipboard, digits only.
+  // a captured stale one - to the clipboard, with the CL in front,
+  // exactly the string the panel shows and the sign-in box wants.
   assert.match(tokenApp, /const copyCode = async \(panel: PanelState\)/);
-  assert.match(tokenApp, /navigator\.clipboard\.writeText\(panel\.code\)/);
+  assert.match(tokenApp, /navigator\.clipboard\.writeText\(`CL-\$\{panel\.code\}`\)/);
   assert.match(tokenApp, /className="token-code" onClick=\{\(\) => \{ void copyCode\(panel\); \}\}/);
   assert.match(tokenApp, /className="token-copy-button" onClick=\{\(\) => \{ void copyCode\(panel\); \}\}/);
   // The Copied confirmation rests on the button for about two seconds.
@@ -567,8 +568,20 @@ test("a static code is verified as a static code, never reinterpreted as a token
 });
 
 test("each token panel tells the holder how to use the code at the sign-in box", () => {
-  assert.match(tokenApp, /className="token-panel-help">Type your name and these 6 numbers in the Clarity Loop sign-in box\./);
+  assert.match(tokenApp, /className="token-panel-help">Type your name and this code in the Clarity Loop sign-in box\./);
   assert.match(tokenCss, /\.token-panel-help\s*\{/);
+});
+
+test("the token presents its code with the CL in front, exactly as the sign-in box wants it", () => {
+  // Paul, 2026-12-31: "Token should generate the CL before the number
+  // exactly the way the app wants it." The panel renders the code as
+  // one string - CL- plus the six digits - and the copy handler hands
+  // over that same full string, so what Paul pastes into the sign-in
+  // box is what he sees. The digits underneath are the same TOTP the
+  // token has always computed; only the presentation changed.
+  assert.match(tokenApp, /panel\.code \? `CL-\$\{panel\.code\}` : "······"/);
+  assert.match(tokenApp, /navigator\.clipboard\.writeText\(`CL-\$\{panel\.code\}`\)/);
+  assert.doesNotMatch(tokenApp, /panel\.code\.slice\(0, 3\)/, "the digits are no longer shown split and bare");
 });
 
 test("the ordinary code box keeps the token's digits as digits, with or without the CL", () => {

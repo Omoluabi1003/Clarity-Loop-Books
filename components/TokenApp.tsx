@@ -122,9 +122,12 @@ export function TokenApp() {
     }
   };
 
+  // The sign-in box is labeled CL-XXXX-XXXX and wants the CL in front,
+  // so the token presents and copies its code exactly that way: the
+  // digits never travel alone. (Paul, 2026-12-31.)
   const copyCode = async (panel: PanelState) => {
     try {
-      await navigator.clipboard.writeText(panel.code);
+      await navigator.clipboard.writeText(`CL-${panel.code}`);
       setCopiedKey(panel.key);
       window.setTimeout(() => setCopiedKey((current) => (current === panel.key ? null : current)), 2000);
     } catch {
@@ -170,12 +173,12 @@ export function TokenApp() {
                 <div key={panel.key} className="token-panel">
                   <span className="token-panel-label">{panel.label} — {panel.tierLine}</span>
                   <button type="button" className="token-code" onClick={() => { void copyCode(panel); }} aria-label={`Copy the ${panel.tierLine} code`}>
-                    {panel.code ? `${panel.code.slice(0, 3)} ${panel.code.slice(3)}` : "······"}
+                    {panel.code ? `CL-${panel.code}` : "······"}
                   </button>
                   <button type="button" className="token-copy-button" onClick={() => { void copyCode(panel); }}>
                     {copiedKey === panel.key ? "Copied" : "Copy"}
                   </button>
-                  <p className="token-panel-help">Type your name and these 6 numbers in the Clarity Loop sign-in box.</p>
+                  <p className="token-panel-help">Type your name and this code in the Clarity Loop sign-in box.</p>
                 </div>
               ))}
             </div>
