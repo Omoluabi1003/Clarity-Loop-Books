@@ -113,3 +113,9 @@ export function deleteBookFromState(books: Book[], bookId: string, permanent = f
 export function visibleBooks(books: Book[]): Book[] {
   return books.filter((book) => !book.deletedAt && !book.archivedAt && book.status !== "deleted");
 }
+
+// The workspace "Exports" total: every completed download recorded on
+// the books, publish-ready and stamped draft alike (audit item L6).
+export function countExports(books: Book[]): number {
+  return books.reduce((total, book) => total + (book.exportHistory?.length ?? 0), 0);
+}
