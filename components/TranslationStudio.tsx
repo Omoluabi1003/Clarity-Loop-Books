@@ -1,6 +1,6 @@
 import { AlertTriangle, Check, Languages, LoaderCircle, Unlock } from "@/lib/icons";
 import { useEffect, useMemo, useState } from "react";
-import { countBookWords, buildTranslatedBookCopy, TRANSLATION_WORD_LIMIT, type TranslatedBookParts } from "@/lib/book-content-translation";
+import { bookForTranslationRequest, countBookWords, buildTranslatedBookCopy, storedTranslationIsCurrent, translationSourceHash, TRANSLATION_WORD_LIMIT, type StoredChapterTranslation } from "@/lib/book-content-translation";
 import { BOOK_LANGUAGES, bookLanguagePromptName, normalizeBookLanguage } from "@/lib/book-language";
 import type { Book } from "@/lib/types";
 
@@ -22,7 +22,7 @@ interface TranslatedMeta {
 
 interface StoredProgress {
   meta: TranslatedMeta | null;
-  chapters: TranslatedBookParts["chapters"];
+  chapters: Record<string, StoredChapterTranslation>;
 }
 
 const TRANSLATION_BUY_URL = "https://buy.stripe.com/5kQ3cx9RLc9G8P5g473gk03";
@@ -72,6 +72,7 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
   const [failedChapter, setFailedChapter] = useState<{ number: number; title: string } | null>(null);
   const [error, setError] = useState("");
   const [createdTitle, setCreatedTitle] = useState("");
+  const [redoneNote, setRedoneNote] = useState("");
   const totalWords = useMemo(() => countBookWords(book), [book]);
   const overLimit = totalWords > TRANSLATION_WORD_LIMIT;
   const totalChapters = book.chapters.length;
@@ -92,10 +93,19 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
     setFailedChapter(null);
     setError("");
     setCreatedTitle("");
+    setRedoneNote("");
   }
   const progress = progressState.progress;
   const doneChapters = progress.chapters;
-  const doneCount = Object.keys(doneChapters).length;
+  // A kept translation only counts as done when it was made from the
+  // chapter exactly as it stands now. A chapter the author edited
+  // after translating is stale: it is translated again on resume, and
+  // the author is told, instead of the old words quietly shipping.
+  const staleChapters = book.chapters.filter(
+    (chapter) => doneChapters[chapter.id] && !storedTranslationIsCurrent(doneChapters[chapter.id], chapter),
+  );
+  const staleIds = new Set(staleChapters.map((chapter) => chapter.id));
+  const doneCount = book.chapters.filter((chapter) => storedTranslationIsCurrent(doneChapters[chapter.id], chapter)).length;
 
   // The unlock lives in a signed httpOnly cookie set by the server, the
   // same way the audiobook unlock is remembered. The code itself is
@@ -118,6 +128,10 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
   const submitCode = async () => {
     const entered = code.trim();
     if (!entered || checkingCode) return;
+    // Switching codes: a code already active on this device stays
+    // active when the new entry fails, so a mistyped second code can
+    // never lock the author out of the code that already works.
+    const hadUnlock = unlock;
     setCheckingCode(true);
     setCodeError("");
     try {
@@ -139,7 +153,7 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
       });
       setCode("");
     } catch (reason) {
-      setUnlock(null);
+      if (!hadUnlock) setUnlock(null);
       setCodeError(reason instanceof Error ? reason.message : "That translation code does not match our records. Check the code and try again.");
     } finally {
       setCheckingCode(false);
@@ -159,6 +173,12 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
     setError("");
     setFailedChapter(null);
     const working: StoredProgress = { meta: progress.meta, chapters: { ...progress.chapters } };
+    const redone: { number: number; title: string }[] = [];
+    const noteRedone = () => {
+      if (redone.length === 0) return;
+      const list = redone.map((chapter) => `Chapter ${chapter.number}: ${chapter.title}`).join("; ");
+      setRedoneNote(`${list} ${redone.length === 1 ? "was" : "were"} changed after being translated, so the old translation was set aside and the chapter was translated again from your new words.`);
+    };
     const publish = () => {
       const snapshot: StoredProgress = { meta: working.meta, chapters: { ...working.chapters } };
       setProgressState({ key: activeKey, progress: snapshot });
@@ -184,14 +204,21 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
         working.meta = { title: detail.title, subtitle: detail.subtitle ?? "", authorBio: detail.authorBio ?? "", closingNotes: detail.closingNotes ?? "" };
         publish();
       }
+      // Chapter requests carry the book without its cover artwork:
+      // an uploaded cover can run past a megabyte and a half and bust
+      // the server request size limit, which used to fail every
+      // chapter while the small book-details request still worked.
+      const requestBook = bookForTranslationRequest(book);
       for (const chapter of book.chapters) {
-        if (working.chapters[chapter.id]) continue;
+        const kept = working.chapters[chapter.id];
+        if (kept && storedTranslationIsCurrent(kept, chapter)) continue;
+        const wasStale = Boolean(kept);
         setCurrentId(chapter.id);
         const response = await fetch("/api/translation/chapter", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "same-origin",
-          body: JSON.stringify({ book, chapter, targetLanguage }),
+          body: JSON.stringify({ book: requestBook, chapter, targetLanguage }),
         });
         const detail = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -199,7 +226,16 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
           failRun(detail.error || "This chapter could not be translated. Chapters already finished are kept.", { number: chapter.chapterNumber, title: chapter.title });
           return;
         }
-        working.chapters[chapter.id] = { title: detail.chapter.title, summary: detail.chapter.summary ?? "", content: detail.chapter.content ?? "" };
+        working.chapters[chapter.id] = {
+          title: detail.chapter.title,
+          summary: detail.chapter.summary ?? "",
+          content: detail.chapter.content ?? "",
+          sourceHash: translationSourceHash(chapter),
+        };
+        if (wasStale) {
+          redone.push({ number: chapter.chapterNumber, title: chapter.title });
+          noteRedone();
+        }
         publish();
       }
       const copy = buildTranslatedBookCopy(book, targetLanguage, {
@@ -279,6 +315,32 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
         </>
       )}
 
+      {unlock && (
+        <div className="translation-code">
+          <label htmlFor="translation-code-switch-input">Have a different translation code?</label>
+          <p>The code named above is the one active on this device, and it stays bound to the book and language it was bought for. If you bought translation for another book, or for another language, enter that code here and this device switches to it. A code that does not match changes nothing: the active code stays in place.</p>
+          <div className="translation-code-row">
+            <input
+              id="translation-code-switch-input"
+              type="text"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter") void submitCode(); }}
+              placeholder="TR-XXXX-XXXX"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              disabled={checkingCode}
+            />
+            <button type="button" className="translation-unlock-button" onClick={() => void submitCode()} disabled={checkingCode || !code.trim()}>
+              {checkingCode ? <LoaderCircle className="spin" size={15} /> : <Unlock size={15} />}
+              Switch to this code
+            </button>
+          </div>
+          {codeError && <p className="export-error" role="alert"><AlertTriangle size={16} /> {codeError}</p>}
+        </div>
+      )}
+
       <label className="translation-language">
         <span>Translate into</span>
         <select value={targetLanguage} onChange={(event) => setPickedLanguage(event.target.value)} disabled={phase === "working" || Boolean(unlock?.tier === "standard" && unlock.boundLanguage)}>
@@ -302,6 +364,14 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
       {phase !== "working" && phase !== "done" && doneCount > 0 && (
         <p className="translation-progress-note">{doneCount} of {totalChapters} chapters are already translated into {languageName} and kept on this device.</p>
       )}
+      {staleChapters.length > 0 && phase !== "done" && (
+        <p className="translation-progress-note">
+          {staleChapters.map((chapter) => `Chapter ${chapter.chapterNumber}: ${chapter.title}`).join("; ")} {staleChapters.length === 1 ? "was" : "were"} changed after being translated. The old translation will not be used. Press {phase === "failed" ? "Resume" : "Continue"} and {staleChapters.length === 1 ? "it is" : "they are"} translated again from your new words.
+        </p>
+      )}
+      {redoneNote && (
+        <p className="translation-progress-note">{redoneNote}</p>
+      )}
       {phase === "done" && (
         <p className="translation-unlock active" role="status">
           <Check size={15} /> Done. {createdTitle ? `"${createdTitle}"` : "Your translated book"} is on your shelf, next to the original. The original book was not changed.
@@ -319,14 +389,16 @@ export function TranslationStudio({ book, onAddBook }: { book: Book; onAddBook?:
       {totalChapters > 0 && (doneCount > 0 || phase === "working" || phase === "failed") && (
         <div className="translation-chapters">
           {book.chapters.map((chapter) => {
-            const done = Boolean(doneChapters[chapter.id]);
+            const done = storedTranslationIsCurrent(doneChapters[chapter.id], chapter);
+            const stale = staleIds.has(chapter.id);
             const working = currentId === chapter.id;
-            const failed = phase === "failed" && failedChapter?.number === chapter.chapterNumber && !done;
+            const failed = phase === "failed" && failedChapter?.number === chapter.chapterNumber && !done && !stale;
             return (
               <div className="translation-row" key={chapter.id}>
                 <div className="translation-row-main">
                   <strong>Chapter {chapter.chapterNumber}: {chapter.title}</strong>
                   {done && <span className="translation-ready"><Check size={14} /> Translated</span>}
+                  {stale && !working && <span className="readiness-warning"><AlertTriangle size={14} /> Changed since it was translated. It will be translated again.</span>}
                   {working && <span className="translation-progress"><LoaderCircle className="spin" size={14} /> Translating now</span>}
                   {failed && <span className="readiness-warning"><AlertTriangle size={14} /> This chapter did not translate. Resume to try it again.</span>}
                 </div>
