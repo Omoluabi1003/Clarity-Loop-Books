@@ -11,6 +11,7 @@ import "@fontsource/noto-serif/600.css";
 import "@fontsource/noto-serif/700.css";
 import "@fontsource/noto-serif/400-italic.css";
 import "./globals.css";
+import "./export-delivery.css";
 import "./launch-visible.css";
 
 const siteUrl = "https://clarity-loop-books.vercel.app";
