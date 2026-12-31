@@ -9,6 +9,7 @@ import {
   verifyTranslationCode,
 } from "@/lib/translation-code-auth";
 import { recordTranslationCodeFailure, recordTranslationCodeSuccess, translationCodeLocked } from "@/lib/translation-code-throttle";
+import { fullAccessSession } from "@/lib/dev-token";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import { isNonEmptyString, isRecord } from "@/lib/validate";
 
@@ -33,6 +34,21 @@ function clientIp(request: Request): string {
 export async function POST(request: Request) {
   const limited = rateLimited(request, "translation-verify", 30);
   if (limited) return limited;
+  const session = fullAccessSession(request);
+  if (session) {
+    // A developer or complimentary sign-in already carries full
+    // access: no translation code is asked of it, ever.
+    logTranslationCodeAttempt("success", clientIp(request));
+    return NextResponse.json({
+      holder: session.name,
+      tier: "developer",
+      status: "active",
+      boundBookId: null,
+      boundBookTitle: null,
+      boundLanguage: null,
+      boundLanguageName: null,
+    });
+  }
   const parsed = await readJsonCapped<unknown>(request, 8_000);
   if (parsed instanceof NextResponse) return parsed;
   const ip = clientIp(request);
@@ -90,7 +106,22 @@ export async function POST(request: Request) {
 // rescinded, expired or newly bound code shows its true state.
 export async function GET(request: Request) {
   const token = translationTokenFromRequest(request);
-  if (!token) return NextResponse.json({ unlock: null });
+  if (!token) {
+    const session = fullAccessSession(request);
+    if (session) {
+      return NextResponse.json({
+        unlock: {
+          holder: session.name,
+          tier: "developer",
+          boundBookId: null,
+          boundBookTitle: null,
+          boundLanguage: null,
+          boundLanguageName: null,
+        },
+      });
+    }
+    return NextResponse.json({ unlock: null });
+  }
   const record = await getTranslationCodeStore().findByLookup(token.fp);
   if (!record || record.holder !== token.holder || record.tier !== token.tier) return NextResponse.json({ unlock: null });
   if (record.status === "rescinded") return NextResponse.json({ unlock: null, status: "rescinded" });

@@ -35,6 +35,8 @@
 // lock. Developer codes never bind.
 
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import type { SessionPayload } from "./code-auth";
+import { isFullAccessTier, translationRecordForSession } from "./dev-token";
 
 export type TranslationCodeTier = "developer" | "standard";
 
@@ -275,9 +277,14 @@ export async function checkTranslationAccess(input: {
   targetLanguage?: string | null;
   store?: TranslationCodeStore;
   now?: Date;
+  /** A signed-in session, when the caller has one. Only the two free-forever tiers (developer, complimentary) open this gate; a paying customer's paid session does not. */
+  session?: SessionPayload | null;
 }): Promise<TranslationAccess> {
   const store = input.store ?? getTranslationCodeStore();
   const now = input.now ?? new Date();
+  if (input.session && isFullAccessTier(input.session.tier)) {
+    return { allowed: true, record: translationRecordForSession(input.session), firstUse: false };
+  }
   let record: TranslationCodeRecord | null = null;
   if (input.code) {
     const result = await verifyTranslationCode(input.code, store, now);
