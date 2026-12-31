@@ -29,6 +29,8 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [mode, setMode] = useState<"code" | "token">("code");
+  const [tokenCode, setTokenCode] = useState("");
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => { if (dismissible && event.key === "Escape") onClose(); };
@@ -72,6 +74,34 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
     }
   };
 
+  const submitToken = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    if (tokenCode.replace(/\D/g, "").length !== 6) {
+      setError("That token code does not match. Check the code on the token and try again.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/dev-token", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: tokenCode }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { name?: string; tier?: CodeSession["tier"]; error?: string };
+      if (response.ok && data.name && data.tier) {
+        onSignedIn({ name: data.name, tier: data.tier });
+        return;
+      }
+      setError(data.error || "That token code does not match. Check the code on the token and try again.");
+    } catch {
+      setError("That token code does not match. Check the code on the token and try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   return (
     <div className="auth-overlay" role="presentation" onMouseDown={(event) => { if (dismissible && event.target === event.currentTarget) onClose(); }}>
       <section className="auth-dialog auth-screen signin-screen studio-dark-surface" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -86,6 +116,7 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
 
         {notice && <p className="auth-notice">{notice}</p>}
 
+        {mode === "code" ? (
         <form onSubmit={submit}>
           <label><span>Name</span><div className="auth-input"><UserRound size={17} /><input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" /></div></label>
           <label><span>Your code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(event) => setCode(formatCodeInput(event.target.value))} placeholder="CL-XXXX-XXXX" /></div></label>
@@ -93,6 +124,16 @@ export function AuthDialog({ onClose, onSignedIn, notice, dismissible = true }: 
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Enter your studio"}</button>
         </form>
+        ) : (
+        <form onSubmit={submitToken}>
+          <label><span>Token code</span><div className="auth-input"><LockKeyhole size={17} /><input autoComplete="one-time-code" inputMode="numeric" autoCapitalize="off" spellCheck={false} value={tokenCode} onChange={(event) => setTokenCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))} placeholder="123456" /></div></label>
+          <p className="auth-code-help">The 6 numbers on the token. They change every 30 seconds.</p>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button className="auth-submit" type="submit" disabled={submitting}>{submitting ? "Checking your code…" : "Enter your studio"}</button>
+        </form>
+        )}
+
+        <p className="auth-token-toggle"><button type="button" onClick={() => { setMode(mode === "code" ? "token" : "code"); setError(""); }}>{mode === "code" ? "Sign in with a token code instead" : "Sign in with your name and code instead"}</button></p>
 
         <p className="auth-quiet">No password to remember, nothing to reset.<br />Your code is yours alone. <strong>Keep it private.</strong></p>
 
