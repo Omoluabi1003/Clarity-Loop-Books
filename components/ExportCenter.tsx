@@ -7,10 +7,11 @@ import { analyzeBookOriginality } from "@/lib/originality";
 import { AudiobookStudio } from "./AudiobookStudio";
 import { CoverStudio } from "./CoverStudio";
 import { TranslationStudio } from "./TranslationStudio";
+import type { StudioSaveResult } from "@/lib/persistence";
 import { FinishedBookPreview } from "./FinishedBookPreview";
 import type { Book, ExportFormat } from "@/lib/types";
 
-export function ExportCenter({ book, onClose, onExported, onUpdateBook, onAddBook }: { book: Book; onClose: () => void; onExported?: (format: ExportFormat) => void; onUpdateBook?: (book: Book) => void; onAddBook?: (book: Book) => void }) {
+export function ExportCenter({ book, onClose, onExported, onUpdateBook, onAddBook }: { book: Book; onClose: () => void; onExported?: (format: ExportFormat) => void; onUpdateBook?: (book: Book) => StudioSaveResult | void; onAddBook?: (book: Book) => void }) {
   const [working, setWorking] = useState<string | null>(null); const [error, setError] = useState("");
   const readiness = getPublishingReadiness(book); const blocked = readiness.exportReadinessStatus === "blocked";
   const originality = useMemo(() => analyzeBookOriginality(book), [book]);
