@@ -1,5 +1,7 @@
 import type { AuthorSuccessPlan, Book } from "./types";
+import { getCompletionReadiness } from "./book-budget";
 import { CLARITY_LAUNCH_NOTE } from "./launch-copy";
+import { analyzeMarketability } from "./marketability";
 
 export function getLaunchContext(book: Book) {
   return {
@@ -24,21 +26,20 @@ export function buildLaunchPageSnapshot(book: Book) {
 
 export function generateClarityLaunchPlan(book: Book): AuthorSuccessPlan {
   const context = getLaunchContext(book);
+  // Scores in this plan are internal estimates computed from this
+  // book's own details and finished chapters. They used to be fixed
+  // constants (the same 78, 72, and 76 for every book, finished or
+  // not), which presented local arithmetic as market judgement
+  // (audit item L4). Marketability now comes from the book's own
+  // fields, and launch readiness is the completion readiness: a book
+  // with one of ten chapters finished reads as early, not ready.
+  const marketability = analyzeMarketability(book);
+  const completion = getCompletionReadiness(book);
+  const launchReadinessScore = completion.percent;
+  const authorSuccessScore = Math.round((marketability.marketabilityScore + launchReadinessScore + marketability.positioningScore) / 3);
 
   return {
-    marketability: {
-      marketabilityScore: 78,
-      audienceClarityScore: 82,
-      titleStrengthScore: 80,
-      subtitleStrengthScore: book.subtitle ? 76 : 48,
-      coverStrengthScore: book.coverPrompt ? 72 : 45,
-      positioningScore: 78,
-      readerPromiseScore: 82,
-      categoryFitScore: 74,
-      salesReadinessScore: 70,
-      topWeaknesses: ["Audience proof and reader feedback still need to be collected."],
-      topRecommendations: ["Clarify the reader promise in one strong sentence."]
-    },
+    marketability,
     readerDNA: {
       primaryReaderAvatar: {
         name: "Focused Reader",
@@ -95,7 +96,7 @@ export function generateClarityLaunchPlan(book: Book): AuthorSuccessPlan {
       disclaimerSuggestions: [CLARITY_LAUNCH_NOTE]
     },
     launch: {
-      launchReadinessScore: 72,
+      launchReadinessScore,
       launchChecklist: ["Finalize manuscript", "Prepare cover", "Create launch page", "Prepare sample chapter"],
       thirtyDayLaunchPlan: ["Week 1: clarify positioning", "Week 2: prepare outreach", "Week 3: test hooks", "Week 4: launch and improve"],
       sixtyDayLaunchPlan: ["Refine messaging", "Publish reader proof", "Improve hooks", "Pitch newsletters"],
@@ -139,7 +140,7 @@ export function generateClarityLaunchPlan(book: Book): AuthorSuccessPlan {
       corporateTrainingAngle: "Adapt the book framework into a practical training experience."
     },
     blueprint: {
-      authorSuccessScore: 76,
+      authorSuccessScore,
       bookBusinessSummary: `${context.title} can be positioned as a reader-first book with supporting launch assets.`,
       recommendedAudience: context.audience,
       recommendedPositioning: `${context.title} should lead with the reader transformation, not only the topic.`,

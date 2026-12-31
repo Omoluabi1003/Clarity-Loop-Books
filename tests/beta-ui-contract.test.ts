@@ -13,7 +13,8 @@ test("primary beta calls to action remain connected to real handlers", () => {
   assert.match(workspace, /className="blank-book" onClick=\{\(\) => onCreate\(\)\}/);
   assert.match(workspace, /<CreationPathSelector onSelect=\{onCreatePath\}/);
   assert.match(studio, /onClick=\{\(\) => openModule\(item\.id\)\}/);
-  assert.match(studio, /onClick=\{\(\) => setSelectedAction\(label\)\}/);
+  assert.match(studio, /onClick=\{\(\) => runRoute\(route\)\}/);
+  assert.doesNotMatch(studio, /Workspace ready|Coming in the next release/);
 });
 
 test("code sign-in and sign-out stay available, and the fake local accounts are gone", () => {

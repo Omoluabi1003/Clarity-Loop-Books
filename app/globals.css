@@ -2045,6 +2045,28 @@ button,input,textarea,select{font-family:inherit}
 .audiobook-unlock-button:disabled{opacity:.45;cursor:not-allowed}
 .audiobook-code .export-error{margin:11px 0 0}
 
+/* Honesty cluster (audit B9, L3, L4): the Market Intelligence hero sits
+   on the dark navy surface, so its heading and header copy take the
+   light roles; on the generic light panel they were near black and
+   unreadable. Estimate notes and the studio directory's plain notes
+   and unavailable rows get their styles here too. */
+.market-intel-hero h2{color:var(--v4-ivory)!important}
+.market-intel-hero header p:not(.success-kicker){color:#c3cede}
+.estimate-note{margin:0 0 14px;color:#657287;font-size:11px;line-height:1.55}
+.module-plain-note{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(224,185,104,.18);color:var(--studio-dark-muted);font-size:11px;line-height:1.6}
+.module-action-list>p.module-action-unavailable{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:14px;margin:0;padding:18px;border:1px dashed rgba(255,255,255,.14);border-radius:10px;color:#f6f1e7;text-align:left}
+.module-action-list>p.module-action-unavailable>span:first-child{display:grid;width:32px;height:32px;place-items:center;border-radius:50%;background:rgba(224,185,104,.1);color:#e0b968;font-size:8px;font-weight:900}
+.module-action-list>p.module-action-unavailable>span:nth-child(2){display:grid;gap:5px}
+
+/* Studio doors: Cover Studio and Audiobook Studio open straight from
+   the open book's navigation, not only from inside Export. */
+.studio-door-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid #d6d1c6;border-radius:8px;background:white;padding:13px 18px;font-size:13px;font-weight:700;cursor:pointer;color:var(--midnight)}
+.studio-door-button:hover{border-color:var(--gold)}
+.audiobook-saved-summary{display:flex;align-items:flex-start;gap:7px;margin:16px 0 0;padding:12px 14px;border:1px solid #bcd4be;border-radius:9px;background:#eef6ee;color:#2e6b34;font-size:11px;line-height:1.55}
+.audiobook-saved-summary svg{flex:0 0 auto;margin-top:1px}
+.audiobook-delete{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:white;color:#a33d3d;font-size:11px;font-weight:700;cursor:pointer}
+.audiobook-delete:hover{border-color:#a33d3d}
+@media(max-width:760px){.studio-header{height:auto;min-height:72px;flex-wrap:wrap;row-gap:8px;padding-top:8px;padding-bottom:8px}.studio-actions{flex-wrap:wrap;justify-content:flex-end}.studio-door-button{padding:10px 12px;font-size:12px}}
 /* Finished book check and preview (Export Center) */
 .finished-check-card{margin:26px 0;padding:22px;border-radius:10px;background:white;color:#26344a;border:1px solid var(--line)}
 .finished-check-card h3{margin:0;font:500 18px Georgia,serif}
@@ -2091,6 +2113,7 @@ button,input,textarea,select{font-family:inherit}
 .finished-download-warning>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
 .finished-download-warning .finished-fix-button{margin-left:0}
 .finished-download-warning .finished-download-note{display:block;margin-top:11px;color:#7a6a3d}
+
 /* The Author's Well: one book's gathering place for the author's own
    material. Phone first; every control is a full width tap target. */
 .well-shell{width:min(880px,calc(100% - 32px));margin:auto;padding:22px 0 90px}

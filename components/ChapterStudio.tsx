@@ -15,19 +15,24 @@ import { ManuscriptProgress } from "./ManuscriptProgress";
 interface Props {
   book: Book;
   lastSaved: string;
+  /** Chapter to reopen at, remembered on this device (audit item B6). */
+  initialChapterId?: string;
+  /** Told whenever the author moves to another chapter, so the place
+      can be remembered for the next visit. */
+  onChapterChange?: (chapterId: string) => void;
   onSave: () => void;
   onBack: () => void;
   onBlueprint: () => void;
   onChange: (book: Book) => void;
   onExport: () => void;
+  onOpenCover: () => void;
+  onOpenAudiobook: () => void;
   onExported?: (format: "pdf" | "docx") => void;
   onAuthorSuccess: () => void;
   onDelete: () => void;
   onShowBooks?: () => void;
   onNewBook?: () => void;
   onWell?: () => void;
-  onOpenCover: () => void;
-  onOpenAudiobook: () => void;
   onOpenTranslation: () => void;
 }
 
@@ -72,8 +77,8 @@ function GenerationProgressView({ job }: { job: GenerationJob }) {
   </div>;
 }
 
-export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, onChange, onExport, onExported, onAuthorSuccess, onDelete, onShowBooks, onNewBook, onWell, onOpenCover, onOpenAudiobook, onOpenTranslation }: Props) {
-  const [activeId, setActiveId] = useState(book.chapters.find((chapter) => !chapter.locked)?.id ?? book.chapters[0]?.id);
+export function ChapterStudio({ book, lastSaved, initialChapterId, onChapterChange, onSave, onBack, onBlueprint, onChange, onExport, onExported, onAuthorSuccess, onDelete, onShowBooks, onNewBook, onWell, onOpenCover, onOpenAudiobook, onOpenTranslation }: Props) {
+  const [activeId, setActiveId] = useState(() => (initialChapterId && book.chapters.some((chapter) => chapter.id === initialChapterId) ? initialChapterId : book.chapters.find((chapter) => !chapter.locked)?.id ?? book.chapters[0]?.id));
   const [aiCards, setAiCards] = useState<AiCard[]>([]);
   const [aiError, setAiError] = useState("");
   const [lens, setLens] = useState<Lens>("tree");
@@ -184,7 +189,8 @@ export function ChapterStudio({ book, lastSaved, onSave, onBack, onBlueprint, on
   const discardCard = (card: AiCard) => setAiCards((current) => current.filter((item) => item.id !== card.id));
 
   const openPanel = (tab: PanelTab) => { setPanelTab(tab); setRightOpen(true); setMobilePane("panel"); };
-  const selectChapter = (id: string) => { setActiveId(id); setLens("tree"); setMobilePane("write"); setInsertedChapterId(null); };
+  const goToChapter = (id: string) => { setActiveId(id); onChapterChange?.(id); };
+  const selectChapter = (id: string) => { goToChapter(id); setLens("tree"); setMobilePane("write"); setInsertedChapterId(null); };
   const goNextChapter = () => { if (index >= 0 && index < chapters.length - 1) selectChapter(chapters[index + 1].id); };
 
   const runExport = async (format: "pdf" | "docx") => {

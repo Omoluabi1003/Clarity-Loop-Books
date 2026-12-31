@@ -2,7 +2,7 @@ import { calculateBookBudget, countWords } from "./book-budget";
 import { bookLanguageInstruction } from "./book-language";
 import { ORIGINALITY_INSTRUCTION } from "./originality";
 import { analyzeChapterQuality, cleanManuscriptContent, normalizeParagraphCasing } from "./quality";
-import { buildBookDna } from "./book-dna";
+import { buildBookDna, ideaLeadText } from "./book-dna";
 import { buildChapterTitleContext, generateChapterTitleOptions, titleQuality, validateChapterTitles } from "./chapter-title-intelligence";
 import type { Book, BookDNA, BookForm, Chapter, ChapterGenerationContext, OpeningStyle } from "./types";
 
@@ -28,16 +28,34 @@ function clarityLoopBlueprint(form: BookForm): boolean {
 function chapterIntent(bookDna: BookDNA, form: BookForm, index: number): string {
   const element = bookDna.requiredElements?.[index % Math.max(1, bookDna.requiredElements.length)] || "a distinct movement in the reader's journey";
   const pattern = bookDna.genreProfile?.preferredChapterPatterns[index % Math.max(1, bookDna.genreProfile.preferredChapterPatterns.length)] || "development";
-  return `Develop ${element} through a ${pattern}-centered chapter that advances ${form.idea.replace(/[.!?]+$/, "")}.`;
+  return `Develop ${element} through a ${pattern}-centered chapter that advances ${ideaLeadText(form.idea) || form.title}.`;
 }
 
 export function buildBlueprint(form: BookForm, bookDna = buildBookDna(form, form.confirmedCreativeIntent)): Chapter[] {
   const budget = calculateBookBudget(form);
   const structured = clarityLoopBlueprint(form) ? CLARITY_LOOP_STRUCTURE.flatMap((part) => part.chapters.map((title) => ({ partTitle: part.part, title }))) : [];
+  // Fallback blueprints once repeated the same few titles across a book:
+  // every chapter drew options from one small set, sorted the same way,
+  // so the same title kept winning (audit item B7). Track the titles
+  // already handed out in this book and always take the best option the
+  // book has not used yet, widening the search across the whole set
+  // before any title is allowed to repeat.
+  const usedTitles = new Set<string>();
   return budget.chapterBudgets.map((targetWordCount, index) => {
     const intention = chapterIntent(bookDna, form, index);
     const titleOptions = generateChapterTitleOptions(bookDna, intention, index);
-    const selectedTitle = structured[index]?.title || titleOptions[0].title;
+    let selectedTitle: string | undefined = structured[index]?.title;
+    if (!selectedTitle) {
+      selectedTitle = titleOptions.find((option) => !usedTitles.has(option.title.trim().toLowerCase()))?.title;
+    }
+    if (!selectedTitle) {
+      for (let shift = 1; shift <= 3 && !selectedTitle; shift += 1) {
+        const wider = generateChapterTitleOptions(bookDna, intention, index + shift * 4);
+        selectedTitle = wider.find((option) => !usedTitles.has(option.title.trim().toLowerCase()))?.title;
+      }
+    }
+    selectedTitle = selectedTitle || titleOptions[0].title;
+    usedTitles.add(selectedTitle.trim().toLowerCase());
     const titleContext = buildChapterTitleContext(selectedTitle, bookDna, intention);
     const openingStyle = titleContext.suggestedOpeningStyle || bookDna.openingStyleOptions?.[index % Math.max(1, bookDna.openingStyleOptions.length)] || openingStyles[index % openingStyles.length];
     const outline = (bookDna.requiredElements || []).slice(0, 5).map((element) => element.charAt(0).toUpperCase() + element.slice(1));
