@@ -126,7 +126,7 @@ export function TokenApp() {
     try {
       await navigator.clipboard.writeText(panel.code);
       setCopiedKey(panel.key);
-      window.setTimeout(() => setCopiedKey((current) => (current === panel.key ? null : current)), 1600);
+      window.setTimeout(() => setCopiedKey((current) => (current === panel.key ? null : current)), 2000);
     } catch {
       // Clipboard can refuse in some browsers; the code stays on screen to read.
     }
@@ -167,11 +167,15 @@ export function TokenApp() {
           <>
             <div className="token-panels">
               {panels.map((panel) => (
-                <button key={panel.key} type="button" className="token-panel" onClick={() => { void copyCode(panel); }} aria-label={`Copy the ${panel.tierLine} code`}>
+                <div key={panel.key} className="token-panel">
                   <span className="token-panel-label">{panel.label} — {panel.tierLine}</span>
-                  <span className="token-code">{panel.code ? `${panel.code.slice(0, 3)} ${panel.code.slice(3)}` : "······"}</span>
-                  <span className="token-copy">{copiedKey === panel.key ? "Copied" : "Tap to copy"}</span>
-                </button>
+                  <button type="button" className="token-code" onClick={() => { void copyCode(panel); }} aria-label={`Copy the ${panel.tierLine} code`}>
+                    {panel.code ? `${panel.code.slice(0, 3)} ${panel.code.slice(3)}` : "······"}
+                  </button>
+                  <button type="button" className="token-copy-button" onClick={() => { void copyCode(panel); }}>
+                    {copiedKey === panel.key ? "Copied" : "Copy"}
+                  </button>
+                </div>
               ))}
             </div>
             <div className="token-countdown" aria-hidden="true"><div className="token-countdown-fill" style={{ width: `${(secondsLeft / 30) * 100}%` }} /></div>
@@ -179,6 +183,8 @@ export function TokenApp() {
             <button type="button" className="token-remove" onClick={removeToken}>Remove the token from this device</button>
           </>
         )}
+
+        <p className="token-credit">by ETL GIS Consulting LLC</p>
       </div>
     </main>
   );

@@ -368,6 +368,33 @@ test("the token app holds exactly two panels and keeps secrets out of the source
   assert.match(tokenCss, /\.token-panel/);
 });
 
+test("each token panel carries an explicit Copy button for its live code", () => {
+  // Paul asked for a real button, not only tap-the-code: both panels
+  // render from the same panels map, and each one gets the button.
+  assert.match(tokenApp, /panels\.map\(\(panel\)/);
+  assert.match(tokenApp, /className="token-copy-button"/);
+  assert.match(tokenApp, /copiedKey === panel\.key \? "Copied" : "Copy"/);
+  // The button and the tappable code share one handler, which writes the
+  // panel's currently rendered code - the live value from the tick, never
+  // a captured stale one - to the clipboard, digits only.
+  assert.match(tokenApp, /const copyCode = async \(panel: PanelState\)/);
+  assert.match(tokenApp, /navigator\.clipboard\.writeText\(panel\.code\)/);
+  assert.match(tokenApp, /className="token-code" onClick=\{\(\) => \{ void copyCode\(panel\); \}\}/);
+  assert.match(tokenApp, /className="token-copy-button" onClick=\{\(\) => \{ void copyCode\(panel\); \}\}/);
+  // The Copied confirmation rests on the button for about two seconds.
+  assert.match(tokenApp, /current === panel\.key \? null : current\)\), 2000\)/);
+  // A real thumb-sized button, styled in the token stylesheet.
+  assert.match(tokenCss, /\.token-copy-button\s*\{/);
+  assert.match(tokenCss, /\.token-copy-button[^}]*min-height: 48px/);
+});
+
+test("the token app carries the ETL credit line on every screen", () => {
+  // Paul's credit, word for word, rendered in the card footer outside
+  // the phase blocks so it shows during setup and on the codes screen.
+  assert.match(tokenApp, /className="token-credit">by ETL GIS Consulting LLC</);
+  assert.match(tokenCss, /\.token-credit\s*\{/);
+});
+
 test("the sign-in dialog offers the token route beside the code route", () => {
   assert.match(authDialog, /Sign in with a token code instead/);
   assert.match(authDialog, /fetch\("\/api\/auth\/dev-token"/);
