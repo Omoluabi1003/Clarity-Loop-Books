@@ -1,7 +1,8 @@
 "use client";
 
 import { formatCodeInput } from "@/components/AuthDialog";
-import { totpOnDevice, totpSecondsRemaining } from "@/lib/totp-client";
+import { formatTokenCode } from "@/lib/totp-core";
+import { tokenCodeOnDevice, totpSecondsRemaining } from "@/lib/totp-client";
 import { FormEvent, useEffect, useState } from "react";
 
 // The Clarity Loop token app. Bank e-token rules, one device only:
@@ -77,7 +78,7 @@ export function TokenApp() {
       const next: PanelState[] = [];
       for (const entry of entries) {
         if (!entry.secret) continue;
-        const value = await totpOnDevice(entry.secret, now);
+        const value = await tokenCodeOnDevice(entry.secret, now);
         next.push({ key: entry.key, label: entry.label, tierLine: entry.tierLine, code: value });
       }
       if (!cancelled) setPanels(next);
@@ -122,12 +123,14 @@ export function TokenApp() {
     }
   };
 
-  // The sign-in box is labeled CL-XXXX-XXXX and wants the CL in front,
-  // so the token presents and copies its code exactly that way: the
-  // digits never travel alone. (Paul, 2026-12-31.)
+  // The token speaks the studio's own language: its code IS a
+  // CL-XXXX-XXXX code, presented whole and copied whole, so what
+  // Paul pastes into the sign-in box is exactly what he sees.
+  // (Paul, 2026-12-31: "I need it to be alphanumerical directly
+  // from the token.")
   const copyCode = async (panel: PanelState) => {
     try {
-      await navigator.clipboard.writeText(`CL-${panel.code}`);
+      await navigator.clipboard.writeText(formatTokenCode(panel.code));
       setCopiedKey(panel.key);
       window.setTimeout(() => setCopiedKey((current) => (current === panel.key ? null : current)), 2000);
     } catch {
@@ -173,7 +176,7 @@ export function TokenApp() {
                 <div key={panel.key} className="token-panel">
                   <span className="token-panel-label">{panel.label} — {panel.tierLine}</span>
                   <button type="button" className="token-code" onClick={() => { void copyCode(panel); }} aria-label={`Copy the ${panel.tierLine} code`}>
-                    {panel.code ? `CL-${panel.code}` : "······"}
+                    {panel.code ? formatTokenCode(panel.code) : "······"}
                   </button>
                   <button type="button" className="token-copy-button" onClick={() => { void copyCode(panel); }}>
                     {copiedKey === panel.key ? "Copied" : "Copy"}

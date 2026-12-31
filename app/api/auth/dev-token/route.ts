@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { logAuthAttempt } from "@/lib/auth-audit";
 import { SESSION_COOKIE, sessionExpiry, signSession } from "@/lib/code-auth";
 import { recordSignInFailure, recordSignInSuccess, signInLocked } from "@/lib/code-throttle";
-import { matchTokenCode, tokenTierDisplayName } from "@/lib/dev-token";
+import { matchTokenCode, tokenCodeFromTyped, tokenTierDisplayName } from "@/lib/dev-token";
 import { rateLimited, readJsonCapped } from "@/lib/request-guard";
 import { isNonEmptyString, isRecord } from "@/lib/validate";
 
 export const runtime = "nodejs";
 
-// Token sign-in. The token app shows a 6-digit code that changes every
-// 30 seconds; this route matches it against the developer secret, then
+// Token sign-in. The token app shows a code in the studio's own shape
+// — CL-XXXX-XXXX, 8 alphanumeric characters that change every 30
+// seconds; this route matches it against the developer secret, then
 // the complimentary secret, and mints the ordinary code session at the
 // tier the code belongs to — the same sealed cookie /api/auth/verify
 // sets, so every studio surface and paid gate downstream sees a normal
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const parsed = await readJsonCapped<unknown>(request, 8_000);
   if (parsed instanceof NextResponse) return parsed;
   const ip = clientIp(request);
-  if (!isRecord(parsed) || !isNonEmptyString(parsed.code) || parsed.code.replace(/\D/g, "").length !== 6) {
+  if (!isRecord(parsed) || !isNonEmptyString(parsed.code) || !tokenCodeFromTyped(parsed.code)) {
     logAuthAttempt("failure", ip);
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 401 });
   }
