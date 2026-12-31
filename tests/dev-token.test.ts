@@ -305,6 +305,10 @@ const tokenPage = readFileSync(new URL("../app/token/page.tsx", import.meta.url)
 const tokenManifest = readFileSync(new URL("../public/token.webmanifest", import.meta.url), "utf8");
 const tokenApp = readFileSync(new URL("../components/TokenApp.tsx", import.meta.url), "utf8");
 const tokenCss = readFileSync(new URL("../app/token.css", import.meta.url), "utf8");
+const tokenIconRoute = readFileSync(new URL("../app/token/icon.tsx", import.meta.url), "utf8");
+const tokenAppleIconRoute = readFileSync(new URL("../app/token/apple-icon.tsx", import.meta.url), "utf8");
+const tokenIconImage = readFileSync(new URL("../components/TokenIconImage.tsx", import.meta.url), "utf8");
+const rootLayout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
 const authDialog = readFileSync(new URL("../components/AuthDialog.tsx", import.meta.url), "utf8");
 
 test("the token app installs as its own app and stays out of search", () => {
@@ -316,6 +320,42 @@ test("the token app installs as its own app and stays out of search", () => {
   assert.equal(manifest.short_name, "CL Token");
   assert.equal(manifest.start_url, "/token");
   assert.equal(manifest.display, "standalone");
+});
+
+test("the token page carries the iOS home-screen tags and its own icon", () => {
+  // iOS installs from the page's head tags, not the manifest: the apple
+  // title names the home-screen app, and the legacy apple-prefixed
+  // capable tag is what iOS acts on (Next's appleWebApp.capable emits
+  // only the standard mobile-web-app-capable name).
+  assert.match(tokenPage, /applicationName: "CL Token"/);
+  assert.match(tokenPage, /appleWebApp: \{\s*capable: true/);
+  assert.match(tokenPage, /title: "CL Token"/);
+  assert.match(tokenPage, /"apple-mobile-web-app-capable": "yes"/);
+  assert.match(tokenPage, /apple: \[\{ url: "\/token\/apple-icon", sizes: "180x180"/);
+  assert.doesNotMatch(tokenPage, /apple-icon\.png/, "the token never borrows the studio's apple icon");
+  // The segment icon routes generate the token's own gold-key PNGs.
+  assert.match(tokenIconRoute, /ImageResponse/);
+  assert.match(tokenIconRoute, /width: 512, height: 512/);
+  assert.match(tokenAppleIconRoute, /ImageResponse/);
+  assert.match(tokenAppleIconRoute, /width: 180, height: 180/);
+  assert.match(tokenIconImage, /#101d35/);
+  assert.match(tokenIconImage, /#d9b45b/);
+  // The manifest agrees with the head tags and points at the token's
+  // own icon, never the studio's /icon.png.
+  const manifest = JSON.parse(tokenManifest) as {
+    icons: { src: string; sizes: string; purpose?: string }[];
+    theme_color: string;
+  };
+  assert.ok(manifest.icons.length >= 2);
+  for (const icon of manifest.icons) {
+    assert.equal(icon.src, "/token/icon");
+    assert.equal(icon.sizes, "512x512");
+  }
+  assert.ok(manifest.icons.some((icon) => icon.purpose === "maskable"));
+  assert.equal(manifest.theme_color, "#101d35");
+  // The main app's install identity is untouched by all of this.
+  assert.match(rootLayout, /manifest: "\/manifest\.webmanifest"/);
+  assert.doesNotMatch(rootLayout, /token\.webmanifest/);
 });
 
 test("the token app holds exactly two panels and keeps secrets out of the source", () => {
